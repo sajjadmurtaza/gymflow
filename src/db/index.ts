@@ -1,0 +1,66 @@
+import Dexie, { type Table } from "dexie";
+import type {
+  UserProfile,
+  GymProfile,
+  Program,
+  WorkoutSession,
+  PersonalRecord,
+} from "@/types";
+
+export class GymFlowDB extends Dexie {
+  userProfiles!: Table<UserProfile, string>;
+  gymProfiles!: Table<GymProfile, string>;
+  programs!: Table<Program, string>;
+  workoutSessions!: Table<WorkoutSession, string>;
+  personalRecords!: Table<PersonalRecord, string>;
+
+  constructor() {
+    super("GymFlowDB");
+
+    this.version(1).stores({
+      userProfiles: "id, createdAt",
+      gymProfiles: "id, isDefault, createdAt",
+      programs: "id, gymProfileId, userProfileId, isActive, generatedAt",
+      workoutSessions:
+        "id, programId, workoutDayId, gymProfileId, startedAt, completedAt",
+      personalRecords: "id, exerciseId, achievedAt",
+    });
+  }
+}
+
+export const db = new GymFlowDB();
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+export async function getActiveProgram(): Promise<Program | undefined> {
+  return db.programs.filter((p) => p.isActive).first();
+}
+
+export async function getLastSessionForDay(
+  programId: string,
+  workoutDayId: string
+): Promise<WorkoutSession | undefined> {
+  return db.workoutSessions
+    .where("programId")
+    .equals(programId)
+    .filter((s) => s.workoutDayId === workoutDayId && s.completedAt != null)
+    .last();
+}
+
+export async function getPersonalBest(
+  exerciseId: string
+): Promise<PersonalRecord | undefined> {
+  const records = await db.personalRecords
+    .where("exerciseId")
+    .equals(exerciseId)
+    .toArray();
+  return records.sort((a, b) => b.weightKg - a.weightKg)[0];
+}
+
+export async function getDefaultGymProfile(): Promise<GymProfile | undefined> {
+  return db.gymProfiles.filter((g) => g.isDefault).first();
+}
+
+export async function saveSession(session: WorkoutSession): Promise<void> {
+  await db.workoutSessions.put(session);
+}

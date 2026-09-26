@@ -1,0 +1,358 @@
+import type {
+  Exercise,
+  EquipmentId,
+  Goal,
+  ExperienceLevel,
+  MuscleId,
+  MovementPattern,
+  Program,
+  RepRange,
+  SplitType,
+  UserProfile,
+  WorkoutDay,
+  WorkoutExercise,
+  GymProfile,
+} from "@/types";
+import { getExercisesByEquipment, EXERCISES } from "@/data/exercises/catalog";
+
+// ─── Split selection ──────────────────────────────────────────────────────────
+
+function selectSplitType(days: number, goal: Goal): SplitType {
+  if (days === 1) return "full_body";
+  if (days === 2) return "upper_lower";
+  if (days === 3) {
+    return goal === "strength" ? "full_body" : "push_pull_legs";
+  }
+  if (days === 4) return "upper_lower";
+  if (days >= 5) return "push_pull_legs";
+  return "full_body";
+}
+
+// ─── Volume targets (sets/week per muscle group) ──────────────────────────────
+
+const VOLUME_TARGETS: Record<Goal, Record<ExperienceLevel, number>> = {
+  muscle_gain: { beginner: 10, intermediate: 14, advanced: 18 },
+  strength: { beginner: 8, intermediate: 10, advanced: 14 },
+  fat_loss: { beginner: 8, intermediate: 10, advanced: 12 },
+  endurance: { beginner: 6, intermediate: 8, advanced: 10 },
+  general_fitness: { beginner: 8, intermediate: 10, advanced: 12 },
+};
+
+// ─── Rep range selection ──────────────────────────────────────────────────────
+
+function selectRepRange(goal: Goal, exercise: Exercise): RepRange {
+  switch (goal) {
+    case "strength":
+      return exercise.repRanges.strength;
+    case "muscle_gain":
+      return exercise.repRanges.hypertrophy;
+    case "fat_loss":
+    case "endurance":
+      return exercise.repRanges.endurance;
+    default:
+      return exercise.repRanges.hypertrophy;
+  }
+}
+
+// ─── Exercise scoring ─────────────────────────────────────────────────────────
+
+interface ScoredExercise {
+  exercise: Exercise;
+  score: number;
+}
+
+function scoreExercise(
+  exercise: Exercise,
+  targetMuscles: MuscleId[],
+  goal: Goal,
+  experience: ExperienceLevel,
+  excludedIds: Set<string>,
+  alreadySelected: Set<string>
+): number {
+  if (excludedIds.has(exercise.id)) return 0;
+  if (alreadySelected.has(exercise.id)) return 0;
+
+  let score = 0;
+
+  // Primary muscle match
+  const primaryOverlap = exercise.primaryMuscles.filter((m) =>
+    targetMuscles.includes(m)
+  ).length;
+  score += primaryOverlap * 30;
+
+  // Experience match
+  const difficultyMap: Record<string, number> = {
+    beginner: 0,
+    intermediate: 1,
+    advanced: 2,
+  };
+  const expMap: Record<ExperienceLevel, number> = {
+    beginner: 0,
+    intermediate: 1,
+    advanced: 2,
+  };
+  const diff = Math.abs(
+    difficultyMap[exercise.difficulty]! - expMap[experience]!
+  );
+  score += (2 - diff) * 10;
+
+  // Goal alignment
+  if (goal === "strength" && exercise.repRanges.strength.min <= 5) score += 10;
+  if (goal === "muscle_gain" && exercise.jointDemand !== "high") score += 5;
+  if (goal === "fat_loss" && exercise.jointDemand === "low") score += 5;
+
+  // Prefer low joint demand for beginners
+  if (experience === "beginner" && exercise.jointDemand === "low") score += 8;
+
+  return score;
+}
+
+// ─── Pattern requirements per split day ──────────────────────────────────────
+
+type DayTemplate = {
+  name: string;
+  patterns: MovementPattern[];
+  targetMuscles: MuscleId[];
+};
+
+const SPLIT_TEMPLATES: Record<SplitType, DayTemplate[]> = {
+  full_body: [
+    {
+      name: "Full Body",
+      patterns: ["squat", "horizontal_push", "vertical_pull", "hinge", "isolation_push", "isolation_pull"],
+      targetMuscles: ["quads", "chest", "lats", "hamstrings", "triceps", "biceps"],
+    },
+  ],
+  upper_lower: [
+    {
+      name: "Upper",
+      patterns: ["horizontal_push", "horizontal_pull", "vertical_push", "vertical_pull", "isolation_push", "isolation_pull"],
+      targetMuscles: ["chest", "upper_back", "side_delts", "lats", "triceps", "biceps"],
+    },
+    {
+      name: "Lower",
+      patterns: ["squat", "hinge", "lunge", "isolation_push", "isolation_pull"],
+      targetMuscles: ["quads", "hamstrings", "glutes", "calves"],
+    },
+  ],
+  push_pull_legs: [
+    {
+      name: "Push",
+      patterns: ["horizontal_push", "vertical_push", "isolation_push"],
+      targetMuscles: ["chest", "side_delts", "front_delts", "triceps"],
+    },
+    {
+      name: "Pull",
+      patterns: ["horizontal_pull", "vertical_pull", "isolation_pull"],
+      targetMuscles: ["upper_back", "lats", "rear_delts", "biceps"],
+    },
+    {
+      name: "Legs",
+      patterns: ["squat", "hinge", "lunge", "isolation_push", "isolation_pull"],
+      targetMuscles: ["quads", "hamstrings", "glutes", "calves"],
+    },
+  ],
+  push_pull: [
+    {
+      name: "Push",
+      patterns: ["horizontal_push", "vertical_push", "isolation_push"],
+      targetMuscles: ["chest", "side_delts", "front_delts", "triceps"],
+    },
+    {
+      name: "Pull",
+      patterns: ["horizontal_pull", "vertical_pull", "isolation_pull"],
+      targetMuscles: ["upper_back", "lats", "rear_delts", "biceps"],
+    },
+  ],
+  upper_lower_full: [
+    {
+      name: "Upper",
+      patterns: ["horizontal_push", "horizontal_pull", "vertical_push", "vertical_pull"],
+      targetMuscles: ["chest", "upper_back", "side_delts", "lats"],
+    },
+    {
+      name: "Lower",
+      patterns: ["squat", "hinge"],
+      targetMuscles: ["quads", "hamstrings", "glutes"],
+    },
+    {
+      name: "Full Body",
+      patterns: ["squat", "horizontal_push", "vertical_pull", "hinge"],
+      targetMuscles: ["quads", "chest", "lats", "hamstrings"],
+    },
+  ],
+  body_part: [
+    { name: "Chest", patterns: ["horizontal_push"], targetMuscles: ["chest", "upper_chest"] },
+    { name: "Back", patterns: ["horizontal_pull", "vertical_pull"], targetMuscles: ["upper_back", "lats"] },
+    { name: "Shoulders", patterns: ["vertical_push", "isolation_push"], targetMuscles: ["side_delts", "front_delts", "rear_delts"] },
+    { name: "Arms", patterns: ["isolation_push", "isolation_pull"], targetMuscles: ["triceps", "biceps"] },
+    { name: "Legs", patterns: ["squat", "hinge", "isolation_push", "isolation_pull"], targetMuscles: ["quads", "hamstrings", "glutes"] },
+  ],
+};
+
+// ─── Exercise count per session ───────────────────────────────────────────────
+
+function exerciseCountForSession(
+  durationMinutes: number,
+  experienceLevel: ExperienceLevel
+): number {
+  // Rough estimate: ~8–12 min per exercise (sets + rest)
+  const baseCount = Math.floor(durationMinutes / 10);
+  if (experienceLevel === "beginner") return Math.min(baseCount, 5);
+  if (experienceLevel === "intermediate") return Math.min(baseCount, 7);
+  return Math.min(baseCount, 9);
+}
+
+// ─── Build a single workout day ───────────────────────────────────────────────
+
+function buildWorkoutDay(
+  template: DayTemplate,
+  availableExercises: Exercise[],
+  goal: Goal,
+  experience: ExperienceLevel,
+  sessionDuration: number,
+  excludedIds: Set<string>,
+  dayIndex: number
+): WorkoutDay {
+  const exerciseCount = exerciseCountForSession(sessionDuration, experience);
+  const selected: WorkoutExercise[] = [];
+  const selectedIds = new Set<string>();
+
+  // Score and select exercises matching the template's movement patterns
+  const patternSet = new Set(template.patterns);
+  const candidates = availableExercises.filter((e) =>
+    patternSet.has(e.movementPattern)
+  );
+
+  // Sort by score descending
+  const scored: ScoredExercise[] = candidates
+    .map((exercise) => ({
+      exercise,
+      score: scoreExercise(
+        exercise,
+        template.targetMuscles,
+        goal,
+        experience,
+        excludedIds,
+        selectedIds
+      ),
+    }))
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  // Pick top exercises, one per movement pattern where possible
+  const coveredPatterns = new Set<MovementPattern>();
+
+  for (const { exercise } of scored) {
+    if (selected.length >= exerciseCount) break;
+
+    // Prefer variety across movement patterns
+    const alreadyHasPattern = coveredPatterns.has(exercise.movementPattern);
+    if (alreadyHasPattern && selected.length < exerciseCount - 1) {
+      // Allow duplicates only when we're filling the last spots
+      continue;
+    }
+
+    const repRange = selectRepRange(goal, exercise);
+    const sets = goal === "strength" ? 4 : goal === "muscle_gain" ? 3 : 3;
+    const rest = goal === "strength" ? 180 : goal === "muscle_gain" ? 90 : 60;
+
+    selected.push({
+      exerciseId: exercise.id,
+      sets,
+      repRange,
+      restSeconds: rest,
+      warmUpSets: exercise.jointDemand === "high" ? 2 : 1,
+      order: selected.length + 1,
+    });
+
+    selectedIds.add(exercise.id);
+    coveredPatterns.add(exercise.movementPattern);
+  }
+
+  // Fill remaining slots if needed (relax pattern constraint)
+  if (selected.length < exerciseCount) {
+    for (const { exercise } of scored) {
+      if (selected.length >= exerciseCount) break;
+      if (selectedIds.has(exercise.id)) continue;
+
+      const repRange = selectRepRange(goal, exercise);
+      selected.push({
+        exerciseId: exercise.id,
+        sets: 3,
+        repRange,
+        restSeconds: goal === "strength" ? 180 : 90,
+        warmUpSets: 1,
+        order: selected.length + 1,
+      });
+      selectedIds.add(exercise.id);
+    }
+  }
+
+  const estimatedDuration =
+    selected.reduce((acc, e) => acc + e.sets * (e.restSeconds / 60 + 3), 0);
+
+  return {
+    id: `day_${dayIndex}`,
+    name: template.name,
+    exercises: selected,
+    estimatedDurationMinutes: Math.round(estimatedDuration),
+    targetMuscles: template.targetMuscles,
+  };
+}
+
+// ─── Generate full program ────────────────────────────────────────────────────
+
+export function generateProgram(
+  userProfile: UserProfile,
+  gymProfile: GymProfile
+): Program {
+  const splitType = selectSplitType(userProfile.daysPerWeek, userProfile.goal);
+  const templates = SPLIT_TEMPLATES[splitType];
+  const availableExercises = getExercisesByEquipment(gymProfile.availableEquipment);
+  const excludedIds = new Set(userProfile.excludedExercises);
+
+  // Distribute days across templates (e.g. 4 days upper/lower → ULUL)
+  const days: WorkoutDay[] = [];
+  for (let i = 0; i < userProfile.daysPerWeek; i++) {
+    const template = templates[i % templates.length]!;
+    const day = buildWorkoutDay(
+      template,
+      availableExercises,
+      userProfile.goal,
+      userProfile.experience,
+      userProfile.sessionDurationMinutes,
+      excludedIds,
+      i
+    );
+    // If the template repeats, suffix the name
+    if (i >= templates.length) {
+      day.name = `${day.name} ${Math.floor(i / templates.length) + 1}`;
+    }
+    days.push(day);
+  }
+
+  // Compute weekly volume per muscle
+  const weeklyVolume: Partial<Record<MuscleId, number>> = {};
+  for (const day of days) {
+    for (const we of day.exercises) {
+      const exercise = availableExercises.find((e) => e.id === we.exerciseId);
+      if (!exercise) continue;
+      for (const muscle of exercise.primaryMuscles) {
+        weeklyVolume[muscle] = (weeklyVolume[muscle] ?? 0) + we.sets;
+      }
+    }
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    name: `${splitType.replace(/_/g, " ")} — ${userProfile.daysPerWeek}d/wk`,
+    gymProfileId: gymProfile.id,
+    userProfileId: userProfile.id,
+    splitType,
+    days,
+    weeklyVolume,
+    generatedAt: new Date(),
+    isActive: true,
+  };
+}

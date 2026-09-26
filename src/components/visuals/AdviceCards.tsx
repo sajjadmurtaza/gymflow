@@ -5,7 +5,8 @@ import { AdviceArt } from "@/components/visuals/AdviceArt";
 import { adviceCopy } from "@/i18n/advice";
 import { exerciseName, format } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import { dismissAdvice, readDismissed, type Recommendation } from "@/services/recommendations";
+import { dismissAdviceId } from "@/services/storage";
+import type { Recommendation } from "@/services/recommendations";
 
 function dayLabel(locale: string, dayOfWeek: number): string {
   const monday = new Date(2026, 0, 5);
@@ -30,8 +31,7 @@ export function AdviceCards({
   if (items.length === 0) return null;
 
   function hide(id: string) {
-    dismissAdvice(id);
-    onChange(readDismissed());
+    void dismissAdviceId(id).then(onChange);
   }
 
   return (

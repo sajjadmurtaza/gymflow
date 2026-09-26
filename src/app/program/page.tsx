@@ -6,6 +6,7 @@ import { getExercise } from "@/data/exercises/catalog";
 import { format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { Program, WorkoutDay } from "@/types";
+import { sessionMinutes } from "@/engines/generator";
 import { localizePlanName, programFits, workoutPathForDay } from "@/services/session-plan";
 import { loadGym, loadProfile, loadProgram, rebuildProgram } from "@/services/storage";
 
@@ -64,7 +65,7 @@ export default function ProgramPage() {
             </p>
             <p className="mt-2 text-[14px] text-muted">
               {day.exercises.length} · {format(guide.workingSets, { count: day.exercises.reduce((sum, slot) => sum + slot.sets, 0) })} ·{" "}
-              {format(guide.aboutMinutes, { count: day.estimatedDurationMinutes })}
+              {format(guide.aboutMinutes, { count: sessionMinutes(day.exercises) })}
             </p>
             <p className="mt-2 text-[13px] text-muted">{format(guide.programName, { name: localizePlanName(day.name, words) })}</p>
             <p className="mt-1 text-[14px] text-lime">{guide.viewWorkout}</p>

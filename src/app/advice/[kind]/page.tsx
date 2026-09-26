@@ -8,7 +8,7 @@ import { AdviceArt } from "@/components/visuals/AdviceArt";
 import { adviceCopy } from "@/i18n/advice";
 import { format } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import { dismissAdvice } from "@/services/recommendations";
+import { adviceTimerStart, dismissAdviceId } from "@/services/storage";
 import { formatDuration } from "@/services/lifestyle";
 import { remainingMs } from "@/services/timing";
 
@@ -31,11 +31,13 @@ export default function AdvicePage() {
 
   useEffect(() => {
     if (!LENGTH[kind]) return;
-    const key = `gymflow-advice-timer:${kind}`;
-    const saved = Number(sessionStorage.getItem(key));
-    const start = Number.isFinite(saved) && saved > 0 ? saved : Date.now();
-    if (!(saved > 0)) sessionStorage.setItem(key, String(start));
-    queueMicrotask(() => setStarted(start));
+    let live = true;
+    void adviceTimerStart(kind).then((start) => {
+      if (live) setStarted(start);
+    });
+    return () => {
+      live = false;
+    };
   }, [kind]);
 
   const art = kind === "warmup-upper" ? "upper" : kind === "warmup-lower" ? "lower" : "calm";
@@ -67,8 +69,7 @@ export default function AdvicePage() {
               <button
                 type="button"
                 onClick={() => {
-                  dismissAdvice(kind);
-                  router.push(href("/"));
+                  void dismissAdviceId(kind).then(() => router.push(href("/")));
                 }}
                 className="mt-6 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
               >

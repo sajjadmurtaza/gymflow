@@ -8,6 +8,7 @@ import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
 import { getExercise } from "@/data/exercises/catalog";
+import { sessionMinutes } from "@/engines/generator";
 import type { ActiveWorkoutRecord } from "@/services/storage";
 import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
@@ -16,13 +17,13 @@ import { daysAgo, summarizeSessions } from "@/services/stats";
 import {
   completedToday,
   plannedWeek,
-  readDismissed,
   recommendToday,
   seenExercises,
 } from "@/services/recommendations";
 import { activeFromDay, programFits, recoveryExercises, workoutPathForDay } from "@/services/session-plan";
 import {
   loadActive,
+  loadDismissedAdvice,
   loadGym,
   loadHistory,
   loadProfile,
@@ -48,8 +49,8 @@ export default function HomePage() {
 
   useEffect(() => {
     let live = true;
-    Promise.all([loadProfile(), loadProgram(), loadHistory(), loadActive(), loadGym()]).then(
-      async ([nextProfile, nextProgram, nextHistory, nextActive, gym]) => {
+    Promise.all([loadProfile(), loadProgram(), loadHistory(), loadActive(), loadGym(), loadDismissedAdvice()]).then(
+      async ([nextProfile, nextProgram, nextHistory, nextActive, gym, dismissedIds]) => {
         if (!live) return;
         let program = nextProgram;
         if (nextProfile && gym && (!program || !programFits(program, gym.availableEquipment))) {
@@ -61,7 +62,7 @@ export default function HomePage() {
         setHistory(nextHistory);
         setActive(nextActive ?? null);
         setEquipment(gym?.availableEquipment ?? []);
-        setDismissed(readDismissed());
+        setDismissed(dismissedIds);
       },
     );
     return () => {
@@ -215,10 +216,11 @@ export default function HomePage() {
             key={option}
             type="button"
             onClick={() => {
-              applyFeel(option);
               const next = { ...profile, feel: option, updatedAt: new Date() };
-              setProfile(next);
-              void saveProfile(next);
+              void saveProfile(next).then((saved) => {
+                applyFeel(saved.feel);
+                setProfile(saved);
+              });
             }}
             className={`h-12 rounded-[14px] text-[16px] font-semibold ${
               profile.feel === option ? "bg-lime text-graphite" : "bg-surface text-ink"
@@ -247,7 +249,7 @@ export default function HomePage() {
           <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
           <p className="mt-4 text-[15px] text-muted">
             {today.exercises.length} · {format(guide.workingSets, { count: planned })} ·{" "}
-            {format(guide.aboutMinutes, { count: today.estimatedDurationMinutes })}
+            {format(guide.aboutMinutes, { count: sessionMinutes(today.exercises) })}
           </p>
           <p className="mt-3 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
           {!active && (

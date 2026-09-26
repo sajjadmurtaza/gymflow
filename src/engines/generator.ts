@@ -231,7 +231,9 @@ const SPLIT_TEMPLATES: Record<SplitType, DayTemplate[]> = {
   ],
 };
 
-// ─── Exercise count per session ───────────────────────────────────────────────
+export function sessionMinutes(exercises: { sets: number; restSeconds: number }[]): number {
+  return Math.round(exercises.reduce((total, exercise) => total + exercise.sets * (exercise.restSeconds / 60 + 0.75), 0));
+}
 
 function exerciseCountForSession(
   durationMinutes: number,
@@ -337,8 +339,7 @@ function buildWorkoutDay(
     }
   }
 
-  const estimatedDuration =
-    selected.reduce((acc, e) => acc + e.sets * (e.restSeconds / 60 + 3), 0);
+  const estimatedDuration = sessionMinutes(selected);
 
   return {
     id: `day_${dayIndex}`,

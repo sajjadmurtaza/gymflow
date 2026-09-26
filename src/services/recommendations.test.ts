@@ -1,25 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  adviceDay,
   completedToday,
-  dismissAdvice,
   plannedWeek,
-  readDismissed,
   recommendToday,
   seenExercises,
   type AdviceInput,
 } from "@/services/recommendations";
-
-function memory(): Pick<Storage, "getItem" | "setItem"> & { dump: () => string | null } {
-  let value: string | null = null;
-  return {
-    getItem: () => value,
-    setItem: (_key, next) => {
-      value = next;
-    },
-    dump: () => value,
-  };
-}
 
 const base: AdviceInput = {
   muscles: [],
@@ -96,7 +82,6 @@ describe("daily recommendations", () => {
 
   it("reads this week's plan and today's completion from local history", () => {
     const now = new Date(2026, 8, 27, 12);
-    expect(adviceDay(new Date(2026, 0, 9))).toBe("2026-01-09");
     expect(completedToday([{ completedAt: new Date(2026, 8, 26) }], now)).toBe(false);
     expect(completedToday([{ completedAt: "2026-09-27T01:00:00" }], now)).toBe(true);
     expect(completedToday([{}], now)).toBe(false);
@@ -134,29 +119,4 @@ describe("daily recommendations", () => {
     ]);
   });
 
-  it("forgets yesterday's dismissed cards", () => {
-    const store = memory();
-    const today = new Date(2026, 8, 27, 8);
-    dismissAdvice("recovery", today, store);
-    dismissAdvice("recovery", today, store);
-    expect(readDismissed(today, store)).toEqual(["recovery"]);
-    expect(readDismissed(new Date(2026, 8, 28), store)).toEqual([]);
-    store.setItem("gymflow-advice", "{");
-    expect(readDismissed(today, store)).toEqual([]);
-    store.setItem("gymflow-advice", JSON.stringify({ day: adviceDay(today), ids: ["ok", 4] }));
-    expect(readDismissed(today, store)).toEqual(["ok"]);
-    store.setItem("gymflow-advice", JSON.stringify({ day: adviceDay(today), ids: "nope" }));
-    expect(readDismissed(today, store)).toEqual([]);
-    expect(readDismissed(today, { getItem: () => null, setItem: () => undefined })).toEqual([]);
-    const blocked: Pick<Storage, "getItem" | "setItem"> = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-    };
-    expect(readDismissed(today, blocked)).toEqual([]);
-    expect(() => dismissAdvice("recovery", today, blocked)).not.toThrow();
-  });
 });

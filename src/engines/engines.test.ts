@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "@/data/exercises/catalog";
-import { freeWeightRepeatsMachine, generateProgram, tallyMuscleSets, warmUpSetsFor } from "@/engines/generator";
+import { freeWeightRepeatsMachine, generateProgram, sessionMinutes, tallyMuscleSets, warmUpSetsFor } from "@/engines/generator";
 import { recommendProgression, recommendProgressionForSession } from "@/engines/progression";
 import { findSubstitutions } from "@/engines/substitution";
 import type { EquipmentId, ExerciseLog, Goal, GymProfile, UserProfile, WorkoutSession } from "@/types";
@@ -60,6 +60,8 @@ describe("program generator", () => {
     expect(free && machine && freeWeightRepeatsMachine([free])).toBe(false);
     expect(warmUpSetsFor("high")).toBe(2);
     expect(warmUpSetsFor("low")).toBe(1);
+    expect(sessionMinutes([])).toBe(0);
+    expect(sessionMinutes([{ sets: 4, restSeconds: 90 }])).toBe(9);
     expect(tallyMuscleSets([], [{ exerciseId: "missing", sets: 4 }])).toEqual({});
     expect(tallyMuscleSets(machine ? [machine] : [], [{ exerciseId: machine?.id ?? "", sets: 1 }, { exerciseId: machine?.id ?? "", sets: 1 }]).chest).toBe(
       machine?.primaryMuscles.includes("chest") ? 2 : undefined,

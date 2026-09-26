@@ -1,9 +1,9 @@
 import Image from "next/image";
 import type { EquipmentId } from "@/types";
 
-/** Still photo for each equipment id. Replace the file in public/equipment/{id}/photo.png. */
+/** Still photo for each equipment id. Replace the file in public/equipment/{id}/photo.jpg. */
 export function equipmentPhoto(id: EquipmentId): string {
-  return `/equipment/${id}/photo.png`;
+  return `/equipment/${id}/photo.jpg`;
 }
 
 export function EquipmentIcon({
@@ -15,7 +15,7 @@ export function EquipmentIcon({
 }) {
   return (
     <span className={`relative block overflow-hidden ${className}`}>
-      <Image src={equipmentPhoto(id)} alt="" fill sizes="200px" className="object-cover" />
+      <Image src={equipmentPhoto(id)} alt="" fill sizes="200px" className="object-cover" loading="eager" />
     </span>
   );
 }

@@ -39,14 +39,8 @@ describe("analytics", () => {
       write: () => undefined,
     });
     expect(track({ name: "page_view", path: "/" })).toBeNull();
-    const memory = new Map<string, string>();
     const beacons: string[] = [];
-    const windowStub = {
-      localStorage: {
-        getItem: (key: string) => memory.get(key) ?? null,
-        setItem: (key: string, value: string) => memory.set(key, value),
-      },
-    };
+    const windowStub = {};
     Object.defineProperty(globalThis, "window", { configurable: true, value: windowStub });
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,

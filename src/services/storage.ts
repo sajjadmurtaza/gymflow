@@ -1,17 +1,40 @@
 import { generateProgram } from "@/engines/generator";
 import type { EquipmentId, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
-import { db, type ActiveWorkoutRecord } from "@/db";
+import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
 
 export type { ActiveWorkoutRecord };
 
-const APP_KEYS = ["gymflow-gym-equipment", "gymflow-coach-dismissed", "gymflow-analytics", "gymflow-advice"];
+const EMPTY_PREFERENCES: AppPreferences = {
+  id: "local",
+  coachDismissed: false,
+  adviceDay: "",
+  adviceDismissedIds: [],
+  adviceTimers: {},
+};
+
+export function adviceDay(now = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+async function preferences(): Promise<AppPreferences> {
+  return (await db.preferences.get("local")) ?? EMPTY_PREFERENCES;
+}
+
+async function savePreferences(next: AppPreferences): Promise<AppPreferences> {
+  await db.preferences.put(next);
+  return next;
+}
 
 export async function loadProfile(): Promise<UserProfile | undefined> {
   return db.userProfiles.get("local-user");
 }
 
-export async function saveProfile(profile: UserProfile): Promise<void> {
-  await db.userProfiles.put({ ...profile, id: "local-user", updatedAt: new Date() });
+export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
+  const saved = { ...profile, id: "local-user", updatedAt: new Date() };
+  await db.userProfiles.put(saved);
+  return saved;
 }
 
 export async function loadGym(): Promise<GymProfile | undefined> {
@@ -73,10 +96,41 @@ export async function rebuildProgram(profile: UserProfile, equipment: EquipmentI
   return generated;
 }
 
+export async function loadCoachDismissed(): Promise<boolean> {
+  return (await preferences()).coachDismissed;
+}
+
+export async function dismissCoach(): Promise<boolean> {
+  const saved = await savePreferences({ ...(await preferences()), coachDismissed: true });
+  return saved.coachDismissed;
+}
+
+export async function loadDismissedAdvice(now = new Date()): Promise<string[]> {
+  const current = await preferences();
+  if (current.adviceDay !== adviceDay(now)) return [];
+  return current.adviceDismissedIds;
+}
+
+export async function dismissAdviceId(id: string, now = new Date()): Promise<string[]> {
+  const current = await preferences();
+  const day = adviceDay(now);
+  const ids = new Set(current.adviceDay === day ? current.adviceDismissedIds : []);
+  ids.add(id);
+  const saved = await savePreferences({ ...current, adviceDay: day, adviceDismissedIds: [...ids] });
+  return saved.adviceDismissedIds;
+}
+
+export async function adviceTimerStart(key: string, now = Date.now()): Promise<number> {
+  const current = await preferences();
+  const existing = current.adviceTimers[key];
+  if (existing !== undefined) return existing;
+  await savePreferences({ ...current, adviceTimers: { ...current.adviceTimers, [key]: now } });
+  return now;
+}
+
 export async function resetApplication(): Promise<void> {
   await db.delete();
   await db.open();
-  for (const key of APP_KEYS) localStorage.removeItem(key);
 }
 
 export function mondayIndex(date = new Date()): number {

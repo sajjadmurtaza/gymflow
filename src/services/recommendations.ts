@@ -35,39 +35,6 @@ export type AdviceInput = {
   reps: string;
 };
 
-const ADVICE_KEY = "gymflow-advice";
-
-export function adviceDay(now = new Date()): string {
-  const date = new Date(now);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-type AdviceStore = Pick<Storage, "getItem" | "setItem">;
-
-export function readDismissed(now = new Date(), storage: AdviceStore = localStorage): string[] {
-  try {
-    const raw = storage.getItem(ADVICE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as { day?: unknown; ids?: unknown };
-    if (parsed.day !== adviceDay(now) || !Array.isArray(parsed.ids)) return [];
-    return parsed.ids.filter((id): id is string => typeof id === "string");
-  } catch {
-    return [];
-  }
-}
-
-export function dismissAdvice(id: string, now = new Date(), storage: AdviceStore = localStorage): void {
-  try {
-    const ids = new Set(readDismissed(now, storage));
-    ids.add(id);
-    storage.setItem(ADVICE_KEY, JSON.stringify({ day: adviceDay(now), ids: [...ids] }));
-  } catch {
-    // A full or blocked browser store should not stop the workout.
-  }
-}
-
 export function seenExercises(
   sessions: { completedAt?: Date | string; exercises: { exerciseId: string; performedExerciseId?: string }[] }[],
 ): string[] {

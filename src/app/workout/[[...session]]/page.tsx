@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ExerciseScene, howKey, primaryEquipment, sceneForExercise } from "@/components/visuals/ExerciseScene";
@@ -25,7 +25,9 @@ import {
 } from "@/services/timing";
 import {
   clearActive,
+  dismissCoach,
   loadActive,
+  loadCoachDismissed,
   loadGym,
   loadHistory,
   loadProfile,
@@ -57,6 +59,7 @@ function WorkoutScreen() {
   const [swapOpen, setSwapOpen] = useState(false);
   const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
   const [coach, setCoach] = useState(false);
+  const writes = useRef(Promise.resolve());
   const [seat, setSeat] = useState("");
   const [backrest, setBackrest] = useState("");
 
@@ -65,7 +68,7 @@ function WorkoutScreen() {
     Promise.all([loadActive(), loadHistory(), loadGym(), loadProgram(), loadProfile()]).then(
       async ([active, past, gym, program, profile]) => {
         if (!live) return;
-        setCoach(localStorage.getItem("gymflow-coach-dismissed") !== "1");
+        setCoach(!(await loadCoachDismissed()));
         setHistory(past);
         setEquipment(gym?.availableEquipment ?? []);
         if (!route.known) {
@@ -112,8 +115,10 @@ function WorkoutScreen() {
   }, [record?.exerciseIndex]);
 
   function commit(next: ActiveWorkoutRecord) {
-    setRecord(next);
-    void saveActive(next);
+    writes.current = writes.current
+      .then(() => saveActive(next))
+      .then(() => setRecord(next))
+      .catch(() => undefined);
   }
 
   if (record === undefined) return <main className="px-5 pt-16 text-muted">{copy.workoutSession}</main>;
@@ -215,7 +220,7 @@ function WorkoutScreen() {
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
     const session = { ...record!.session, exercises };
     if (nextLog.sets.length < slot.sets) {
-      commit({ ...record!, session, restStartedAt: Date.now(), restDurationSeconds: slot.restSeconds });
+      commit({ ...record!, session, restStartedAt: now, restDurationSeconds: slot.restSeconds });
       return;
     }
     if (index < record!.slots.length - 1) {
@@ -268,8 +273,7 @@ function WorkoutScreen() {
             type="button"
             className="mt-3 text-lime"
             onClick={() => {
-              localStorage.setItem("gymflow-coach-dismissed", "1");
-              setCoach(false);
+              void dismissCoach().then(() => setCoach(false));
             }}
           >
             {flow.continue}

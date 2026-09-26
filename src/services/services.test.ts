@@ -19,8 +19,14 @@ import {
 import { daysAgo, summarizeSessions } from "@/services/stats";
 import { elapsedMs, elapsedSeconds, formatClock, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
 import {
+  adviceDay,
+  adviceTimerStart,
   clearActive,
+  dismissAdviceId,
+  dismissCoach,
   loadActive,
+  loadCoachDismissed,
+  loadDismissedAdvice,
   loadHistory,
   loadGym,
   loadProgram,
@@ -314,26 +320,36 @@ describe("local storage", () => {
   });
 
   it("resets only this app", async () => {
-    if (typeof localStorage === "undefined") {
-      const store = new Map<string, string>();
-      Object.defineProperty(globalThis, "localStorage", {
-        value: {
-          getItem: (key: string) => store.get(key) ?? null,
-          setItem: (key: string, value: string) => store.set(key, value),
-          removeItem: (key: string) => store.delete(key),
-          clear: () => store.clear(),
-          key: (index: number) => [...store.keys()][index] ?? null,
-          get length() {
-            return store.size;
-          },
+    const store = new Map<string, string>([["other-app", "keep"]]);
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => store.set(key, value),
+        removeItem: (key: string) => store.delete(key),
+        clear: () => store.clear(),
+        key: (index: number) => [...store.keys()][index] ?? null,
+        get length() {
+          return store.size;
         },
-      });
-    }
-    localStorage.setItem("gymflow-analytics", "[]");
-    localStorage.setItem("other-app", "keep");
+      },
+    });
+    const today = new Date(2026, 8, 27, 8);
+    expect(adviceDay(new Date(2026, 0, 9))).toBe("2026-01-09");
+    expect(await loadCoachDismissed()).toBe(false);
+    expect(await dismissCoach()).toBe(true);
+    expect(await dismissAdviceId("recovery", today)).toEqual(["recovery"]);
+    expect(await dismissAdviceId("recovery", today)).toEqual(["recovery"]);
+    expect(await loadDismissedAdvice(today)).toEqual(["recovery"]);
+    expect(await loadDismissedAdvice(new Date(2026, 8, 28))).toEqual([]);
+    expect(await dismissAdviceId("cooldown", new Date(2026, 8, 28))).toEqual(["cooldown"]);
+    const started = await adviceTimerStart("recovery", 50);
+    expect(await adviceTimerStart("recovery", 80)).toBe(started);
     await resetApplication();
-    expect(localStorage.getItem("gymflow-analytics")).toBeNull();
     expect(localStorage.getItem("other-app")).toBe("keep");
+    expect(localStorage.getItem("gymflow-analytics")).toBeNull();
     expect(await loadProfile()).toBeUndefined();
+    expect(await loadCoachDismissed()).toBe(false);
+    expect(await loadDismissedAdvice(today)).toEqual([]);
   });
 });

@@ -104,6 +104,7 @@ export function ExerciseScene({ id, className = "aspect-[4/3] w-full object-cove
         fill
         sizes="360px"
         className="object-cover"
+        loading="eager"
         onError={() => setFailed(true)}
       />
     </span>

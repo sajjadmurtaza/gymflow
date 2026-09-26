@@ -30,7 +30,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|favicon.ico|manifest.json|icon-.*|sitemap.xml|robots.txt).*)"],
+  matcher: ["/((?!_next|api|favicon.ico|manifest.json|icon-.*|sitemap.xml|robots.txt|equipment/).*)"],
 };
 
 export const supportedLocales = locales;

@@ -87,7 +87,7 @@ export default function GymPage() {
     : undefined;
 
   return (
-    <main className="px-5 pb-48 pt-12">
+    <main className="px-5 pb-8 pt-12">
       <h1 className="text-[32px] font-semibold">{copy.gymTitle}</h1>
       <p className="mt-2 text-[15px] text-muted">{copy.gymLead}</p>
       {ready && selected.length === 0 && <p className="mt-4 text-[17px] font-semibold">{guide.emptyGym}</p>}
@@ -132,7 +132,7 @@ export default function GymPage() {
         <button
           type="button"
           onClick={() => router.push(href("/"))}
-          className="fixed bottom-28 left-1/2 h-14 w-[min(390px,calc(100%-40px))] -translate-x-1/2 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
         >
           {guide.onboardStart}
         </button>

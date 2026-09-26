@@ -1,5 +1,6 @@
-export const ANALYTICS_KEY = "gymflow-analytics";
 export const ANALYTICS_LIMIT = 200;
+
+let queued = "";
 
 export type AnalyticsEvent =
   | { name: "page_view"; path: string }
@@ -39,8 +40,10 @@ export function track(event: AnalyticsEvent): StoredEvent | null {
   const endpoint = process.env.NEXT_PUBLIC_ANALYTICS_URL;
   return record(event, {
     now: () => new Date().toISOString(),
-    read: () => window.localStorage.getItem(ANALYTICS_KEY),
-    write: (value) => window.localStorage.setItem(ANALYTICS_KEY, value),
+    read: () => queued || null,
+    write: (value) => {
+      queued = value;
+    },
     send: endpoint ? (body) => navigator.sendBeacon(endpoint, body) : undefined,
   });
 }

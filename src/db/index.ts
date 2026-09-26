@@ -8,6 +8,14 @@ import type {
   RepRange,
 } from "@/types";
 
+export interface AppPreferences {
+  id: "local";
+  coachDismissed: boolean;
+  adviceDay: string;
+  adviceDismissedIds: string[];
+  adviceTimers: Record<string, number>;
+}
+
 export interface ActiveWorkoutRecord {
   id: "current";
   exerciseIndex: number;
@@ -31,6 +39,7 @@ export class GymFlowDB extends Dexie {
   activeWorkout!: Table<ActiveWorkoutRecord, string>;
   waterEntries!: Table<import("@/services/lifestyle").WaterEntry, string>;
   fastingSessions!: Table<import("@/services/lifestyle").FastingSession, string>;
+  preferences!: Table<AppPreferences, string>;
 
   constructor() {
     super("GymFlowDB");
@@ -51,6 +60,10 @@ export class GymFlowDB extends Dexie {
     this.version(3).stores({
       waterEntries: "id, timestamp",
       fastingSessions: "id, startedAt",
+    });
+
+    this.version(4).stores({
+      preferences: "id",
     });
   }
 }

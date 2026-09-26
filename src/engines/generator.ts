@@ -122,6 +122,7 @@ function scoreExercise(
   if (goal === "strength" && exercise.repRanges.strength.min <= 5) score += 10;
   if (goal === "muscle_gain" && exercise.jointDemand !== "high") score += 5;
   if (goal === "fat_loss" && exercise.jointDemand === "low") score += 5;
+  if ((goal === "fat_loss" || goal === "endurance") && exercise.movementPattern === "cardio") score += 20;
 
   // Prefer low joint demand for beginners
   if (experience === "beginner" && exercise.jointDemand === "low") score += 8;
@@ -257,12 +258,17 @@ function buildWorkoutDay(
   excludedIds: Set<string>,
   dayIndex: number
 ): WorkoutDay {
+  const dayTemplate =
+    (goal === "fat_loss" || goal === "endurance") &&
+    template.targetMuscles.some((muscle) => muscle === "quads" || muscle === "glutes")
+      ? { ...template, patterns: [...template.patterns, "cardio" as const] }
+      : template;
   const exerciseCount = exerciseCountForSession(sessionDuration, experience);
   const selected: WorkoutExercise[] = [];
   const selectedIds = new Set<string>();
 
   // Score and select exercises matching the template's movement patterns
-  const patternSet = new Set(template.patterns);
+  const patternSet = new Set(dayTemplate.patterns);
   const candidates = availableExercises.filter((e) =>
     patternSet.has(e.movementPattern)
   );
@@ -273,7 +279,7 @@ function buildWorkoutDay(
       exercise,
       score: scoreExercise(
         exercise,
-        template.targetMuscles,
+        dayTemplate.targetMuscles,
         goal,
         experience,
         excludedIds,
@@ -298,7 +304,7 @@ function buildWorkoutDay(
 
     const repRange = selectRepRange(goal, exercise);
     const sets = 4;
-    const rest = goal === "strength" ? 180 : goal === "muscle_gain" ? 90 : 60;
+    const rest = goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90;
 
     selected.push({
       exerciseId: exercise.id,
@@ -328,7 +334,7 @@ function buildWorkoutDay(
         exerciseId: exercise.id,
         sets: 4,
         repRange,
-        restSeconds: goal === "strength" ? 180 : 90,
+        restSeconds: goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90,
         warmUpSets: 1,
         order: selected.length + 1,
       });
@@ -346,7 +352,7 @@ function buildWorkoutDay(
     name: template.name,
     exercises: selected,
     estimatedDurationMinutes: Math.round(estimatedDuration),
-    targetMuscles: template.targetMuscles,
+    targetMuscles: dayTemplate.targetMuscles,
   };
 }
 
@@ -393,6 +399,7 @@ export function generateProgram(
     gymProfileId: gymProfile.id,
     userProfileId: userProfile.id,
     splitType,
+    goal: userProfile.goal,
     days,
     weeklyVolume,
     generatedAt: new Date(),

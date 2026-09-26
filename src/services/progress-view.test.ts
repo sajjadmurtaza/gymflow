@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutSession } from "@/types";
-import { loggedExercises, monthCells, mostImproved, muscleBars } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
 
 function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">): WorkoutSession {
   return {
@@ -15,6 +15,11 @@ function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">):
 
 describe("visual progress", () => {
   it("derives exercise change only when the weight actually rose", () => {
+    expect(tracksLoad("muscle_gain")).toBe(true);
+    expect(tracksLoad("strength")).toBe(true);
+    expect(tracksLoad("general_fitness")).toBe(true);
+    expect(tracksLoad("fat_loss")).toBe(false);
+    expect(tracksLoad("endurance")).toBe(false);
     const history = [
       session({
         id: "open",

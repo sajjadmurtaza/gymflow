@@ -12,7 +12,8 @@ import { sessionMinutes } from "@/engines/generator";
 import type { ActiveWorkoutRecord } from "@/services/storage";
 import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { EquipmentId, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
+import { goalLabel } from "@/i18n/guide";
+import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { daysAgo, summarizeSessions } from "@/services/stats";
 import {
   completedToday,
@@ -45,6 +46,7 @@ export default function HomePage() {
   const [name, setName] = useState("");
   const [days, setDays] = useState(3);
   const [feel, setFeel] = useState<"woman" | "man" | null>(null);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function HomePage() {
       async ([nextProfile, nextProgram, nextHistory, nextActive, gym, dismissedIds]) => {
         if (!live) return;
         let program = nextProgram;
-        if (nextProfile && gym && (!program || !programFits(program, gym.availableEquipment))) {
+        if (nextProfile && gym && (!program || !programFits(program, gym.availableEquipment, nextProfile.goal))) {
           program = await rebuildProgram(nextProfile, gym.availableEquipment);
         }
         if (!live) return;
@@ -87,9 +89,20 @@ export default function HomePage() {
           />
         </label>
         <p className="mt-6 text-[13px] text-muted">{flow.yourGoal}</p>
-        <p className="mt-2 inline-flex rounded-full bg-lime px-4 py-2 text-[15px] font-semibold text-graphite">
-          {guide.goalMuscle}
-        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {(["fat_loss", "muscle_gain", "strength", "endurance", "general_fitness"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setGoal(option)}
+              className={`h-12 rounded-[14px] px-3 text-[15px] font-semibold ${
+                goal === option ? "bg-lime text-graphite" : "bg-surface text-ink"
+              } ${option === "general_fitness" ? "col-span-2" : ""}`}
+            >
+              {goalLabel(guide, option)}
+            </button>
+          ))}
+        </div>
         <p className="mt-6 text-[13px] text-muted">{flow.feelAsk}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
@@ -130,14 +143,14 @@ export default function HomePage() {
         </div>
         <button
           type="button"
-          disabled={!name.trim() || !feel}
+          disabled={!name.trim() || !feel || !goal}
           className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40"
           onClick={() => {
             const now = new Date();
             const next: UserProfile = {
               id: "local-user",
               name: name.trim(),
-              goal: "muscle_gain",
+              goal: goal ?? "muscle_gain",
               experience: "beginner",
               daysPerWeek: days,
               sessionDurationMinutes: 45,

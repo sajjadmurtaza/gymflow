@@ -104,6 +104,14 @@ describe("program generator", () => {
     );
     expect(bodyweight.days[0]?.exercises.length).toBeGreaterThan(0);
     expect(bodyweight.name.length).toBeGreaterThan(0);
+
+    const equipment: EquipmentId[] = ["leg_press", "leg_curl", "treadmill"];
+    const loss = generateProgram(profile({ goal: "fat_loss", daysPerWeek: 4, experience: "beginner" }), gym(equipment));
+    expect(loss.goal).toBe("fat_loss");
+    expect(loss.days.some((day) => day.exercises.some((slot) => slot.exerciseId === "treadmill_walk"))).toBe(true);
+    expect(loss.days.flatMap((day) => day.exercises).some((slot) => slot.restSeconds === 60)).toBe(true);
+    const muscle = generateProgram(profile({ goal: "muscle_gain", daysPerWeek: 4, experience: "beginner" }), gym(equipment));
+    expect(muscle.days.some((day) => day.exercises.some((slot) => slot.exerciseId === "treadmill_walk"))).toBe(false);
   });
 });
 

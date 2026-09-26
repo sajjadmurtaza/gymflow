@@ -1,7 +1,7 @@
 import { EXERCISES } from "@/data/exercises/catalog";
 import type { ActiveWorkoutRecord } from "@/db";
 import { freeWeightRepeatsMachine } from "@/engines/generator";
-import type { EquipmentId, Exercise, MuscleId, Program, WorkoutDay, WorkoutSession } from "@/types";
+import type { EquipmentId, Exercise, Goal, MuscleId, Program, WorkoutDay, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
 const FOCUS: Record<string, MuscleId[]> = {
@@ -45,7 +45,8 @@ export function readWorkoutSlug(slug: string | null): { focus: string | null; we
   return { focus: null, weekday: null, known: false };
 }
 
-export function programFits(program: Program, equipment: EquipmentId[]): boolean {
+export function programFits(program: Program, equipment: EquipmentId[], goal: Goal = "muscle_gain"): boolean {
+  if ((program.goal ?? "muscle_gain") !== goal) return false;
   const owned = new Set(equipment);
   return program.days.every((day) => {
     const exercises = day.exercises.map((slot) => EXERCISES.find((item) => item.id === slot.exerciseId));

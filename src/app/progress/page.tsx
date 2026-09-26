@@ -6,11 +6,11 @@ import { exerciseName, format, muscleName } from "@/i18n";
 import { progressCopy } from "@/i18n/progress";
 import { stateCopy } from "@/i18n/states";
 import { useCopy } from "@/i18n/client";
-import type { Program, WorkoutSession } from "@/types";
+import type { Goal, Program, WorkoutSession } from "@/types";
 import { plannedWeek } from "@/services/recommendations";
-import { loggedExercises, monthCells, mostImproved, muscleBars } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
-import { loadHistory, loadProgram } from "@/services/storage";
+import { loadHistory, loadProfile, loadProgram } from "@/services/storage";
 
 function dayLabel(locale: string, dayOfWeek: number): string {
   const monday = new Date(2026, 0, 5);
@@ -23,11 +23,13 @@ export default function ProgressPage() {
   const labels = progressCopy(locale);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [program, setProgram] = useState<Program | null>(null);
+  const [goal, setGoal] = useState<Goal>("muscle_gain");
 
   useEffect(() => {
-    void Promise.all([loadHistory(), loadProgram()]).then(([sessions, saved]) => {
+    void Promise.all([loadHistory(), loadProgram(), loadProfile()]).then(([sessions, saved, profile]) => {
       setHistory(sessions);
       setProgram(saved ?? null);
+      setGoal(profile?.goal ?? "muscle_gain");
     });
   }, []);
 
@@ -88,7 +90,11 @@ export default function ProgressPage() {
             </section>
           )}
 
-          {improved && (
+          {!tracksLoad(goal) && (
+            <p className="mt-3 text-[16px]">{labels.sessionsAreProgress}</p>
+          )}
+
+          {tracksLoad(goal) && improved && (
             <section className="mt-3 rounded-[20px] bg-surface p-5">
               <p className="text-[13px] tracking-[0.12em] text-lime">{guide.improving}</p>
               <div className="mt-3 flex items-center gap-3">
@@ -106,7 +112,7 @@ export default function ProgressPage() {
             </section>
           )}
 
-          {!improved && latestPoint && (
+          {tracksLoad(goal) && !improved && latestPoint && (
             <section className="mt-3 rounded-[20px] bg-surface p-5">
               <p className="text-[13px] text-muted">{labels.firstLogged}</p>
               <div className="mt-3 flex items-center gap-3">

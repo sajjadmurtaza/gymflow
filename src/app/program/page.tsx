@@ -5,14 +5,16 @@ import { useEffect, useState } from "react";
 import { getExercise } from "@/data/exercises/catalog";
 import { format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { Program, WorkoutDay } from "@/types";
+import { goalLabel } from "@/i18n/guide";
+import type { Goal, Program, UserProfile, WorkoutDay } from "@/types";
 import { sessionMinutes } from "@/engines/generator";
 import { localizePlanName, programFits, workoutPathForDay } from "@/services/session-plan";
-import { loadGym, loadProfile, loadProgram, rebuildProgram } from "@/services/storage";
+import { loadGym, loadProfile, loadProgram, rebuildProgram, saveProfile } from "@/services/storage";
 
 export default function ProgramPage() {
   const { copy, guide, flow, href, locale } = useCopy();
   const [program, setProgram] = useState<Program | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [equipmentCount, setEquipmentCount] = useState(0);
   const [daysPerWeek, setDaysPerWeek] = useState(0);
   const [minutes, setMinutes] = useState(0);
@@ -20,15 +22,25 @@ export default function ProgramPage() {
   useEffect(() => {
     Promise.all([loadProgram(), loadGym(), loadProfile()]).then(async ([nextProgram, gym, profile]) => {
       let program = nextProgram;
-      if (profile && gym && (!program || !programFits(program, gym.availableEquipment))) {
+      if (profile && gym && (!program || !programFits(program, gym.availableEquipment, profile.goal))) {
         program = await rebuildProgram(profile, gym.availableEquipment);
       }
+      setProfile(profile ?? null);
       setProgram(program ?? null);
       setEquipmentCount(gym?.availableEquipment.length ?? 0);
       setDaysPerWeek(profile?.daysPerWeek ?? 0);
       setMinutes(profile?.sessionDurationMinutes ?? 0);
     });
   }, []);
+
+  async function chooseGoal(goal: Goal) {
+    if (!profile || profile.goal === goal) return;
+    const saved = await saveProfile({ ...profile, goal });
+    const gym = await loadGym();
+    setProfile(saved);
+    if (!gym) return;
+    setProgram(await rebuildProgram(saved, gym.availableEquipment));
+  }
 
   const names = flow.dayNames.split("|");
   const words = {
@@ -46,11 +58,27 @@ export default function ProgramPage() {
       <h1 className="mt-2 text-[32px] font-semibold">{copy.programTitle}</h1>
       <p className="mt-2 text-[15px] text-muted">{guide.planLead}</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Info label={guide.goalLabel} value={guide.goalMuscle} />
+        <Info label={guide.goalLabel} value={profile ? goalLabel(guide, profile.goal) : ""} />
         <Info label={flow.trainingDays} value={format(guide.daysPerWeek, { count: daysPerWeek })} />
         <Info label={guide.sessionLength} value={format(guide.aboutMinutes, { count: minutes })} />
         <Info label={copy.gymTitle} value={format(guide.basedOn, { count: equipmentCount })} />
       </div>
+      {profile && (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {(["fat_loss", "muscle_gain", "strength", "endurance", "general_fitness"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => void chooseGoal(option)}
+              className={`h-12 rounded-[14px] px-3 text-[15px] font-semibold ${
+                profile.goal === option ? "bg-lime text-graphite" : "bg-surface text-ink"
+              } ${option === "general_fitness" ? "col-span-2" : ""}`}
+            >
+              {goalLabel(guide, option)}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.howWeekWorks}</p>
       <div className="mt-4 space-y-3">
         {(program?.days ?? []).map((day) => (

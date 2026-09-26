@@ -197,6 +197,7 @@ export interface Program {
   gymProfileId: string;
   userProfileId: string;
   splitType: SplitType;
+  goal?: Goal;
   days: WorkoutDay[];
   weeklyVolume: Partial<Record<MuscleId, number>>; // sets per muscle per week
   generatedAt: Date;

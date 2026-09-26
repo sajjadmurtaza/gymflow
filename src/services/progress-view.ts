@@ -1,5 +1,5 @@
 import { getExercise } from "@/data/exercises/catalog";
-import type { MuscleId, WorkoutSession } from "@/types";
+import type { Goal, MuscleId, WorkoutSession } from "@/types";
 
 export type LoggedPoint = {
   at: number;
@@ -38,6 +38,10 @@ export function loggedExercises(sessions: WorkoutSession[]): LoggedExercise[] {
     }
   }
   return [...grouped.entries()].map(([id, points]) => ({ id, points }));
+}
+
+export function tracksLoad(goal: Goal): boolean {
+  return goal === "muscle_gain" || goal === "strength" || goal === "general_fitness";
 }
 
 export function mostImproved(exercises: LoggedExercise[]): { id: string; start: number; current: number; gain: number } | null {

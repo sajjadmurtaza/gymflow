@@ -1,4 +1,4 @@
-import type { EquipmentId } from "@/types";
+import type { EquipmentId, Goal } from "@/types";
 import type { Locale } from "./locales";
 
 export type Guide = {
@@ -30,6 +30,10 @@ export type Guide = {
   planLead: string;
   goalLabel: string;
   goalMuscle: string;
+  goalFat: string;
+  goalStrength: string;
+  goalEndurance: string;
+  goalFitness: string;
   daysPerWeek: string;
   sessionLength: string;
   basedOn: string;
@@ -177,6 +181,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "Why this week looks like this",
       goalLabel: "Goal",
       goalMuscle: "Build muscle",
+      goalFat: "Lose weight",
+      goalStrength: "Get stronger",
+      goalEndurance: "Last longer",
+      goalFitness: "Stay fit",
       daysPerWeek: "{count} days / week",
       sessionLength: "Session length",
       basedOn: "Based on {count} machines you marked",
@@ -262,6 +270,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "Por qué la semana es así",
       goalLabel: "Objetivo",
       goalMuscle: "Ganar músculo",
+      goalFat: "Perder peso",
+      goalStrength: "Ganar fuerza",
+      goalEndurance: "Aguantar más",
+      goalFitness: "Mantener la forma",
       daysPerWeek: "{count} días / semana",
       sessionLength: "Duración",
       basedOn: "Según {count} máquinas que marcaste",
@@ -347,6 +359,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "Pourquoi la semaine est ainsi",
       goalLabel: "Objectif",
       goalMuscle: "Prendre du muscle",
+      goalFat: "Perdre du poids",
+      goalStrength: "Gagner en force",
+      goalEndurance: "Tenir plus longtemps",
+      goalFitness: "Rester en forme",
       daysPerWeek: "{count} jours / semaine",
       sessionLength: "Durée",
       basedOn: "Selon {count} machines cochées",
@@ -432,6 +448,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "Warum die Woche so aussieht",
       goalLabel: "Ziel",
       goalMuscle: "Muskeln aufbauen",
+      goalFat: "Abnehmen",
+      goalStrength: "Stärker werden",
+      goalEndurance: "Länger durchhalten",
+      goalFitness: "Fit bleiben",
       daysPerWeek: "{count} Tage / Woche",
       sessionLength: "Dauer",
       basedOn: "Anhand von {count} markierten Geräten",
@@ -517,6 +537,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "Por que a semana é assim",
       goalLabel: "Objetivo",
       goalMuscle: "Ganhar músculo",
+      goalFat: "Emagrecer",
+      goalStrength: "Ficar mais forte",
+      goalEndurance: "Aguentar mais tempo",
+      goalFitness: "Manter a forma",
       daysPerWeek: "{count} dias / semana",
       sessionLength: "Duração",
       basedOn: "Com base em {count} máquinas marcadas",
@@ -602,6 +626,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "この週の理由",
       goalLabel: "目標",
       goalMuscle: "筋肉をつける",
+      goalFat: "体重を落とす",
+      goalStrength: "強くなる",
+      goalEndurance: "長く続ける",
+      goalFitness: "調子を保つ",
       daysPerWeek: "週{count}日",
       sessionLength: "1回の長さ",
       basedOn: "選んだ器具 {count} 台から作成",
@@ -687,6 +715,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "이번 주가 이렇게 짜인 이유",
       goalLabel: "목표",
       goalMuscle: "근육 만들기",
+      goalFat: "체중 줄이기",
+      goalStrength: "더 강해지기",
+      goalEndurance: "더 오래 버티기",
+      goalFitness: "몸을 유지하기",
       daysPerWeek: "주 {count}일",
       sessionLength: "한 번 시간",
       basedOn: "표시한 기구 {count}개 기준",
@@ -772,6 +804,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "这一周为什么这样排",
       goalLabel: "目标",
       goalMuscle: "增加肌肉",
+      goalFat: "减轻体重",
+      goalStrength: "变得更强",
+      goalEndurance: "撑得更久",
+      goalFitness: "保持状态",
       daysPerWeek: "每周 {count} 天",
       sessionLength: "每次时长",
       basedOn: "根据你标出的 {count} 台器械",
@@ -857,6 +893,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "لماذا الأسبوع بهذا الشكل",
       goalLabel: "الهدف",
       goalMuscle: "بناء العضلات",
+      goalFat: "إنقاص الوزن",
+      goalStrength: "تصبح أقوى",
+      goalEndurance: "التحمل مدة أطول",
+      goalFitness: "حافظ على لياقتك",
       daysPerWeek: "{count} أيام / الأسبوع",
       sessionLength: "مدة الجلسة",
       basedOn: "بناءً على {count} أجهزة حددتها",
@@ -942,6 +982,10 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       planLead: "यह हफ्ता ऐसा क्यों है",
       goalLabel: "लक्ष्य",
       goalMuscle: "मांसपेशी बढ़ाना",
+      goalFat: "वजन घटाएँ",
+      goalStrength: "मजबूत बनें",
+      goalEndurance: "ज़्यादा देर टिकें",
+      goalFitness: "फिट रहें",
       daysPerWeek: "{count} दिन / हफ्ता",
       sessionLength: "एक सत्र",
       basedOn: "आपकी {count} मशीनों के आधार पर",
@@ -1123,6 +1167,14 @@ const hintFallback: Record<Locale, Record<EquipmentId, string>> = {
     bodyweight: "कोई मशीन नहीं। फ़र्श और शरीर।",
   },
 };
+
+export function goalLabel(text: Guide, goal: Goal): string {
+  if (goal === "fat_loss") return text.goalFat;
+  if (goal === "strength") return text.goalStrength;
+  if (goal === "endurance") return text.goalEndurance;
+  if (goal === "general_fitness") return text.goalFitness;
+  return text.goalMuscle;
+}
 
 export const guide: Record<Locale, Guide> = {
   en: { ...guideText("en"), hints: hintFallback.en, languageName: names },

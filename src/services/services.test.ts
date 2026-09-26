@@ -147,6 +147,8 @@ describe("local storage", () => {
     expect(readWorkoutSlug("chest").focus).toBe("chest");
     expect(readWorkoutSlug("nope").known).toBe(false);
     expect(programFits(program, ["dumbbell", "bench", "chest_press_machine", "bodyweight"])).toBe(true);
+    expect(programFits(program, ["dumbbell", "bench", "chest_press_machine", "bodyweight"], "fat_loss")).toBe(false);
+    expect(programFits({ ...program, goal: undefined }, ["dumbbell", "bench", "chest_press_machine", "bodyweight"])).toBe(true);
     expect(programFits({ ...program, days: [{ ...program.days[0]!, exercises: [{ ...program.days[0]!.exercises[0]!, exerciseId: "missing" }] }] }, ["dumbbell"])).toBe(false);
     expect(programFits({ ...program, days: [{ ...program.days[0]!, exercises: [{ ...program.days[0]!.exercises[0]!, sets: 1 }] }] }, ["dumbbell"])).toBe(false);
     expect(recoveryExercises([])).toEqual([]);

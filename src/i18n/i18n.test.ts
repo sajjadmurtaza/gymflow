@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { dictionaries, type Copy } from "@/i18n/dictionaries";
 import { flow } from "@/i18n/flow";
-import { guide } from "@/i18n/guide";
+import { goalLabel, guide } from "@/i18n/guide";
 import {
   allExerciseIds,
   equipmentName,
@@ -40,6 +40,11 @@ describe("locale negotiation and templates", () => {
     expect(negotiateLocale("fr-CA, en")).toBe("fr");
     expect(negotiateLocale("xx,yy")).toBe("en");
     expect(localesCovered()).toEqual(locales);
+    expect(goalLabel(guide.en, "fat_loss")).toBe("Lose weight");
+    expect(goalLabel(guide.en, "muscle_gain")).toBe("Build muscle");
+    expect(goalLabel(guide.en, "strength")).toBe("Get stronger");
+    expect(goalLabel(guide.en, "endurance")).toBe("Last longer");
+    expect(goalLabel(guide.en, "general_fitness")).toBe("Stay fit");
   });
 
   it("fills placeholders and leaves unknown ones", () => {

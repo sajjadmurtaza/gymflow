@@ -1,20 +1,31 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
+import { dictionaries } from "@/i18n/dictionaries";
+import { isLocale } from "@/i18n/locales";
+import { alternatesFor } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-export const metadata: Metadata = {
-  title: "GymFlow",
-  description: "Equipment-aware adaptive training",
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "GymFlow",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const headerStore = await headers();
+  const requested = headerStore.get("x-locale");
+  const locale = isLocale(requested) ? requested : "en";
+  const copy = dictionaries[locale];
+  return {
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    manifest: "/manifest.json",
+    alternates: { languages: alternatesFor("") },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: copy.metaTitle,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0D0F12",
@@ -23,11 +34,14 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const headerStore = await headers();
+  const requested = headerStore.get("x-locale");
+  const locale = isLocale(requested) ? requested : "en";
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={inter.variable}>
       <body className="antialiased bg-graphite text-ink">
         <AppShell>{children}</AppShell>
       </body>

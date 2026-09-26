@@ -1,6 +1,6 @@
 import { EXERCISES } from "@/data/exercises/catalog";
 import { dictionaries, type Copy } from "./dictionaries";
-import { isLocale, locales, type Locale } from "./locales";
+import { locales, type Locale } from "./locales";
 
 export { locales, isLocale, negotiateLocale } from "./locales";
 export { dictionaries } from "./dictionaries";
@@ -343,7 +343,7 @@ export function exerciseName(locale: Locale, id: string): string {
   const words = glossary[locale];
   return exercise.name
     .split(" ")
-    .map((word) => words[word] ?? word)
+    .map((word) => words[word] || word)
     .filter(Boolean)
     .join(" ");
 }

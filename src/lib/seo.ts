@@ -3,7 +3,11 @@ import { locales, type Locale } from "@/i18n/locales";
 export const PUBLIC_PATHS = ["", "/program", "/exercises", "/progress", "/gym", "/workout"] as const;
 
 export function siteOrigin(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  if (configured) return configured;
+  const vercel = process.env.VERCEL_URL;
+  if (vercel) return `https://${vercel}`;
+  return "http://localhost:3000";
 }
 
 export function localizedUrl(locale: Locale, path: string): string {

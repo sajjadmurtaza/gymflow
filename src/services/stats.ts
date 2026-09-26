@@ -1,0 +1,68 @@
+import type { WorkoutSession } from "@/types";
+
+export interface TrainingStats {
+  total: number;
+  thisWeek: number;
+  thisMonth: number;
+  weeksActive: number;
+  hours: number;
+  last: WorkoutSession | null;
+}
+
+function at(value: Date | string | number | undefined): number {
+  if (!value) return 0;
+  return value instanceof Date ? value.getTime() : new Date(value).getTime();
+}
+
+function startOfWeek(now: Date): number {
+  const copy = new Date(now);
+  const day = copy.getDay();
+  const delta = day === 0 ? 6 : day - 1;
+  copy.setHours(0, 0, 0, 0);
+  copy.setDate(copy.getDate() - delta);
+  return copy.getTime();
+}
+
+function weekKey(time: number): string {
+  const date = new Date(time);
+  const day = date.getDay();
+  const delta = day === 0 ? 6 : day - 1;
+  date.setDate(date.getDate() - delta);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+export function summarizeSessions(sessions: WorkoutSession[], now = new Date()): TrainingStats {
+  const done = sessions.filter((session) => session.completedAt);
+  const weekStart = startOfWeek(now);
+  const month = now.getMonth();
+  const year = now.getFullYear();
+  const thisWeek = done.filter((session) => at(session.completedAt) >= weekStart);
+  const thisMonth = done.filter((session) => {
+    const date = new Date(at(session.completedAt));
+    return date.getMonth() === month && date.getFullYear() === year;
+  });
+  const weeks = new Set(done.map((session) => weekKey(at(session.completedAt))));
+  const minutes = done.reduce((sum, session) => {
+    const start = at(session.startedAt);
+    const end = at(session.completedAt);
+    if (!start || !end) return sum;
+    return sum + Math.max(1, Math.round((end - start) / 60000));
+  }, 0);
+  const last = [...done].sort((a, b) => at(b.completedAt) - at(a.completedAt))[0] ?? null;
+  return {
+    total: done.length,
+    thisWeek: thisWeek.length,
+    thisMonth: thisMonth.length,
+    weeksActive: weeks.size,
+    hours: Math.round(minutes / 60),
+    last,
+  };
+}
+
+export function daysAgo(from: Date | string | number, now = new Date()): number {
+  const start = new Date(at(from));
+  start.setHours(0, 0, 0, 0);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((today.getTime() - start.getTime()) / 86400000));
+}

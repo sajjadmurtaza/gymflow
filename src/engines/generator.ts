@@ -1,6 +1,5 @@
 import type {
   Exercise,
-  EquipmentId,
   Goal,
   ExperienceLevel,
   MuscleId,
@@ -13,7 +12,7 @@ import type {
   WorkoutExercise,
   GymProfile,
 } from "@/types";
-import { getExercisesByEquipment, EXERCISES } from "@/data/exercises/catalog";
+import { getExercisesByEquipment } from "@/data/exercises/catalog";
 
 // ─── Split selection ──────────────────────────────────────────────────────────
 
@@ -29,14 +28,6 @@ function selectSplitType(days: number, goal: Goal): SplitType {
 }
 
 // ─── Volume targets (sets/week per muscle group) ──────────────────────────────
-
-const VOLUME_TARGETS: Record<Goal, Record<ExperienceLevel, number>> = {
-  muscle_gain: { beginner: 10, intermediate: 14, advanced: 18 },
-  strength: { beginner: 8, intermediate: 10, advanced: 14 },
-  fat_loss: { beginner: 8, intermediate: 10, advanced: 12 },
-  endurance: { beginner: 6, intermediate: 8, advanced: 10 },
-  general_fitness: { beginner: 8, intermediate: 10, advanced: 12 },
-};
 
 // ─── Rep range selection ──────────────────────────────────────────────────────
 
@@ -67,10 +58,8 @@ function scoreExercise(
   goal: Goal,
   experience: ExperienceLevel,
   excludedIds: Set<string>,
-  alreadySelected: Set<string>
 ): number {
   if (excludedIds.has(exercise.id)) return 0;
-  if (alreadySelected.has(exercise.id)) return 0;
 
   let score = 0;
 
@@ -234,7 +223,6 @@ function buildWorkoutDay(
         goal,
         experience,
         excludedIds,
-        selectedIds
       ),
     }))
     .filter((s) => s.score > 0)

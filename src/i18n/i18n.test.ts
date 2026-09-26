@@ -1,0 +1,115 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { EXERCISES } from "@/data/exercises/catalog";
+import { dictionaries, type Copy } from "@/i18n/dictionaries";
+import { flow } from "@/i18n/flow";
+import { guide } from "@/i18n/guide";
+import {
+  allExerciseIds,
+  equipmentName,
+  exerciseName,
+  format,
+  localesCovered,
+  matchLabel,
+  muscleName,
+  progressionText,
+  t,
+} from "@/i18n";
+import { negotiateLocale, locales, type Locale } from "@/i18n/locales";
+
+const SHARED = new Set(["metaTitle", "workoutUnit"]);
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return walk(full);
+    return full.endsWith(".tsx") ? [full] : [];
+  });
+}
+
+describe("locale negotiation and templates", () => {
+  it("picks a supported language from the header", () => {
+    expect(negotiateLocale(null)).toBe("en");
+    expect(negotiateLocale("")).toBe("en");
+    expect(negotiateLocale("zh-CN,en;q=0.8")).toBe("zh");
+    expect(negotiateLocale("fr-CA, en")).toBe("fr");
+    expect(negotiateLocale("xx,yy")).toBe("en");
+    expect(localesCovered()).toEqual(locales);
+  });
+
+  it("fills placeholders and leaves unknown ones", () => {
+    expect(format("Set {set}", { set: 2 })).toBe("Set 2");
+    expect(format("Keep {missing}", {})).toBe("Keep {missing}");
+  });
+
+  it("translates catalog names, muscles, equipment, and progression", () => {
+    expect(exerciseName("en", "missing")).toBe("missing");
+    expect(muscleName("en", "not_a_muscle")).toBe("not_a_muscle");
+    expect(equipmentName("en", "not_equipment")).toBe("not_equipment");
+    expect(progressionText("ja", "progression.decrease")).toBe(t("ja", "progressionDecrease"));
+    expect(progressionText("ja", "progression.hold")).toContain("");
+    expect(progressionText("ja", "progression.increase").length).toBeGreaterThan(0);
+    expect(progressionText("ja", "progression.build").length).toBeGreaterThan(0);
+    expect(progressionText("ja", "other")).toBe("other");
+    expect(t("es", "muscles")).toBe(dictionaries.en.muscles);
+    expect(matchLabel("de", 90)).toBe(t("de", "swapExcellent"));
+    expect(matchLabel("de", 70)).toBe(t("de", "swapClose"));
+    expect(matchLabel("de", 50)).toBe(t("de", "swapAlternative"));
+    expect(matchLabel("de", 40)).toBe(t("de", "swapPartial"));
+    for (const id of allExerciseIds()) {
+      for (const locale of locales) {
+        expect(exerciseName(locale, id).length).toBeGreaterThan(0);
+      }
+    }
+    expect(allExerciseIds()).toEqual(EXERCISES.map((exercise) => exercise.id));
+  });
+});
+
+describe("every locale has its own copy", () => {
+  const stringKeys = Object.keys(dictionaries.en).filter((key) => typeof dictionaries.en[key as keyof Copy] === "string");
+
+  it("does not leave English sentences in other languages", () => {
+    const same: string[] = [];
+    for (const locale of locales) {
+      if (locale === "en") continue;
+      for (const key of stringKeys) {
+        if (SHARED.has(key)) continue;
+        const local = dictionaries[locale][key as keyof Copy];
+        const english = dictionaries.en[key as keyof Copy];
+        if (local === english) same.push(`${locale}.${key}`);
+      }
+      for (const key of Object.keys(dictionaries.en.muscles)) {
+        const id = key as keyof typeof dictionaries.en.muscles;
+        if (dictionaries[locale].muscles[id] === dictionaries.en.muscles[id]) same.push(`${locale}.muscle.${key}`);
+      }
+      for (const key of Object.keys(dictionaries.en.equipment)) {
+        const id = key as keyof typeof dictionaries.en.equipment;
+        if (dictionaries[locale].equipment[id] === dictionaries.en.equipment[id]) same.push(`${locale}.equipment.${key}`);
+      }
+      for (const key of Object.keys(flow.en)) {
+        const id = key as keyof typeof flow.en;
+        if (flow[locale][id] === flow.en[id]) same.push(`${locale}.flow.${key}`);
+      }
+      for (const key of Object.keys(guide.en)) {
+        if (key === "languageName" || key === "hints") continue;
+        const id = key as Exclude<keyof typeof guide.en, "languageName" | "hints">;
+        if (typeof guide.en[id] === "string" && guide[locale][id] === guide.en[id]) same.push(`${locale}.guide.${key}`);
+      }
+    }
+    expect(same).toEqual([]);
+  });
+
+  it("keeps interface copy out of component source", () => {
+    const root = path.resolve(__dirname, "..");
+    const files = [...walk(path.join(root, "app")), ...walk(path.join(root, "components"))];
+    const hardcoded = files.flatMap((file) => {
+      const source = readFileSync(file, "utf8");
+      const hits = source.match(/>\s*[A-Za-z][^<{]*[A-Za-z]\s*</g) ?? [];
+      return hits.map((hit) => `${path.relative(root, file)} ${hit.trim()}`);
+    });
+    expect(hardcoded).toEqual([]);
+  });
+});
+
+export type { Locale };

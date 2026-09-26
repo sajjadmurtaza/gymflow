@@ -5,7 +5,22 @@ import type {
   Program,
   WorkoutSession,
   PersonalRecord,
+  RepRange,
 } from "@/types";
+
+export interface ActiveWorkoutRecord {
+  id: "current";
+  exerciseIndex: number;
+  restStartedAt: number | null;
+  restDurationSeconds: number;
+  draftWeightKg: number;
+  draftReps: number;
+  slots: { exerciseId: string; sets: number; repRange: RepRange; restSeconds: number }[];
+  session: WorkoutSession;
+  headline: "upper" | "lower" | "full" | "quick";
+  programLabel: string;
+  focusId: string;
+}
 
 export class GymFlowDB extends Dexie {
   userProfiles!: Table<UserProfile, string>;
@@ -13,6 +28,7 @@ export class GymFlowDB extends Dexie {
   programs!: Table<Program, string>;
   workoutSessions!: Table<WorkoutSession, string>;
   personalRecords!: Table<PersonalRecord, string>;
+  activeWorkout!: Table<ActiveWorkoutRecord, string>;
 
   constructor() {
     super("GymFlowDB");
@@ -24,6 +40,10 @@ export class GymFlowDB extends Dexie {
       workoutSessions:
         "id, programId, workoutDayId, gymProfileId, startedAt, completedAt",
       personalRecords: "id, exerciseId, achievedAt",
+    });
+
+    this.version(2).stores({
+      activeWorkout: "id",
     });
   }
 }

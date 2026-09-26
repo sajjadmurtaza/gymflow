@@ -25,3 +25,8 @@ body {
 body {
   font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
 }
+
+.art-stage {
+  background: #f4f1ea;
+  border-radius: 20px;
+}

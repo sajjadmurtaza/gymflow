@@ -1,361 +1,475 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { SwapExerciseSheet } from "@/components/workout/SwapExerciseSheet";
-import { BodyFigure, regionForExercise } from "@/components/exercise/BodyFigure";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ExerciseScene, howKey, primaryEquipment, sceneForExercise } from "@/components/visuals/ExerciseScene";
+import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { getExercise } from "@/data/exercises/catalog";
-import type { EquipmentId, ProgressionRecommendation } from "@/types";
+import type { ActiveWorkoutRecord } from "@/db";
+import { findSubstitutions } from "@/engines/substitution";
+import { recommendProgression } from "@/engines/progression";
+import { exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
+import { useCopy } from "@/i18n/client";
+import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
+import { activeFromDay, chooseSession } from "@/services/session-plan";
+import { summarizeSessions } from "@/services/stats";
+import {
+  elapsedSeconds,
+  formatClock,
+  remainingMinutes,
+  restRemaining,
+  starterWeightKg,
+  weightStep,
+} from "@/services/timing";
+import {
+  clearActive,
+  loadActive,
+  loadGym,
+  loadHistory,
+  loadProfile,
+  loadProgram,
+  mondayIndex,
+  saveActive,
+  saveCompleted,
+  saveGym,
+} from "@/services/storage";
 
-const EQUIPMENT: EquipmentId[] = [
-  "dumbbell", "barbell", "bench", "cable_station", "smith_machine",
-  "leg_press", "chest_press_machine", "lat_pulldown", "pull_up_bar", "bodyweight",
-];
-
-interface ActiveExercise {
-  id: string;
-  name: string;
-  muscles: string;
-  sets: number;
-  restSeconds: number;
-  last?: { weightKg: number; reps: number[] };
-  recommendation: ProgressionRecommendation;
-  setup: { seat: string; back: string; feet: string };
-}
-
-const SESSION: ActiveExercise[] = [
-  {
-    id: "machine_chest_press",
-    name: "Machine Chest Press",
-    muscles: "Chest · Triceps",
-    sets: 3,
-    restSeconds: 90,
-    last: { weightKg: 62.5, reps: [12, 11, 10] },
-    recommendation: {
-      exerciseId: "machine_chest_press",
-      status: "increase_weight",
-      recommendedWeightKg: 65,
-      recommendedRepRange: { min: 8, max: 12 },
-      reason: "Hit the top of the range",
-      basedOnSessionId: "prev",
-    },
-    setup: { seat: "4", back: "2", feet: "Flat and stable" },
-  },
-  {
-    id: "lat_pulldown",
-    name: "Lat Pulldown",
-    muscles: "Lats · Biceps",
-    sets: 3,
-    restSeconds: 90,
-    last: { weightKg: 55, reps: [10, 10, 9] },
-    recommendation: {
-      exerciseId: "lat_pulldown",
-      status: "maintain_weight",
-      recommendedWeightKg: 55,
-      recommendedRepRange: { min: 8, max: 12 },
-      reason: "Build the last set before adding load",
-      basedOnSessionId: "prev",
-    },
-    setup: { seat: "3", back: "Pad", feet: "Flat" },
-  },
-  {
-    id: "lateral_raise",
-    name: "Lateral Raise",
-    muscles: "Side delts",
-    sets: 3,
-    restSeconds: 60,
-    last: { weightKg: 10, reps: [15, 14, 14] },
-    recommendation: {
-      exerciseId: "lateral_raise",
-      status: "increase_weight",
-      recommendedWeightKg: 12,
-      recommendedRepRange: { min: 12, max: 20 },
-      reason: "Ready to increase",
-      basedOnSessionId: "prev",
-    },
-    setup: { seat: "—", back: "—", feet: "Stable stance" },
-  },
-  {
-    id: "tricep_pushdown",
-    name: "Tricep Pushdown",
-    muscles: "Triceps",
-    sets: 3,
-    restSeconds: 60,
-    last: { weightKg: 30, reps: [12, 10, 8] },
-    recommendation: {
-      exerciseId: "tricep_pushdown",
-      status: "maintain_weight",
-      recommendedWeightKg: 30,
-      recommendedRepRange: { min: 10, max: 15 },
-      reason: "Hold the weight and add reps",
-      basedOnSessionId: "prev",
-    },
-    setup: { seat: "—", back: "Upright", feet: "Flat" },
-  },
-];
-
-type Tab = "movement" | "muscles" | "setup";
-
-function Stepper({
-  label,
-  value,
-  suffix,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  suffix?: string;
-  onChange: (next: number) => void;
-}) {
+export default function WorkoutPage() {
   return (
-    <div className="flex flex-1 flex-col items-center">
-      <p className="text-[13px] font-medium text-muted">{label}</p>
-      <button
-        type="button"
-        className="mt-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-elevated text-xl text-ink"
-        onClick={() => onChange(Math.max(0, value - (suffix === "kg" ? 2.5 : 1)))}
-      >
-        −
-      </button>
-      <p className="mt-2 text-4xl font-semibold tabular-nums">{value}</p>
-      {suffix && <p className="text-[13px] text-muted">{suffix}</p>}
-      <button
-        type="button"
-        className="mt-2 flex h-11 w-11 items-center justify-center rounded-[14px] bg-elevated text-xl text-ink"
-        onClick={() => onChange(value + (suffix === "kg" ? 2.5 : 1))}
-      >
-        +
-      </button>
-    </div>
+    <Suspense fallback={<main className="px-5 pt-16 text-muted" />}>
+      <WorkoutScreen />
+    </Suspense>
   );
 }
 
-export default function WorkoutPage() {
+function WorkoutScreen() {
   const router = useRouter();
-  const [exercises, setExercises] = useState(SESSION);
-  const [index, setIndex] = useState(0);
-  const [tab, setTab] = useState<Tab>("movement");
-  const [logged, setLogged] = useState<number[][]>([]);
-  const [weight, setWeight] = useState(SESSION[0]!.recommendation.recommendedWeightKg);
-  const [reps, setReps] = useState(10);
-  const [restLeft, setRestLeft] = useState<number | null>(null);
-  const [showSwap, setShowSwap] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const [startedAt] = useState(() => Date.now());
-
-  const exercise = exercises[index]!;
-  const catalog = getExercise(exercise.id);
-  const doneSets = logged[index]?.length ?? 0;
-
-  useEffect(() => {
-    if (restLeft === null || restLeft <= 0) return;
-    const timer = window.setTimeout(() => setRestLeft((n) => (n === null ? null : n - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [restLeft]);
+  const params = useSearchParams();
+  const focus = params.get("focus");
+  const dayId = params.get("day");
+  const { copy, guide, flow, href, locale } = useCopy();
+  const [record, setRecord] = useState<ActiveWorkoutRecord | null | undefined>(undefined);
+  const [history, setHistory] = useState<WorkoutSession[]>([]);
+  const [equipment, setEquipment] = useState<EquipmentId[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<"movement" | "muscles" | "setup">("movement");
+  const [swapOpen, setSwapOpen] = useState(false);
+  const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
+  const [coach, setCoach] = useState(false);
+  const [seat, setSeat] = useState("");
+  const [backrest, setBackrest] = useState("");
 
   useEffect(() => {
-    if (restLeft === 0) setRestLeft(null);
-  }, [restLeft]);
+    const tick = () => setNow(Date.now());
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 
-  function loadExercise(nextIndex: number, list = exercises) {
-    const next = list[nextIndex]!;
-    setIndex(nextIndex);
-    setWeight(next.recommendation.recommendedWeightKg);
-    setReps(next.recommendation.recommendedRepRange.min);
-    setTab("movement");
-    setRestLeft(null);
-  }
-
-  function completeSet() {
-    const nextLogged = logged.map((row) => [...row]);
-    nextLogged[index] = [...(nextLogged[index] ?? []), reps];
-    setLogged(nextLogged);
-    if (nextLogged[index]!.length >= exercise.sets) {
-      if (index === exercises.length - 1) setFinished(true);
-      else loadExercise(index + 1);
-      return;
-    }
-    setRestLeft(exercise.restSeconds);
-  }
-
-  function swapTo(id: string) {
-    const name = id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    const next = exercises.map((item, i) =>
-      i === index ? { ...item, id, name, muscles: "Same pattern", last: undefined } : item
+  useEffect(() => {
+    let live = true;
+    Promise.all([loadActive(), loadHistory(), loadGym(), loadProgram(), loadProfile()]).then(
+      async ([active, past, gym, program, profile]) => {
+        if (!live) return;
+        setCoach(localStorage.getItem("gymflow-coach-dismissed") !== "1");
+        setHistory(past);
+        setEquipment(gym?.availableEquipment ?? []);
+        const requested = chooseSession({
+          focus,
+          dayId,
+          active,
+          days: program?.days ?? [],
+          programId: program?.id ?? "active-program",
+          equipment: gym?.availableEquipment ?? [],
+          gymId: "main-gym",
+        });
+        if (focus || dayId) {
+          if (requested && requested !== active) await saveActive(requested);
+          if (live) setRecord(requested);
+          return;
+        }
+        if (requested) {
+          setRecord(requested);
+          return;
+        }
+        const today = program?.days.find((day) => day.dayOfWeek === mondayIndex());
+        if (today && program && profile) {
+          const built = activeFromDay(today, "main-gym", program.id);
+          await saveActive(built);
+          if (live) setRecord(built);
+          return;
+        }
+        if (live) setRecord(null);
+      },
     );
-    setExercises(next);
-    setShowSwap(false);
-    loadExercise(index, next);
+    return () => {
+      live = false;
+    };
+  }, [focus, dayId]);
+
+  function commit(next: ActiveWorkoutRecord) {
+    setRecord(next);
+    void saveActive(next);
   }
 
-  if (finished) {
-    const minutes = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+  if (record === undefined) return <main className="px-5 pt-16 text-muted">{copy.workoutSession}</main>;
+  if (!record || record.slots.length === 0) {
     return (
-      <main className="flex min-h-screen flex-col px-5 pb-10 pt-16">
-        <div className="mx-auto mt-10 flex h-16 w-16 items-center justify-center rounded-full bg-lime text-3xl text-graphite">
-          ✓
-        </div>
-        <p className="mt-8 text-center text-[13px] font-medium tracking-[0.16em] text-muted">
-          WORKOUT COMPLETE
-        </p>
-        <h1 className="mt-2 text-center text-[32px] font-semibold">Upper A</h1>
-        <p className="mt-8 text-center text-5xl font-semibold tabular-nums">{minutes}</p>
-        <p className="text-center text-[13px] tracking-[0.14em] text-muted">MINUTES</p>
-        <p className="mt-6 text-center text-muted">
-          {exercises.reduce((n, _e, i) => n + (logged[i]?.length ?? 0), 0)} sets · {exercises.length} exercises
-        </p>
-        <section className="mt-10 rounded-[20px] bg-surface p-5">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-lime">NEW BEST</p>
-          <p className="mt-3 text-[22px] font-semibold">Machine Chest Press</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">65 kg × 10</p>
-          <p className="mt-2 text-muted">Previous 62.5 kg × 10</p>
-        </section>
-        <button
-          type="button"
-          onClick={() => router.push("/")}
-          className="mt-auto h-14 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-        >
-          Done
+      <main className="px-5 pt-16">
+        <p className="text-[17px]">{guide.emptyGym}</p>
+        <button type="button" className="mt-6 h-14 w-full rounded-[20px] bg-lime font-semibold text-graphite" onClick={() => router.push(href("/gym"))}>
+          {guide.openGym}
         </button>
       </main>
     );
   }
 
-  return (
-    <main className="min-h-screen px-5 pb-8 pt-6">
-      {showSwap && (
-        <SwapExerciseSheet
-          exerciseId={exercise.id}
-          exerciseName={exercise.name}
-          availableEquipment={EQUIPMENT}
-          gymName="Main Gym"
-          onSelect={swapTo}
-          onDismiss={() => setShowSwap(false)}
-        />
-      )}
-
-      <header className="flex items-center justify-between">
-        <button type="button" onClick={() => router.push("/")} className="text-2xl text-ink">
-          ‹
-        </button>
-        <p className="text-[17px] font-semibold">Upper A</p>
-        <p className="text-[15px] text-muted">
-          {index + 1} / {exercises.length}
+  if (doneStats) {
+    const minutes = Math.max(
+      1,
+      Math.round((new Date(record.session.completedAt ?? now).getTime() - new Date(record.session.startedAt).getTime()) / 60000),
+    );
+    return (
+      <main className="flex min-h-screen flex-col px-5 pb-10 pt-16">
+        <p className="text-[13px] tracking-[0.14em] text-ok">{copy.workoutDoneTitle}</p>
+        <h1 className="mt-2 text-[32px] font-semibold">{title(record, guide)}</h1>
+        <p className="mt-6 text-5xl font-semibold tabular-nums">{minutes}</p>
+        <p className="text-muted">{copy.workoutMinutes}</p>
+        <p className="mt-4 text-muted">
+          {format(copy.workoutSummary, {
+            sets: record.session.exercises.reduce((sum, log) => sum + log.sets.length, 0),
+            exercises: record.slots.length,
+          })}
         </p>
-      </header>
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-elevated">
-        <div
-          className="h-full bg-lime"
-          style={{ width: `${((index + doneSets / exercise.sets) / exercises.length) * 100}%` }}
-        />
-      </div>
+        <p className="mt-6 text-[15px]">
+          {guide.totalWorkouts}: {doneStats.total}
+        </p>
+        <button type="button" className="mt-auto h-14 rounded-[20px] bg-lime font-semibold text-graphite" onClick={() => router.push(href("/"))}>
+          {copy.workoutDone}
+        </button>
+      </main>
+    );
+  }
 
-      <h1 className="mt-6 text-[22px] font-semibold uppercase tracking-wide">{exercise.name}</h1>
-      <p className="mt-1 text-[15px] text-muscle">{exercise.muscles}</p>
+  const index = Math.min(record.exerciseIndex, record.slots.length - 1);
+  const slot = record.slots[index]!;
+  const log = record.session.exercises[index];
+  const exerciseId = log?.performedExerciseId ?? slot.exerciseId;
+  const exercise = getExercise(exerciseId);
+  const completed = log?.sets.length ?? 0;
+  const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, now);
+  const started = new Date(record.session.startedAt).getTime();
+  const clock = formatClock(elapsedSeconds(started, now));
+  const left = remainingMinutes(record.slots, index, completed, resting ?? 0);
+  const prior = lastLog(history, exerciseId);
+  const suggestion = prior
+    ? recommendProgression(exerciseId, prior, slot.repRange, prior.sets[0] ? "prev" : "prev")
+    : null;
+  const wall = new Date(now).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
-      <div className="mt-4 rounded-[20px] bg-surface px-4 py-3">
-        <BodyFigure region={regionForExercise(exercise.id)} />
-      </div>
+  function completeSet() {
+    if (!log) return;
+    const nextLog: ExerciseLog = {
+      ...log,
+      sets: [
+        ...log.sets,
+        { setNumber: log.sets.length + 1, weightKg: record!.draftWeightKg, reps: record!.draftReps, completedAt: new Date() },
+      ],
+    };
+    const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
+    const session = { ...record!.session, exercises };
+    if (nextLog.sets.length < slot.sets) {
+      commit({ ...record!, session, restStartedAt: Date.now(), restDurationSeconds: slot.restSeconds });
+      return;
+    }
+    if (index < record!.slots.length - 1) {
+      const upcoming = record!.slots[index + 1]!;
+      const nextId = session.exercises[index + 1]?.performedExerciseId ?? upcoming.exerciseId;
+      const nextPrior = lastLog(history, nextId);
+      commit({
+        ...record!,
+        session,
+        exerciseIndex: index + 1,
+        restStartedAt: null,
+        draftWeightKg: nextPrior?.sets.at(-1)?.weightKg ?? starterWeightKg(nextId),
+        draftReps: upcoming.repRange.min,
+      });
+      return;
+    }
+    const finished = { ...session, completedAt: new Date() };
+    void saveCompleted(finished).then(async () => {
+      await clearActive();
+      const all = await loadHistory();
+      setDoneStats(summarizeSessions(all));
+    });
+  }
 
-      <div className="mt-4 grid grid-cols-3 border-b border-line text-center text-[15px]">
-        {(["movement", "muscles", "setup"] as const).map((item) => (
+  function swapTo(id: string) {
+    const exercises = record!.session.exercises.map((item, itemIndex) =>
+      itemIndex === index ? { ...item, performedExerciseId: id, wasSwapped: true, sets: [] } : item,
+    );
+    const slots = record!.slots.map((item, itemIndex) => (itemIndex === index ? { ...item, exerciseId: id } : item));
+    commit({
+      ...record!,
+      slots,
+      session: { ...record!.session, exercises },
+      draftWeightKg: starterWeightKg(id),
+      restStartedAt: null,
+    });
+    setSwapOpen(false);
+  }
+
+  const matches = swapOpen ? findSubstitutions(exerciseId, equipment, 4) : [];
+  const steps = guide[howKey(sceneForExercise(exerciseId))].split("|");
+
+  return (
+    <main className="min-h-screen px-5 pb-28 pt-6">
+      {coach && (
+        <section className="mb-4 rounded-[20px] bg-surface p-4">
+          <p className="text-[16px] font-semibold">{guide.firstTimeTitle}</p>
+          <p className="mt-2 text-[14px] text-muted">{guide.onboardBody}</p>
           <button
-            key={item}
             type="button"
-            onClick={() => setTab(item)}
-            className={`h-11 capitalize ${tab === item ? "border-b-2 border-lime text-ink" : "text-muted"}`}
+            className="mt-3 text-lime"
+            onClick={() => {
+              localStorage.setItem("gymflow-coach-dismissed", "1");
+              setCoach(false);
+            }}
           >
-            {item}
+            {flow.continue}
+          </button>
+        </section>
+      )}
+      <header className="flex items-start justify-between gap-3">
+        <button type="button" className="text-2xl" onClick={() => router.push(href("/"))}>‹</button>
+        <div className="text-center">
+          <p className="text-[17px] font-semibold">{title(record, guide)}</p>
+          <p className="text-[13px] text-muted">{format(guide.exerciseOf, { current: index + 1, total: record.slots.length })}</p>
+        </div>
+        <p className="text-[13px] tabular-nums text-muted">{wall}</p>
+      </header>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+        <div className="h-full bg-lime" style={{ width: `${((index + completed / slot.sets) / record.slots.length) * 100}%` }} />
+      </div>
+      <p className="mt-3 text-[14px] text-muted">
+        {format(guide.clockElapsed, { time: clock })} · {format(guide.remaining, { count: left })}
+      </p>
+
+      <h1 className="mt-4 text-[24px] font-semibold">{exerciseName(locale, exerciseId)}</h1>
+      <p className="mt-1 text-[15px] text-muscle">
+        {exercise?.primaryMuscles.map((id) => muscleName(locale, id)).join(" · ")}
+      </p>
+      <div className="mt-3 overflow-hidden rounded-[20px]">
+        <ExerciseScene id={exerciseId} className="aspect-[4/3] w-full object-cover" />
+      </div>
+      <p className="mt-2 text-[13px] text-muted">{guide.findMachine}</p>
+      <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
+        {(exercise?.equipment.length ? exercise.equipment : [primaryEquipment(exerciseId)]).map((gear) => (
+          <div key={gear} className="w-24 overflow-hidden rounded-[10px]">
+            <EquipmentIcon id={gear} />
+          </div>
+        ))}
+        <p className="text-[14px]">{guide.usuallyLooks}</p>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 text-center text-[14px]">
+        {(["movement", "muscles", "setup"] as const).map((item) => (
+          <button key={item} type="button" className={`h-11 ${tab === item ? "border-b-2 border-lime" : "text-muted"}`} onClick={() => setTab(item)}>
+            {item === "movement" ? copy.workoutMovement : item === "muscles" ? copy.workoutMuscles : copy.workoutSetup}
           </button>
         ))}
       </div>
 
-      {tab === "movement" && (
-        <div className="mt-5 space-y-4">
-          {exercise.last && (
-            <div>
-              <p className="text-[13px] font-medium tracking-[0.12em] text-muted">LAST TIME</p>
-              <p className="mt-1 text-[28px] font-semibold tabular-nums">
-                {exercise.last.weightKg} kg
-                <span className="ml-3 text-[17px] text-muted">{exercise.last.reps.join(" · ")}</span>
-              </p>
-            </div>
-          )}
-          <div>
-            <p className="text-[13px] font-medium tracking-[0.12em] text-muted">TODAY&apos;S TARGET</p>
-            <p className="mt-1 text-[28px] font-semibold tabular-nums text-lime">
-              {exercise.recommendation.recommendedWeightKg} kg
-              <span className="ml-3 text-[17px] text-ink">
-                {exercise.recommendation.recommendedRepRange.min}–{exercise.recommendation.recommendedRepRange.max}
-              </span>
-            </p>
-          </div>
-        </div>
-      )}
-
       {tab === "muscles" && (
-        <div className="mt-5 space-y-3 text-[15px]">
-          <p><span className="text-muscle">●●●</span> {catalog?.primaryMuscles.join(", ").replaceAll("_", " ")}</p>
-          <p className="text-muscle-soft">
-            ●● {catalog?.secondaryMuscles.join(", ").replaceAll("_", " ") || "Supporting muscles"}
-          </p>
+        <div className="mt-4 space-y-2 text-[15px]">
+          <p><span className="text-muscle">●●●</span> {exercise?.primaryMuscles.map((id) => muscleName(locale, id)).join(", ")}</p>
+          <p className="text-muscle-soft">●● {exercise?.secondaryMuscles.map((id) => muscleName(locale, id)).join(", ") || copy.workoutSupporting}</p>
         </div>
       )}
-
       {tab === "setup" && (
-        <div className="mt-5 space-y-4 text-[15px]">
-          {(catalog?.setupInstructions ?? ["Set the machine before the first rep."]).map((line, i) => (
-            <p key={line}><span className="text-muted">{i + 1}</span> {line}</p>
+        <div className="mt-4 space-y-3 text-[15px]">
+          <p className="text-[13px] text-muted">{flow.savedSetup}</p>
+          <label className="block text-[13px] text-muted">
+            {flow.seat}
+            <input value={seat} onChange={(event) => setSeat(event.target.value)} onBlur={() => void remember(exerciseId, seat, backrest)} className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink" />
+          </label>
+          <label className="block text-[13px] text-muted">
+            {flow.backrest}
+            <input value={backrest} onChange={(event) => setBackrest(event.target.value)} onBlur={() => void remember(exerciseId, seat, backrest)} className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink" />
+          </label>
+          {steps.map((line) => (
+            <p key={line}>{line}</p>
           ))}
-          <div className="rounded-[14px] bg-surface p-4">
-            <p className="text-[13px] tracking-[0.12em] text-lime">YOUR SETUP</p>
-            <p className="mt-2">Seat {exercise.setup.seat} · Backrest {exercise.setup.back}</p>
-          </div>
         </div>
       )}
 
-      {restLeft !== null && restLeft > 0 ? (
-        <section className="mt-8 text-center">
-          <p className="text-[13px] tracking-[0.16em] text-ok">SET {doneSets} COMPLETE</p>
-          <p className="mt-4 text-[13px] text-muted">REST</p>
-          <p className="text-6xl font-semibold tabular-nums">
-            {String(Math.floor(restLeft / 60)).padStart(2, "0")}:{String(restLeft % 60).padStart(2, "0")}
-          </p>
-          <p className="mt-3 text-muted">
-            Next {weight} kg × {exercise.recommendation.recommendedRepRange.min}–{exercise.recommendation.recommendedRepRange.max}
+      {resting !== null && resting > 0 ? (
+        <section className="mt-6 text-center">
+          <p className="text-ok">{format(guide.setComplete, { set: completed })}</p>
+          <p className="mt-3 text-[13px] text-muted">{guide.restLeft}</p>
+          <p className="text-6xl font-semibold tabular-nums">{formatClock(resting)}</p>
+          <p className="mt-3 text-[15px]">{format(guide.nextSetLabel, { current: completed + 1, total: slot.sets })}</p>
+          <p className="text-muted">
+            {record.draftWeightKg} {copy.workoutUnit} · {slot.repRange.min}–{slot.repRange.max}
           </p>
           <div className="mt-6 flex justify-center gap-8">
-            <button type="button" className="text-ink" onClick={() => setRestLeft((n) => (n ?? 0) + 30)}>
-              +30 sec
-            </button>
-            <button type="button" className="text-muted" onClick={() => setRestLeft(null)}>
-              Skip
-            </button>
+            <button type="button" onClick={() => commit({ ...record, restDurationSeconds: record.restDurationSeconds + 30 })}>{copy.workoutAddRest}</button>
+            <button type="button" className="text-muted" onClick={() => commit({ ...record, restStartedAt: null })}>{copy.workoutSkip}</button>
           </div>
+          <button type="button" className="mt-4 text-[14px] text-muted" onClick={() => setTab("setup")}>{flow.viewForm}</button>
         </section>
       ) : (
         <>
-          <div className="mt-8 flex justify-center gap-10">
-            <Stepper label="WEIGHT" value={weight} suffix="kg" onChange={setWeight} />
-            <Stepper label="REPS" value={reps} onChange={setReps} />
-          </div>
-          <button
-            type="button"
-            onClick={completeSet}
-            className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-          >
-            Complete set
-          </button>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-[15px] text-muted">
-            <button type="button" onClick={() => setTab("movement")} className="h-12">
-              Form
+          <p className="mt-5 text-[13px] tracking-[0.12em] text-lime">
+            {completed >= slot.sets ? copy.workoutDoneTitle : format(guide.setOf, { current: completed + 1, total: slot.sets })}
+          </p>
+          {prior ? (
+            <p className="mt-3 text-[15px] text-muted">
+              {copy.workoutLast}: {prior.sets[0]?.weightKg} {copy.workoutUnit} · {prior.sets.map((set) => set.reps).join(" / ")}
+            </p>
+          ) : (
+            <p className="mt-3 text-[15px] text-muted">{flow.firstWeight}</p>
+          )}
+          {suggestion && (
+            <p className="mt-2 text-[14px]">
+              {guide.recommended} {suggestion.recommendedWeightKg} {copy.workoutUnit}. {progressionText(locale, suggestion.reason)}
+            </p>
+          )}
+          <Adjuster
+            label={copy.workoutWeight}
+            value={record.draftWeightKg}
+            step={weightStep(exerciseId)}
+            unit={copy.workoutUnit}
+            hint={guide.typeWeight}
+            onChange={(value) => commit({ ...record, draftWeightKg: value })}
+          />
+          <Adjuster
+            label={copy.workoutReps}
+            value={record.draftReps}
+            step={1}
+            hint={guide.typeWeight}
+            onChange={(value) => commit({ ...record, draftReps: value })}
+          />
+          <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+            <button type="button" onClick={completeSet} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+              {copy.workoutCompleteSet}
             </button>
-            <button type="button" onClick={() => setShowSwap(true)} className="h-12">
-              Machine busy
+            <button type="button" className="mt-2 h-11 w-full text-[14px] text-muted" onClick={() => setSwapOpen(true)}>
+              {flow.machineBusyAsk}
             </button>
           </div>
         </>
       )}
+
+      {swapOpen && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
+          <section className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5">
+            <h2 className="text-[22px] font-semibold">{format(copy.swapReplace, { name: exerciseName(locale, exerciseId) })}</h2>
+            {matches.length === 0 && <p className="mt-4 text-muted">{copy.swapEmpty}</p>}
+            {matches.map((match) => (
+              <button key={match.exerciseId} type="button" className="mt-3 w-full rounded-[16px] bg-elevated p-4 text-left" onClick={() => swapTo(match.exerciseId)}>
+                <p className="font-semibold">{exerciseName(locale, match.exerciseId)}</p>
+                <p className="text-[13px] text-muscle">{match.exercise.primaryMuscles.map((id) => muscleName(locale, id)).join(" · ")}</p>
+                <p className="text-[13px] text-lime">{matchLabel(locale, match.matchScore)}</p>
+              </button>
+            ))}
+            <button type="button" className="mt-4 h-12 w-full text-muted" onClick={() => setSwapOpen(false)}>
+              {flow.skipForNow}
+            </button>
+          </section>
+        </div>
+      )}
     </main>
   );
+
+  async function remember(id: string, nextSeat: string, nextBack: string) {
+    const gym = await loadGym();
+    if (!gym) return;
+    const others = gym.machineSetups.filter((item) => item.exerciseId !== id);
+    await saveGym({
+      ...gym,
+      machineSetups: [...others, { exerciseId: id, seatPosition: nextSeat, backPadPosition: nextBack, savedAt: new Date() }],
+      updatedAt: new Date(),
+    });
+  }
+}
+
+function title(record: ActiveWorkoutRecord, guide: { upperBody: string; lowerBody: string; fullBody: string; quickTitle: string; chest: string; back: string; legs: string; shoulders: string; arms: string }): string {
+  if (record.headline === "quick") {
+    const labels: Record<string, string> = {
+      chest: guide.chest,
+      back: guide.back,
+      legs: guide.legs,
+      shoulders: guide.shoulders,
+      arms: guide.arms,
+      full: guide.fullBody,
+    };
+    return labels[record.focusId] ?? guide.quickTitle;
+  }
+  if (record.headline === "lower") return guide.lowerBody;
+  if (record.headline === "full") return guide.fullBody;
+  return guide.upperBody;
+}
+
+function lastLog(history: WorkoutSession[], exerciseId: string): ExerciseLog | null {
+  const ordered = [...history].sort((a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime());
+  for (const session of ordered) {
+    const log = session.exercises.find((item) => item.performedExerciseId === exerciseId && item.sets.length > 0);
+    if (log) return log;
+  }
+  return null;
+}
+
+function Adjuster({
+  label,
+  value,
+  step,
+  unit,
+  hint,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  step: number;
+  unit?: string;
+  hint: string;
+  onChange: (value: number) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+  return (
+    <div className="mt-4">
+      <p className="text-[13px] text-muted">{label}</p>
+      <div className="mt-2 flex h-16 items-center justify-between rounded-[20px] bg-surface px-2">
+        <button type="button" className="h-12 w-12 rounded-[14px] bg-elevated text-xl" onClick={() => onChange(Math.max(0, round(value - step)))}>−</button>
+        {editing ? (
+          <input
+            autoFocus
+            inputMode="decimal"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => {
+              const parsed = Number(draft);
+              if (!Number.isNaN(parsed)) onChange(Math.max(0, parsed));
+              setEditing(false);
+            }}
+            className="w-28 bg-transparent text-center text-[28px] font-semibold outline-none"
+          />
+        ) : (
+          <button type="button" className="text-[28px] font-semibold tabular-nums" onClick={() => { setDraft(String(value)); setEditing(true); }}>
+            {value}{unit ? ` ${unit}` : ""}
+          </button>
+        )}
+        <button type="button" className="h-12 w-12 rounded-[14px] bg-elevated text-xl" onClick={() => onChange(round(value + step))}>+</button>
+      </div>
+      <p className="mt-1 text-[12px] text-muted">{hint}</p>
+    </div>
+  );
+}
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10;
 }

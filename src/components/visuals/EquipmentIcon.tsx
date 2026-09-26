@@ -1,0 +1,16 @@
+import type { EquipmentId } from "@/types";
+
+/** Still photo for each equipment id. Replace the file in public/equipment/{id}/photo.png. */
+export function equipmentPhoto(id: EquipmentId): string {
+  return `/equipment/${id}/photo.png`;
+}
+
+export function EquipmentIcon({
+  id,
+  className = "aspect-[4/3] w-full object-cover",
+}: {
+  id: EquipmentId;
+  className?: string;
+}) {
+  return <img src={equipmentPhoto(id)} alt="" className={className} />;
+}

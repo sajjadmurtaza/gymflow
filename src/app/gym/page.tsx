@@ -1,133 +1,177 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { EquipmentId } from "@/types";
+import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
+import { EXERCISES } from "@/data/exercises/catalog";
+import { equipmentName, muscleName } from "@/i18n";
+import { useCopy } from "@/i18n/client";
+import type { EquipmentId, GymProfile, UserProfile } from "@/types";
+import { loadGym, loadProfile, rebuildProgram, saveGym } from "@/services/storage";
 
-const STORAGE_KEY = "gymflow-gym-equipment";
-
-const EQUIPMENT_GROUPS: { label: string; items: { id: EquipmentId; name: string }[] }[] = [
+const GROUPS: { labelKey: "gymFree" | "gymMachines" | "gymBody"; items: EquipmentId[] }[] = [
+  { labelKey: "gymFree", items: ["barbell", "dumbbell", "kettlebell", "bench"] },
   {
-    label: "Free Weights",
+    labelKey: "gymMachines",
     items: [
-      { id: "barbell", name: "Barbell" },
-      { id: "dumbbell", name: "Dumbbells" },
-      { id: "kettlebell", name: "Kettlebell" },
-      { id: "bench", name: "Adjustable Bench" },
+      "cable_station",
+      "smith_machine",
+      "chest_press_machine",
+      "shoulder_press_machine",
+      "lat_pulldown",
+      "seated_row",
+      "pec_deck",
+      "preacher_curl",
+      "tricep_pushdown",
+      "leg_press",
+      "hack_squat",
+      "leg_extension",
+      "leg_curl",
     ],
   },
-  {
-    label: "Cable & Machines",
-    items: [
-      { id: "cable_station", name: "Cable Station" },
-      { id: "smith_machine", name: "Smith Machine" },
-      { id: "chest_press_machine", name: "Chest Press Machine" },
-      { id: "shoulder_press_machine", name: "Shoulder Press Machine" },
-      { id: "pec_deck", name: "Pec Deck" },
-      { id: "lat_pulldown", name: "Lat Pulldown" },
-      { id: "seated_row", name: "Seated Row" },
-      { id: "preacher_curl", name: "Preacher Curl" },
-    ],
-  },
-  {
-    label: "Leg Machines",
-    items: [
-      { id: "leg_press", name: "Leg Press" },
-      { id: "hack_squat", name: "Hack Squat" },
-      { id: "leg_extension", name: "Leg Extension" },
-      { id: "leg_curl", name: "Leg Curl" },
-    ],
-  },
-  {
-    label: "Bodyweight",
-    items: [
-      { id: "pull_up_bar", name: "Pull-Up Bar" },
-      { id: "dip_bar", name: "Dip Bar" },
-      { id: "bodyweight", name: "Bodyweight only" },
-    ],
-  },
+  { labelKey: "gymBody", items: ["pull_up_bar", "dip_bar", "resistance_bands", "bodyweight"] },
 ];
 
 export default function GymPage() {
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<EquipmentId>>(new Set());
-  const [saved, setSaved] = useState(false);
+  const { copy, guide, flow, href, locale } = useCopy();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [gym, setGym] = useState<GymProfile | null>(null);
+  const [selected, setSelected] = useState<EquipmentId[]>([]);
+  const [query, setQuery] = useState("");
+  const [detail, setDetail] = useState<EquipmentId | null>(null);
 
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    try {
-      const ids = JSON.parse(raw) as EquipmentId[];
-      setSelected(new Set(ids));
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+    Promise.all([loadProfile(), loadGym()]).then(([nextProfile, nextGym]) => {
+      setProfile(nextProfile ?? null);
+      setGym(nextGym ?? null);
+      setSelected(nextGym?.availableEquipment ?? []);
+    });
   }, []);
 
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected]));
-    setSaved(true);
-    window.setTimeout(() => router.push("/"), 600);
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((id) => equipmentName(locale, id).toLowerCase().includes(needle)),
+    })).filter((group) => group.items.length > 0);
+  }, [locale, query]);
+
+  async function persist(next: EquipmentId[]) {
+    const now = new Date();
+    const stored: GymProfile = {
+      id: "main-gym",
+      name: gym?.name ?? "",
+      availableEquipment: next,
+      machineSetups: gym?.machineSetups ?? [],
+      isDefault: true,
+      createdAt: gym?.createdAt ?? now,
+      updatedAt: now,
+    };
+    setSelected(next);
+    setGym(stored);
+    await saveGym(stored);
+    if (profile && next.length > 0) await rebuildProgram(profile, next);
   }
 
   function toggle(id: EquipmentId) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    const next = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];
+    void persist(next);
   }
 
-  return (
-    <main className="min-h-screen px-0 pb-32 pt-4">
-      <header className="px-6 pt-12 pb-6">
-        <Link href="/" className="text-[15px] text-muted">
-          ‹
-        </Link>
-        <h2 className="mt-3 text-[32px] font-semibold">My Gym</h2>
-        <p className="mt-1 text-[15px] text-muted">
-          Select the equipment available to you
-        </p>
-      </header>
+  const detailExercise = detail
+    ? EXERCISES.find((exercise) => exercise.equipment.includes(detail))
+    : undefined;
 
-      <div className="px-6 space-y-6">
-        {EQUIPMENT_GROUPS.map((group) => (
-          <section key={group.label}>
-            <p className="mb-3 text-[13px] font-medium tracking-[0.14em] text-muted">
-              {group.label}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {group.items.map((item) => {
-                const active = selected.has(item.id);
+  return (
+    <main className="px-5 pb-48 pt-12">
+      <h1 className="text-[32px] font-semibold">{copy.gymTitle}</h1>
+      <p className="mt-2 text-[15px] text-muted">{copy.gymLead}</p>
+      <input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={flow.search}
+        className="mt-5 h-12 w-full rounded-[14px] bg-surface px-4 text-[15px] outline-none"
+      />
+      <div className="mt-6 space-y-6">
+        {visible.map((group) => (
+          <section key={group.labelKey}>
+            <p className="text-[13px] tracking-[0.12em] text-muted">{copy[group.labelKey]}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {group.items.map((id) => {
+                const on = selected.includes(id);
                 return (
-                  <button
-                    key={item.id}
-                    onClick={() => toggle(item.id)}
-                    className={`min-h-16 rounded-[14px] p-4 text-left text-[15px] font-medium ${
-                      active ? "bg-lime text-graphite" : "bg-surface text-ink"
-                    }`}
+                  <div
+                    key={id}
+                    className={`rounded-[16px] p-3 ${on ? "bg-lime/15 ring-1 ring-lime" : "bg-surface"}`}
                   >
-                    <span className="mr-2">{active ? "✓" : "+"}</span>
-                    {item.name}
-                  </button>
+                    <button type="button" onClick={() => toggle(id)} className="w-full text-left">
+                      <div className="overflow-hidden rounded-[12px]">
+                        <EquipmentIcon id={id} />
+                      </div>
+                      <p className="mt-2 text-[15px] font-semibold">{equipmentName(locale, id)}</p>
+                      <p className={`mt-1 text-[13px] ${on ? "text-lime" : "text-muted"}`}>
+                        {on ? `✓ ${guide.available}` : `+ ${guide.add}`}
+                      </p>
+                    </button>
+                    <button type="button" className="mt-2 text-[13px] text-muted" onClick={() => setDetail(id)}>
+                      {flow.whatIsThis}
+                    </button>
+                  </div>
                 );
               })}
             </div>
           </section>
         ))}
       </div>
-
-      {selected.size > 0 && (
-        <div className="fixed bottom-8 left-0 right-0 px-6">
-          <button
-            type="button"
-            onClick={save}
-            className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-          >
-            {saved ? "Saved" : `Save Gym Profile (${selected.size} items)`}
-          </button>
+      {profile && selected.length > 0 && (
+        <button
+          type="button"
+          onClick={() => router.push(href("/"))}
+          className="fixed bottom-28 left-1/2 h-14 w-[min(390px,calc(100%-40px))] -translate-x-1/2 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+        >
+          {guide.onboardStart}
+        </button>
+      )}
+      {detail && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
+          <section className="max-h-[88vh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5">
+            <h2 className="text-[24px] font-semibold">{equipmentName(locale, detail)}</h2>
+            <div className="mt-4 overflow-hidden rounded-[16px]">
+              <EquipmentIcon id={detail} className="aspect-[4/3] w-full object-cover" />
+            </div>
+            <p className="mt-4 text-[13px] tracking-[0.12em] text-muted">{flow.whatItDoes}</p>
+            <p className="mt-2 text-[15px]">{guide.hints[detail]}</p>
+            <p className="mt-4 text-[13px] tracking-[0.12em] text-muted">{guide.usuallyLooks}</p>
+            {detailExercise && (
+              <>
+                <p className="mt-4 text-[13px] tracking-[0.12em] text-muted">{flow.trains}</p>
+                <p className="mt-2 text-[15px] text-muscle">
+                  {detailExercise.primaryMuscles.map((id) => muscleName(locale, id)).join(" · ")}
+                </p>
+              </>
+            )}
+            <button
+              type="button"
+              className="mt-6 h-14 w-full rounded-[20px] bg-lime font-semibold text-graphite"
+              onClick={() => {
+                if (!selected.includes(detail)) void persist([...selected, detail]);
+                setDetail(null);
+              }}
+            >
+              {guide.yesHas}
+            </button>
+            <button
+              type="button"
+              className="mt-3 h-12 w-full text-muted"
+              onClick={() => {
+                void persist(selected.filter((id) => id !== detail));
+                setDetail(null);
+              }}
+            >
+              {flow.dontSee}
+            </button>
+          </section>
         </div>
       )}
     </main>

@@ -37,20 +37,14 @@ function scoreSubstitution(original: Exercise, candidate: Exercise): number {
 function buildMatchReasons(original: Exercise, candidate: Exercise): string[] {
   const reasons: string[] = [];
 
-  if (candidate.movementPattern === original.movementPattern)
-    reasons.push(`Same movement pattern (${original.movementPattern.replace(/_/g, " ")})`);
+  if (candidate.movementPattern === original.movementPattern) reasons.push("swap.samePattern");
 
-  if (candidate.movementSimilarityGroup === original.movementSimilarityGroup)
-    reasons.push("Same exercise family");
+  if (candidate.movementSimilarityGroup === original.movementSimilarityGroup) reasons.push("swap.sameFamily");
 
-  const primaryOverlap = candidate.primaryMuscles.filter((m) =>
-    original.primaryMuscles.includes(m)
-  );
-  if (primaryOverlap.length > 0)
-    reasons.push(`Targets ${primaryOverlap.join(", ").replace(/_/g, " ")}`);
+  const primaryOverlap = candidate.primaryMuscles.filter((m) => original.primaryMuscles.includes(m));
+  if (primaryOverlap.length > 0) reasons.push("swap.targets");
 
-  if (candidate.jointDemand === "low" && original.jointDemand !== "low")
-    reasons.push("Lower joint demand");
+  if (candidate.jointDemand === "low" && original.jointDemand !== "low") reasons.push("swap.lowerDemand");
 
   return reasons;
 }

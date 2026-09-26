@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { dictionaries } from "./dictionaries";
+import { flow } from "./flow";
+import { guide } from "./guide";
 import { isLocale, type Locale } from "./locales";
 
 export function localeFromPath(pathname: string): Locale {
@@ -23,6 +25,8 @@ export function useCopy() {
   return {
     locale,
     copy: dictionaries[locale],
+    guide: guide[locale],
+    flow: flow[locale],
     href: (path: string) => prefixedPath(locale, path),
   };
 }

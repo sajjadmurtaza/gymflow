@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security-headers";
 
 const locales = ["en", "es", "fr", "de", "pt", "ja", "ko", "zh", "ar", "hi"];
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: [...securityHeaders] }];
+  },
   async rewrites() {
     return locales.flatMap((locale) => [
       { source: `/${locale}`, destination: "/" },

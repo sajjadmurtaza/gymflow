@@ -16,6 +16,10 @@ import {
   progressionText,
   t,
 } from "@/i18n";
+import { adviceCopy } from "@/i18n/advice";
+import { lifeCopy } from "@/i18n/lifestyle";
+import { progressCopy } from "@/i18n/progress";
+import { stateCopy } from "@/i18n/states";
 import { negotiateLocale, locales, type Locale } from "@/i18n/locales";
 
 const SHARED = new Set(["metaTitle", "workoutUnit"]);
@@ -45,8 +49,12 @@ describe("locale negotiation and templates", () => {
 
   it("translates catalog names, muscles, equipment, and progression", () => {
     expect(exerciseName("en", "missing")).toBe("missing");
+    expect(muscleName("en", "chest")).toBe("Chest");
     expect(muscleName("en", "not_a_muscle")).toBe("not_a_muscle");
+    expect(equipmentName("en", "dumbbell")).toBe("Dumbbells");
     expect(equipmentName("en", "not_equipment")).toBe("not_equipment");
+    expect(negotiateLocale(",, en")).toBe("en");
+    expect(negotiateLocale("-")).toBe("en");
     expect(progressionText("ja", "progression.decrease")).toBe(t("ja", "progressionDecrease"));
     expect(progressionText("ja", "progression.hold")).toContain("");
     expect(progressionText("ja", "progression.increase").length).toBeGreaterThan(0);
@@ -96,6 +104,17 @@ describe("every locale has its own copy", () => {
         const id = key as Exclude<keyof typeof guide.en, "languageName" | "hints">;
         if (typeof guide.en[id] === "string" && guide[locale][id] === guide.en[id]) same.push(`${locale}.guide.${key}`);
       }
+      for (const [name, pack] of [
+        ["advice", adviceCopy(locale)],
+        ["life", lifeCopy(locale)],
+        ["progress", progressCopy(locale)],
+        ["states", stateCopy(locale)],
+      ] as const) {
+        const englishPack = name === "advice" ? adviceCopy("en") : name === "life" ? lifeCopy("en") : name === "progress" ? progressCopy("en") : stateCopy("en");
+        for (const [key, value] of Object.entries(pack)) {
+          if (typeof value === "string" && value === englishPack[key as keyof typeof englishPack]) same.push(`${locale}.${name}.${key}`);
+        }
+      }
     }
     expect(same).toEqual([]);
   });
@@ -105,8 +124,10 @@ describe("every locale has its own copy", () => {
     const files = [...walk(path.join(root, "app")), ...walk(path.join(root, "components"))];
     const hardcoded = files.flatMap((file) => {
       const source = readFileSync(file, "utf8");
-      const hits = source.match(/>\s*[A-Za-z][^<{]*[A-Za-z]\s*</g) ?? [];
-      return hits.map((hit) => `${path.relative(root, file)} ${hit.trim()}`);
+      return source.split("\n").flatMap((line) => {
+        const hits = line.match(/(?<![=\w])>\s*[A-Za-z][^<>{}]*[A-Za-z]\s*</g) ?? [];
+        return hits.map((hit) => `${path.relative(root, file)} ${hit.trim()}`);
+      });
     });
     expect(hardcoded).toEqual([]);
   });

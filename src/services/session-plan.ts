@@ -1,6 +1,7 @@
 import { EXERCISES } from "@/data/exercises/catalog";
 import type { ActiveWorkoutRecord } from "@/db";
-import type { EquipmentId, MuscleId, WorkoutDay, WorkoutSession } from "@/types";
+import { freeWeightRepeatsMachine } from "@/engines/generator";
+import type { EquipmentId, Exercise, MuscleId, Program, WorkoutDay, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
 const FOCUS: Record<string, MuscleId[]> = {
@@ -11,6 +12,59 @@ const FOCUS: Record<string, MuscleId[]> = {
   legs: ["quads", "hamstrings", "glutes", "calves"],
   full: ["chest", "lats", "quads", "side_delts"],
 };
+
+const FOCUS_MACHINES: Record<string, EquipmentId[]> = {
+  chest: ["chest_press_machine", "pec_deck", "cable_station", "smith_machine", "barbell", "bench"],
+  back: ["lat_pulldown", "seated_row", "pull_up_bar", "cable_station", "barbell"],
+  shoulders: ["shoulder_press_machine", "dumbbell", "cable_station"],
+  arms: ["cable_station", "preacher_curl", "dumbbell", "barbell", "dip_bar"],
+  legs: ["leg_press", "hack_squat", "leg_extension", "leg_curl", "smith_machine", "barbell"],
+  full: ["chest_press_machine", "lat_pulldown", "leg_press", "seated_row", "dumbbell", "barbell", "bench"],
+};
+
+export function machinesForFocus(focus: string): EquipmentId[] {
+  return FOCUS_MACHINES[focus] ?? [];
+}
+
+const WEEKDAY_SLUGS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+
+export function workoutPathForDay(dayOfWeek: number): string {
+  const slug = WEEKDAY_SLUGS[dayOfWeek];
+  return slug ? `/workout/${slug}` : "/workout";
+}
+
+export function workoutPathForFocus(focus: string): string {
+  return `/workout/${focus}`;
+}
+
+export function readWorkoutSlug(slug: string | null): { focus: string | null; weekday: number | null; known: boolean } {
+  if (!slug) return { focus: null, weekday: null, known: true };
+  const weekday = WEEKDAY_SLUGS.indexOf(slug as (typeof WEEKDAY_SLUGS)[number]);
+  if (weekday >= 0) return { focus: null, weekday, known: true };
+  if (slug === "recovery" || slug in FOCUS) return { focus: slug, weekday: null, known: true };
+  return { focus: null, weekday: null, known: false };
+}
+
+export function programFits(program: Program, equipment: EquipmentId[]): boolean {
+  const owned = new Set(equipment);
+  return program.days.every((day) => {
+    const exercises = day.exercises.map((slot) => EXERCISES.find((item) => item.id === slot.exerciseId));
+    if (exercises.some((exercise) => !exercise)) return false;
+    if (day.exercises.some((slot) => slot.sets !== 4)) return false;
+    const known = exercises.filter((exercise): exercise is Exercise => exercise !== undefined);
+    if (freeWeightRepeatsMachine(known)) return false;
+    return known.every(
+      (exercise) =>
+        exercise.equipment.every((item) => owned.has(item)) &&
+        exercise.primaryMuscles.some((muscle) => day.targetMuscles.includes(muscle)),
+    );
+  });
+}
+
+function preferredIndex(equipment: EquipmentId[], preferred: EquipmentId[]): number {
+  const ranks = equipment.map((item) => preferred.indexOf(item)).filter((index) => index >= 0);
+  return Math.min(...ranks);
+}
 
 export function localizePlanName(
   name: string,
@@ -75,38 +129,106 @@ export function activeFromDay(day: WorkoutDay, gymId: string, programId: string)
 export function chooseSession(options: {
   focus: string | null;
   dayId: string | null;
+  weekday?: number | null;
   active: ActiveWorkoutRecord | undefined;
   days: WorkoutDay[];
   programId: string;
   equipment: EquipmentId[];
   gymId: string;
 }): ActiveWorkoutRecord | null {
-  const { focus, dayId, active, days, programId, equipment, gymId } = options;
+  const { focus, dayId, weekday = null, active, days, programId, equipment, gymId } = options;
   if (dayId) {
     if (active?.session.workoutDayId === dayId) return active;
     const day = days.find((item) => item.id === dayId);
     if (day) return activeFromDay(day, gymId, programId);
   }
+  if (weekday !== null) {
+    const day = days.find((item) => item.dayOfWeek === weekday);
+    if (!day) return null;
+    if (active?.session.workoutDayId === day.id) return active;
+    return activeFromDay(day, gymId, programId);
+  }
+  if (focus === "recovery") {
+    const built = activeFromRecovery(equipment, gymId);
+    return built && active?.focusId === "recovery" ? active : built;
+  }
   if (focus) {
-    if (active?.focusId === focus) return active;
-    return activeFromFocus(focus, equipment, gymId);
+    const built = activeFromFocus(focus, equipment, gymId);
+    const same =
+      built &&
+      active?.focusId === focus &&
+      active.slots.map((slot) => slot.exerciseId).join() === built.slots.map((slot) => slot.exerciseId).join();
+    return same ? active : built;
   }
   return active ?? null;
+}
+
+const RECOVERY_EQUIPMENT = ["treadmill", "exercise_bike", "ab_crunch_machine", "back_extension"] as const;
+
+export function recoveryExercises(equipment: EquipmentId[]) {
+  const owned = new Set(equipment);
+  return EXERCISES.filter(
+    (exercise) =>
+      exercise.equipment.every((item) => owned.has(item)) &&
+      exercise.equipment.some((item) => (RECOVERY_EQUIPMENT as readonly string[]).includes(item)),
+  ).sort(
+    (a, b) =>
+      preferredIndex(a.equipment, [...RECOVERY_EQUIPMENT]) - preferredIndex(b.equipment, [...RECOVERY_EQUIPMENT]),
+  );
+}
+
+export function activeFromRecovery(equipment: EquipmentId[], gymId: string): ActiveWorkoutRecord | null {
+  const matches = recoveryExercises(equipment);
+  if (matches.length === 0) return null;
+  const slots = matches.map((exercise) => {
+    const timed = exercise.movementPattern === "cardio";
+    return {
+      exerciseId: exercise.id,
+      sets: 4,
+      repRange: exercise.repRanges.hypertrophy,
+      restSeconds: timed ? 30 : 60,
+    };
+  });
+  const session = blankSession(gymId, "quick-recovery");
+  session.exercises = slots.map((slot) => ({
+    exerciseId: slot.exerciseId,
+    performedExerciseId: slot.exerciseId,
+    wasSwapped: false,
+    sets: [],
+  }));
+  return {
+    id: "current",
+    exerciseIndex: 0,
+    restStartedAt: null,
+    restDurationSeconds: 60,
+    draftWeightKg: starterWeightKg(slots[0]!.exerciseId),
+    draftReps: slots[0]!.repRange.min,
+    slots,
+    session,
+    headline: "quick",
+    programLabel: "recovery",
+    focusId: "recovery",
+  };
 }
 
 export function activeFromFocus(focus: string, equipment: EquipmentId[], gymId: string): ActiveWorkoutRecord | null {
   const muscles = FOCUS[focus];
   if (!muscles) return null;
   const owned = new Set(equipment);
+  // Same keys as FOCUS. A focus without a machine list is a programming error, not a user path.
+  const preferred = FOCUS_MACHINES[focus]!;
   const matches = EXERCISES.filter(
     (exercise) =>
       exercise.primaryMuscles.some((muscle) => muscles.includes(muscle)) &&
-      exercise.equipment.every((item) => owned.has(item)),
-  ).slice(0, 4);
+      exercise.equipment.every((item) => owned.has(item)) &&
+      exercise.equipment.some((item) => preferred.includes(item)),
+  )
+    .sort((a, b) => preferredIndex(a.equipment, preferred) - preferredIndex(b.equipment, preferred))
+    .slice(0, 4);
   if (matches.length === 0) return null;
   const slots = matches.map((exercise) => ({
     exerciseId: exercise.id,
-    sets: 3,
+    sets: 4,
     repRange: exercise.repRanges.hypertrophy,
     restSeconds: 90,
   }));

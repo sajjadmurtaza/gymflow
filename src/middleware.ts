@@ -1,9 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, locales, negotiateLocale } from "@/i18n/locales";
+import { allowRequest, clientKey, guardHeaders, isProbePath } from "@/lib/request-guard";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const segment = pathname.split("/")[1] ?? "";
+  const decision = allowRequest(clientKey(request.headers));
+  if (!decision.allowed) {
+    return new NextResponse("Too many requests", {
+      status: 429,
+      headers: guardHeaders({ "retry-after": String(decision.retryAfterSeconds) }),
+    });
+  }
+  if (isProbePath(pathname)) {
+    return new NextResponse("Not found", { status: 404, headers: guardHeaders() });
+  }
+
+  const segment = /^\/([^/]+)/.exec(pathname)?.[1] ?? "";
 
   if (isLocale(segment)) {
     const headers = new Headers(request.headers);

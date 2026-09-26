@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, exerciseName, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { MuscleId } from "@/types";
+import { workoutPathForFocus } from "@/services/session-plan";
+import { loadGym } from "@/services/storage";
+import type { EquipmentId, MuscleId } from "@/types";
 
 const FOCUSES: { id: string; muscles: MuscleId[] }[] = [
   { id: "chest", muscles: ["chest", "upper_chest", "lower_chest"] },
@@ -20,14 +22,19 @@ const FOCUSES: { id: string; muscles: MuscleId[] }[] = [
 export default function ExercisesPage() {
   const { copy, guide, href, locale } = useCopy();
   const [focus, setFocus] = useState<string>("chest");
+  const [owned, setOwned] = useState<EquipmentId[] | null>(null);
   const selected = FOCUSES.find((item) => item.id === focus) ?? FOCUSES[0]!;
-  const list = useMemo(
-    () =>
+  useEffect(() => {
+    loadGym().then((gym) => setOwned(gym?.availableEquipment ?? []));
+  }, []);
+  const list = useMemo(() => {
+    if (!owned) return [];
+    const pool =
       focus === "all"
         ? EXERCISES
-        : EXERCISES.filter((exercise) => exercise.primaryMuscles.some((muscle) => selected.muscles.includes(muscle))),
-    [focus, selected.muscles],
-  );
+        : EXERCISES.filter((exercise) => exercise.primaryMuscles.some((muscle) => selected.muscles.includes(muscle)));
+    return pool.filter((exercise) => exercise.equipment.every((item) => owned.includes(item)));
+  }, [focus, owned, selected.muscles]);
   const label = (id: string) => (id === "core" ? guide.core : id === "all" ? copy.exercisesTitle : guide[id as "chest"]);
 
   return (
@@ -50,6 +57,7 @@ export default function ExercisesPage() {
       </div>
       <p className="mt-6 text-[13px] text-muted">{guide.availableAt}</p>
       <ul className="mt-3 space-y-2">
+        {list.length === 0 && <p className="text-[15px] text-muted">{guide.emptyGym}</p>}
         {list.map((exercise) => (
           <li key={exercise.id} className="flex items-center gap-3 rounded-[14px] bg-surface p-3">
             <ExerciseScene id={exercise.id} className="h-16 w-24 shrink-0" />
@@ -65,7 +73,7 @@ export default function ExercisesPage() {
           </li>
         ))}
       </ul>
-      <Link href={href(`/workout?focus=${focus === "all" ? "full" : focus}`)} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+      <Link href={href(workoutPathForFocus(focus === "all" ? "full" : focus))} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
         {guide.startThis}
       </Link>
     </main>

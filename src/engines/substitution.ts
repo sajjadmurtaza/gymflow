@@ -6,8 +6,6 @@ import { EXERCISE_MAP, EXERCISES } from "@/data/exercises/catalog";
  * Returns 0–100.
  */
 function scoreSubstitution(original: Exercise, candidate: Exercise): number {
-  if (candidate.id === original.id) return 0; // can't substitute itself
-
   let score = 0;
 
   // Same movement pattern — biggest factor (40 pts)

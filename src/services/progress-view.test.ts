@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import type { WorkoutSession } from "@/types";
+import { loggedExercises, monthCells, mostImproved, muscleBars } from "@/services/progress-view";
+
+function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">): WorkoutSession {
+  return {
+    programId: "active-program",
+    workoutDayId: "day",
+    gymProfileId: "main-gym",
+    startedAt: new Date("2026-09-26T10:00:00"),
+    exercises: [],
+    ...partial,
+  };
+}
+
+describe("visual progress", () => {
+  it("derives exercise change only when the weight actually rose", () => {
+    const history = [
+      session({
+        id: "open",
+        exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 100, reps: 8, completedAt: new Date(), setNumber: 1 }] }],
+      }),
+      session({
+        id: "one",
+        completedAt: new Date("2026-09-01T10:00:00"),
+        exercises: [
+          { exerciseId: "empty", performedExerciseId: "empty", wasSwapped: false, sets: [{ weightKg: 10, reps: 0, completedAt: new Date(), setNumber: 1 }] },
+          { exerciseId: "leg_press", performedExerciseId: "", wasSwapped: false, sets: [{ weightKg: 50, reps: 8, completedAt: new Date(), setNumber: 1 }, { weightKg: 40, reps: 0, completedAt: new Date(), setNumber: 1 }] },
+        ],
+      }),
+      session({
+        id: "two",
+        completedAt: new Date("2026-09-20T10:00:00"),
+        exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 70, reps: 10, completedAt: new Date(), setNumber: 1 }] }],
+      }),
+      session({
+        id: "flat",
+        completedAt: new Date("2026-09-21T10:00:00"),
+        exercises: [
+          { exerciseId: "curl", performedExerciseId: "curl", wasSwapped: false, sets: [{ weightKg: 10, reps: 8, completedAt: new Date(), setNumber: 1 }] },
+          { exerciseId: "curl", performedExerciseId: "curl", wasSwapped: false, sets: [{ weightKg: 10, reps: 8, completedAt: new Date(), setNumber: 1 }] },
+        ],
+      }),
+    ];
+    const logged = loggedExercises(history);
+    expect(logged.find((item) => item.id === "leg_press")?.points.map((point) => point.weight)).toEqual([50, 70]);
+    expect(mostImproved(logged)).toEqual({ id: "leg_press", start: 50, current: 70, gain: 20 });
+    expect(
+      mostImproved([
+        { id: "small", points: [{ at: 1, weight: 10, reps: [8] }, { at: 2, weight: 12, reps: [8] }] },
+        { id: "large", points: [{ at: 1, weight: 10, reps: [8] }, { at: 2, weight: 30, reps: [8] }] },
+        { id: "later", points: [{ at: 1, weight: 40, reps: [8] }, { at: 2, weight: 41, reps: [8] }] },
+      ]),
+    ).toEqual({ id: "large", start: 10, current: 30, gain: 20 });
+    expect(mostImproved([{ id: "once", points: [{ at: 1, weight: 10, reps: [8] }] }])).toBeNull();
+    expect(mostImproved([{ id: "bad", points: [undefined as never, { at: 1, weight: 1, reps: [1] }] }])).toBeNull();
+    expect(mostImproved([{ id: "tail", points: [{ at: 1, weight: 1, reps: [1] }, undefined as never] }])).toBeNull();
+  });
+
+  it("marks only this month and groups direct training", () => {
+    const now = new Date(2026, 8, 27);
+    const cells = monthCells(
+      [{ completedAt: new Date(2026, 8, 26) }, { completedAt: new Date(2026, 7, 26) }, {}],
+      now,
+    );
+    expect(cells[0]?.date).toBe(0);
+    expect(cells.find((cell) => cell.date === 26)?.done).toBe(true);
+    expect(monthCells([], new Date(2026, 2, 1))[0]?.date).toBe(0);
+    expect(monthCells([{ completedAt: "2026-09-26T12:00:00" }], now).find((cell) => cell.date === 26)?.done).toBe(true);
+    expect(muscleBars([
+      session({
+        id: "old",
+        completedAt: new Date("2026-01-01"),
+        exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 20, reps: 8, completedAt: new Date(), setNumber: 1 }] }],
+      }),
+      session({
+        id: "now",
+        completedAt: new Date("2026-09-26T10:00:00"),
+        exercises: [
+          { exerciseId: "rest", performedExerciseId: "rest", wasSwapped: false, sets: [{ weightKg: 10, reps: 0, completedAt: new Date(), setNumber: 1 }] },
+          { exerciseId: "missing", performedExerciseId: "missing", wasSwapped: false, sets: [{ weightKg: 10, reps: 8, completedAt: new Date(), setNumber: 1 }] },
+          { exerciseId: "leg_press", performedExerciseId: "", wasSwapped: false, sets: [{ weightKg: 15, reps: 8, completedAt: new Date(), setNumber: 1 }, { weightKg: 15, reps: 0, completedAt: new Date(), setNumber: 2 }] },
+          { exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 15, reps: 8, completedAt: new Date(), setNumber: 1 }] },
+        ],
+      }),
+    ], now)).toEqual([
+      { muscle: "quads", sets: 2 },
+      { muscle: "glutes", sets: 2 },
+    ]);
+  });
+});

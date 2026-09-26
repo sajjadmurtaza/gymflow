@@ -1,4 +1,11 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
 import { getExercise } from "@/data/exercises/catalog";
+import { exerciseName } from "@/i18n";
+import { useCopy } from "@/i18n/client";
+import { stateCopy } from "@/i18n/states";
 import type { EquipmentId } from "@/types";
 import { equipmentPhoto } from "./EquipmentIcon";
 
@@ -34,6 +41,10 @@ const SPECIFIC: EquipmentId[] = [
   "dumbbell",
   "barbell",
   "bench",
+  "treadmill",
+  "exercise_bike",
+  "ab_crunch_machine",
+  "back_extension",
   "bodyweight",
   "resistance_bands",
 ];
@@ -68,5 +79,33 @@ export function howKey(kind: SceneKind): "howChest" | "howBack" | "howShoulder" 
 }
 
 export function ExerciseScene({ id, className = "aspect-[4/3] w-full object-cover" }: { id: string; className?: string }) {
-  return <img src={equipmentPhoto(primaryEquipment(id))} alt="" className={`${className} rounded-[20px] object-cover`} />;
+  const { guide, locale } = useCopy();
+  const [failed, setFailed] = useState(false);
+  const steps = guide[howKey(sceneForExercise(id))].split("|");
+  if (failed || !getExercise(id)) {
+    return (
+      <div className={`${className} rounded-[20px] bg-elevated p-4`}>
+        <p className="text-[15px] font-semibold">{stateCopy(locale).visualUnavailable}</p>
+        <ul className="mt-3 space-y-2">
+          {steps.map((step) => (
+            <li key={step} className="text-[14px] text-muted">
+              {step}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <span className={`relative block overflow-hidden rounded-[20px] ${className}`}>
+      <Image
+        src={equipmentPhoto(primaryEquipment(id))}
+        alt={exerciseName(locale, id)}
+        fill
+        sizes="360px"
+        className="object-cover"
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
 }

@@ -17,6 +17,10 @@ export type EquipmentId =
   | "pec_deck"
   | "preacher_curl"
   | "tricep_pushdown"
+  | "back_extension"
+  | "treadmill"
+  | "exercise_bike"
+  | "ab_crunch_machine"
   | "pull_up_bar"
   | "dip_bar"
   | "kettlebell"
@@ -67,7 +71,8 @@ export type MovementPattern =
   | "carry"
   | "isolation_push"
   | "isolation_pull"
-  | "core";
+  | "core"
+  | "cardio";
 
 // ─── Exercise ────────────────────────────────────────────────────────────────
 
@@ -130,6 +135,7 @@ export interface UserProfile {
   bodyFocus: BodyFocus;
   excludedExercises: string[]; // exercise IDs user dislikes
   limitations: string[]; // e.g. "no overhead pressing", "knee pain"
+  feel?: "woman" | "man";
   createdAt: Date;
   updatedAt: Date;
 }

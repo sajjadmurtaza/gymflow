@@ -1,17 +1,19 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { ExerciseScene, howKey, primaryEquipment, sceneForExercise } from "@/components/visuals/ExerciseScene";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { getExercise } from "@/data/exercises/catalog";
-import type { ActiveWorkoutRecord } from "@/db";
+import { useWallClock } from "@/components/shell/useWallClock";
+import type { ActiveWorkoutRecord } from "@/services/storage";
 import { findSubstitutions } from "@/engines/substitution";
 import { recommendProgression } from "@/engines/progression";
-import { exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
+import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
-import { activeFromDay, chooseSession } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
 import { summarizeSessions } from "@/services/stats";
 import {
   elapsedSeconds,
@@ -29,45 +31,34 @@ import {
   loadProfile,
   loadProgram,
   mondayIndex,
+  rebuildProgram,
   saveActive,
   saveCompleted,
   saveGym,
 } from "@/services/storage";
 
 export default function WorkoutPage() {
-  return (
-    <Suspense fallback={<main className="px-5 pt-16 text-muted" />}>
-      <WorkoutScreen />
-    </Suspense>
-  );
+  return <WorkoutScreen />;
 }
 
 function WorkoutScreen() {
   const router = useRouter();
-  const params = useSearchParams();
-  const focus = params.get("focus");
-  const dayId = params.get("day");
+  const params = useParams<{ session?: string[] }>();
+  const slug = params.session?.[0] ?? null;
+  const route = readWorkoutSlug(slug);
+  const focus = route.focus;
+  const weekday = route.weekday;
   const { copy, guide, flow, href, locale } = useCopy();
   const [record, setRecord] = useState<ActiveWorkoutRecord | null | undefined>(undefined);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [equipment, setEquipment] = useState<EquipmentId[]>([]);
-  const [now, setNow] = useState(() => Date.now());
+  const now = useWallClock(record !== undefined);
   const [tab, setTab] = useState<"movement" | "muscles" | "setup">("movement");
   const [swapOpen, setSwapOpen] = useState(false);
   const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
   const [coach, setCoach] = useState(false);
   const [seat, setSeat] = useState("");
   const [backrest, setBackrest] = useState("");
-
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const id = window.setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
 
   useEffect(() => {
     let live = true;
@@ -77,16 +68,22 @@ function WorkoutScreen() {
         setCoach(localStorage.getItem("gymflow-coach-dismissed") !== "1");
         setHistory(past);
         setEquipment(gym?.availableEquipment ?? []);
+        if (!route.known) {
+          if (live) setRecord(null);
+          return;
+        }
         const requested = chooseSession({
           focus,
-          dayId,
+          dayId: null,
+          weekday,
           active,
           days: program?.days ?? [],
           programId: program?.id ?? "active-program",
           equipment: gym?.availableEquipment ?? [],
           gymId: "main-gym",
         });
-        if (focus || dayId) {
+        if (focus || weekday !== null) {
+          if (!requested && active?.focusId === focus) await clearActive();
           if (requested && requested !== active) await saveActive(requested);
           if (live) setRecord(requested);
           return;
@@ -108,7 +105,11 @@ function WorkoutScreen() {
     return () => {
       live = false;
     };
-  }, [focus, dayId]);
+  }, [focus, weekday, route.known]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [record?.exerciseIndex]);
 
   function commit(next: ActiveWorkoutRecord) {
     setRecord(next);
@@ -117,6 +118,22 @@ function WorkoutScreen() {
 
   if (record === undefined) return <main className="px-5 pt-16 text-muted">{copy.workoutSession}</main>;
   if (!record || record.slots.length === 0) {
+    const needed = focus ? machinesForFocus(focus) : [];
+    if (focus && needed.length > 0) {
+      return (
+        <MachinePicker
+          title={focusLabel(focus, guide)}
+          equipment={needed}
+          locale={locale}
+          addLabel={guide.add}
+          startLabel={guide.startThis}
+          gymLabel={guide.openGym}
+          findLabel={guide.findMachine}
+          gymHref={href("/gym")}
+          onStart={(ids) => void startWithMachines(ids)}
+        />
+      );
+    }
     return (
       <main className="px-5 pt-16">
         <p className="text-[17px]">{guide.emptyGym}</p>
@@ -159,6 +176,7 @@ function WorkoutScreen() {
   const log = record.session.exercises[index];
   const exerciseId = log?.performedExerciseId ?? slot.exerciseId;
   const exercise = getExercise(exerciseId);
+  const timed = exercise?.movementPattern === "cardio";
   const completed = log?.sets.length ?? 0;
   const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, now);
   const started = new Date(record.session.startedAt).getTime();
@@ -169,6 +187,21 @@ function WorkoutScreen() {
     ? recommendProgression(exerciseId, prior, slot.repRange, prior.sets[0] ? "prev" : "prev")
     : null;
   const wall = new Date(now).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+
+  function goTo(target: number) {
+    if (target < 0 || target >= record!.slots.length) return;
+    const upcoming = record!.slots[target]!;
+    const nextId = record!.session.exercises[target]?.performedExerciseId ?? upcoming.exerciseId;
+    const logged = record!.session.exercises[target]?.sets.at(-1);
+    const nextPrior = lastLog(history, nextId);
+    commit({
+      ...record!,
+      exerciseIndex: target,
+      restStartedAt: null,
+      draftWeightKg: logged?.weightKg ?? nextPrior?.sets.at(-1)?.weightKg ?? starterWeightKg(nextId),
+      draftReps: logged?.reps ?? upcoming.repRange.min,
+    });
+  }
 
   function completeSet() {
     if (!log) return;
@@ -254,6 +287,24 @@ function WorkoutScreen() {
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
         <div className="h-full bg-lime" style={{ width: `${((index + completed / slot.sets) / record.slots.length) * 100}%` }} />
       </div>
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={() => goTo(index - 1)}
+          className="h-12 flex-1 rounded-[14px] bg-surface text-[15px] font-semibold disabled:opacity-40"
+        >
+          {flow.previousExercise}
+        </button>
+        <button
+          type="button"
+          disabled={index >= record.slots.length - 1}
+          onClick={() => goTo(index + 1)}
+          className="h-12 flex-1 rounded-[14px] bg-lime text-[15px] font-semibold text-graphite disabled:opacity-40"
+        >
+          {flow.nextExercise}
+        </button>
+      </div>
       <p className="mt-3 text-[14px] text-muted">
         {format(guide.clockElapsed, { time: clock })} · {format(guide.remaining, { count: left })}
       </p>
@@ -326,18 +377,30 @@ function WorkoutScreen() {
           <p className="mt-5 text-[13px] tracking-[0.12em] text-lime">
             {completed >= slot.sets ? copy.workoutDoneTitle : format(guide.setOf, { current: completed + 1, total: slot.sets })}
           </p>
-          {prior ? (
+          {timed ? (
+            <p className="mt-3 text-[15px] text-muted">{flow.easyCardio}</p>
+          ) : prior ? (
             <p className="mt-3 text-[15px] text-muted">
               {copy.workoutLast}: {prior.sets[0]?.weightKg} {copy.workoutUnit} · {prior.sets.map((set) => set.reps).join(" / ")}
             </p>
           ) : (
             <p className="mt-3 text-[15px] text-muted">{flow.firstWeight}</p>
           )}
-          {suggestion && (
+          {!timed && suggestion && (
             <p className="mt-2 text-[14px]">
               {guide.recommended} {suggestion.recommendedWeightKg} {copy.workoutUnit}. {progressionText(locale, suggestion.reason)}
             </p>
           )}
+          {timed ? (
+            <Adjuster
+              label={flow.howLong}
+              value={record.draftReps}
+              step={1}
+              hint={format(guide.minutes, { count: record.draftReps })}
+              onChange={(value) => commit({ ...record, draftWeightKg: 0, draftReps: value })}
+            />
+          ) : (
+            <>
           <Adjuster
             label={copy.workoutWeight}
             value={record.draftWeightKg}
@@ -353,6 +416,8 @@ function WorkoutScreen() {
             hint={guide.typeWeight}
             onChange={(value) => commit({ ...record, draftReps: value })}
           />
+            </>
+          )}
           <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
             <button type="button" onClick={completeSet} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
               {copy.workoutCompleteSet}
@@ -384,6 +449,29 @@ function WorkoutScreen() {
       )}
     </main>
   );
+
+  async function startWithMachines(ids: EquipmentId[]) {
+    const gym = await loadGym();
+    const profile = await loadProfile();
+    const now = new Date();
+    const nextEquipment = [...new Set([...(gym?.availableEquipment ?? []), ...ids])];
+    await saveGym({
+      id: "main-gym",
+      name: gym?.name ?? "",
+      availableEquipment: nextEquipment,
+      machineSetups: gym?.machineSetups ?? [],
+      isDefault: true,
+      createdAt: gym?.createdAt ?? now,
+      updatedAt: now,
+    });
+    if (profile) await rebuildProgram(profile, nextEquipment);
+    const built = focus ? activeFromFocus(focus, nextEquipment, "main-gym") : null;
+    if (!built) return;
+    await saveActive(built);
+    setEquipment(nextEquipment);
+    setRecord(built);
+    window.scrollTo(0, 0);
+  }
 
   async function remember(id: string, nextSeat: string, nextBack: string) {
     const gym = await loadGym();
@@ -472,4 +560,73 @@ function Adjuster({
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+function focusLabel(
+  focus: string,
+  guide: { fullBody: string; chest: string; back: string; legs: string; shoulders: string; arms: string; quickTitle: string },
+): string {
+  if (focus === "full") return guide.fullBody;
+  if (focus === "chest" || focus === "back" || focus === "legs" || focus === "shoulders" || focus === "arms") return guide[focus];
+  return guide.quickTitle;
+}
+
+function MachinePicker({
+  title,
+  equipment,
+  locale,
+  addLabel,
+  startLabel,
+  gymLabel,
+  findLabel,
+  gymHref,
+  onStart,
+}: {
+  title: string;
+  equipment: EquipmentId[];
+  locale: Parameters<typeof equipmentName>[0];
+  addLabel: string;
+  startLabel: string;
+  gymLabel: string;
+  findLabel: string;
+  gymHref: string;
+  onStart: (ids: EquipmentId[]) => void;
+}) {
+  const [picked, setPicked] = useState<EquipmentId[]>([]);
+  return (
+    <main className="px-5 pb-10 pt-12">
+      <h1 className="text-[32px] font-semibold">{title}</h1>
+      <p className="mt-2 text-[15px] text-muted">{findLabel}</p>
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        {equipment.map((id) => {
+          const on = picked.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))}
+              className={`rounded-[16px] p-3 text-left ${on ? "bg-lime/15 ring-1 ring-lime" : "bg-surface"}`}
+            >
+              <div className="overflow-hidden rounded-[12px]">
+                <EquipmentIcon id={id} />
+              </div>
+              <p className="mt-2 text-[15px] font-semibold">{equipmentName(locale, id)}</p>
+              <p className={`mt-1 text-[13px] ${on ? "text-lime" : "text-muted"}`}>{on ? `✓ ${addLabel}` : `+ ${addLabel}`}</p>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        disabled={picked.length === 0}
+        onClick={() => onStart(picked)}
+        className="mt-6 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40"
+      >
+        {startLabel}
+      </button>
+      <Link href={gymHref} className="mt-3 flex h-12 items-center justify-center text-[15px] text-muted">
+        {gymLabel}
+      </Link>
+    </main>
+  );
 }

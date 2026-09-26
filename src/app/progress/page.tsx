@@ -1,82 +1,181 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { exerciseName, format } from "@/i18n";
+import { ExerciseScene } from "@/components/visuals/ExerciseScene";
+import { exerciseName, format, muscleName } from "@/i18n";
+import { progressCopy } from "@/i18n/progress";
+import { stateCopy } from "@/i18n/states";
 import { useCopy } from "@/i18n/client";
-import type { WorkoutSession } from "@/types";
+import type { Program, WorkoutSession } from "@/types";
+import { plannedWeek } from "@/services/recommendations";
+import { loggedExercises, monthCells, mostImproved, muscleBars } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
-import { loadHistory } from "@/services/storage";
+import { loadHistory, loadProgram } from "@/services/storage";
+
+function dayLabel(locale: string, dayOfWeek: number): string {
+  const monday = new Date(2026, 0, 5);
+  monday.setDate(5 + dayOfWeek);
+  return new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(monday);
+}
 
 export default function ProgressPage() {
-  const { copy, guide, flow, locale } = useCopy();
+  const { copy, guide, locale } = useCopy();
+  const labels = progressCopy(locale);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
+  const [program, setProgram] = useState<Program | null>(null);
 
   useEffect(() => {
-    loadHistory().then(setHistory);
+    void Promise.all([loadHistory(), loadProgram()]).then(([sessions, saved]) => {
+      setHistory(sessions);
+      setProgram(saved ?? null);
+    });
   }, []);
 
   const stats = summarizeSessions(history);
-  const best = bestExercise(history);
+  const logged = loggedExercises(history);
+  const improved = mostImproved(logged);
+  const latestPoint = logged
+    .flatMap((exercise) => exercise.points.map((point) => ({ id: exercise.id, ...point })))
+    .sort((a, b) => b.at - a.at)[0];
+  const muscles = muscleBars(history);
+  const peak = Math.max(1, ...muscles.map((item) => item.sets));
+  const marks = plannedWeek(program?.days ?? [], history);
+  const cells = monthCells(history);
 
   return (
     <main className="px-5 pb-8 pt-12">
       <h1 className="text-[32px] font-semibold">{copy.progressTitle}</h1>
-      <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.historyTitle}</p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Stat value={String(stats.total)} label={guide.totalWorkouts} />
-        <Stat value={String(stats.hours)} label={guide.hoursTrained} />
-        <Stat value={String(stats.weeksActive)} label={guide.weeksActive} />
-        <Stat value={String(stats.thisMonth)} label={guide.thisMonth} />
-      </div>
-      <p className="mt-6 text-[15px] text-muted">
-        {guide.thisWeek}: {stats.thisWeek}
-      </p>
-      {best ? (
-        <section className="mt-6 rounded-[20px] bg-surface p-5">
-          <p className="text-[13px] tracking-[0.12em] text-muted">{guide.improving}</p>
-          <h2 className="mt-2 text-[17px] font-semibold">{exerciseName(locale, best.id)}</h2>
-          <p className="mt-4 text-[22px] font-semibold text-ok">
-            {format(guide.sinceStart, { value: best.gain })}
-          </p>
-          <p className="mt-2 text-[14px] text-muted">
-            {best.start} {copy.workoutUnit} · {best.current} {copy.workoutUnit}
-          </p>
+      {stats.total === 0 ? (
+        <section className="mt-8">
+          <h2 className="text-[24px] font-semibold">{stateCopy(locale).progressEmptyTitle}</h2>
+          <p className="mt-2 text-[16px] text-muted">{stateCopy(locale).progressEmptyBody}</p>
         </section>
       ) : (
-        <p className="mt-6 text-[15px] text-muted">{flow.noHistory}</p>
+        <>
+          <section className="mt-6 rounded-[20px] bg-surface p-5 text-center">
+            <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{labels.journey}</p>
+            <div className="relative mx-auto mt-4 h-36 w-36">
+              <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="8" />
+                <circle cx="60" cy="60" r="46" fill="none" stroke="var(--color-lime)" strokeWidth="8" />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <p className="text-[40px] font-semibold leading-none">{stats.total}</p>
+                <p className="mt-1 text-[12px] text-muted">{guide.totalWorkouts}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-[15px] text-muted">
+              {stats.hours >= 1 ? `${stats.hours}h` : format(guide.minutes, { count: stats.minutes })}
+              {" · "}
+              {stats.weeksActive} {guide.weeksActive}
+            </p>
+          </section>
+
+          {marks.length > 0 && (
+            <section className="mt-3 rounded-[20px] bg-surface p-5">
+              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{guide.thisWeek}</p>
+              <div className="mt-4 flex justify-between">
+                {marks.map((mark) => (
+                  <div key={mark.dayOfWeek} className="flex flex-col items-center gap-2">
+                    <span className={`h-3.5 w-3.5 rounded-full ${mark.done ? "bg-lime" : "bg-line"}`} />
+                    <span className="text-[12px] text-muted">{dayLabel(locale, mark.dayOfWeek)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-[20px] font-semibold">
+                {stats.thisWeek} / {marks.length}
+              </p>
+            </section>
+          )}
+
+          {improved && (
+            <section className="mt-3 rounded-[20px] bg-surface p-5">
+              <p className="text-[13px] tracking-[0.12em] text-lime">{guide.improving}</p>
+              <div className="mt-3 flex items-center gap-3">
+                <ExerciseScene id={improved.id} className="h-16 w-24 shrink-0" />
+                <h2 className="text-[18px] font-semibold">{exerciseName(locale, improved.id)}</h2>
+              </div>
+              <div className="mt-4 flex items-end justify-between">
+                <p>
+                  <span className="block text-[13px] text-muted">{improved.start}</span>
+                  <span className="text-[22px] font-semibold">{improved.current} {copy.workoutUnit}</span>
+                </p>
+                <p className="text-[22px] font-semibold text-ok">{format(guide.sinceStart, { value: improved.gain })}</p>
+              </div>
+              <Trend points={logged.find((item) => item.id === improved.id)?.points.map((point) => point.weight) ?? []} />
+            </section>
+          )}
+
+          {!improved && latestPoint && (
+            <section className="mt-3 rounded-[20px] bg-surface p-5">
+              <p className="text-[13px] text-muted">{labels.firstLogged}</p>
+              <div className="mt-3 flex items-center gap-3">
+                <ExerciseScene id={latestPoint.id} className="h-16 w-24 shrink-0" />
+                <div>
+                  <h2 className="text-[18px] font-semibold">{exerciseName(locale, latestPoint.id)}</h2>
+                  <p className="mt-1 text-[16px]">
+                    {latestPoint.weight} {copy.workoutUnit}
+                  </p>
+                  <p className="text-[14px] text-muted">{latestPoint.reps.join(" · ")}</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {muscles.length > 0 && (
+            <section className="mt-3 rounded-[20px] bg-surface p-5">
+              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{labels.distribution}</p>
+              <ul className="mt-4 space-y-3">
+                {muscles.map((item) => (
+                  <li key={item.muscle}>
+                    <div className="flex justify-between text-[14px]">
+                      <span>{muscleName(locale, item.muscle)}</span>
+                      <span className="text-muted">{item.sets}</span>
+                    </div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-elevated">
+                      <div className="h-full rounded-full bg-muscle" style={{ width: `${(item.sets / peak) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="mt-3 rounded-[20px] bg-surface p-5">
+            <p className="text-[13px] font-medium tracking-[0.14em] text-muted">
+              {new Date().toLocaleDateString(locale, { month: "long" })}
+            </p>
+            <div className="mt-4 grid grid-cols-7 gap-y-2">
+              {cells.map((cell, index) => (
+                <span
+                  key={`${cell.date}-${index}`}
+                  className={`mx-auto h-2.5 w-2.5 rounded-full ${cell.date === 0 ? "" : cell.done ? "bg-lime" : "bg-line"}`}
+                />
+              ))}
+            </div>
+            <p className="mt-4 text-[16px] font-semibold">
+              {stats.thisMonth} · {guide.thisMonth}
+            </p>
+          </section>
+        </>
       )}
     </main>
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Trend({ points }: { points: number[] }) {
+  if (points.length < 2) return null;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = Math.max(1, max - min);
+  const coords = points.map((point, index) => {
+    const x = (index / (points.length - 1)) * 100;
+    const y = 28 - ((point - min) / span) * 24;
+    return `${x},${y}`;
+  });
   return (
-    <div className="rounded-[20px] bg-surface p-5">
-      <p className="text-4xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-1 text-muted">{label}</p>
-    </div>
+    <svg viewBox="0 0 100 32" className="mt-4 h-16 w-full text-lime" aria-hidden="true">
+      <polyline fill="none" stroke="currentColor" strokeWidth="2" points={coords.join(" ")} />
+    </svg>
   );
-}
-
-function bestExercise(history: WorkoutSession[]): { id: string; start: number; current: number; gain: number } | null {
-  const weights = new Map<string, number[]>();
-  for (const session of [...history].sort(
-    (a, b) => new Date(a.completedAt ?? 0).getTime() - new Date(b.completedAt ?? 0).getTime(),
-  )) {
-    for (const log of session.exercises) {
-      const top = Math.max(0, ...log.sets.map((set) => set.weightKg));
-      if (top <= 0) continue;
-      const list = weights.get(log.performedExerciseId) ?? [];
-      list.push(top);
-      weights.set(log.performedExerciseId, list);
-    }
-  }
-  let winner: { id: string; start: number; current: number; gain: number } | null = null;
-  for (const [id, series] of weights) {
-    const start = series[0] ?? 0;
-    const current = series[series.length - 1] ?? 0;
-    const gain = Math.round((current - start) * 10) / 10;
-    if (!winner || gain > winner.gain) winner = { id, start, current, gain };
-  }
-  return winner;
 }

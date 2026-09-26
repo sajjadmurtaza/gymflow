@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "@/data/exercises/catalog";
-import { generateProgram } from "@/engines/generator";
+import { freeWeightRepeatsMachine, generateProgram, tallyMuscleSets, warmUpSetsFor } from "@/engines/generator";
 import { recommendProgression, recommendProgressionForSession } from "@/engines/progression";
 import { findSubstitutions } from "@/engines/substitution";
 import type { EquipmentId, ExerciseLog, Goal, GymProfile, UserProfile, WorkoutSession } from "@/types";
@@ -54,6 +54,24 @@ function log(reps: number[], weightKg = 40): ExerciseLog {
 }
 
 describe("program generator", () => {
+  it("does not treat free weights as a repeated machine by themselves", () => {
+    const free = EXERCISES.find((exercise) => exercise.equipment.includes("dumbbell"));
+    const machine = EXERCISES.find((exercise) => exercise.equipment.includes("chest_press_machine"));
+    expect(free && machine && freeWeightRepeatsMachine([free])).toBe(false);
+    expect(warmUpSetsFor("high")).toBe(2);
+    expect(warmUpSetsFor("low")).toBe(1);
+    expect(tallyMuscleSets([], [{ exerciseId: "missing", sets: 4 }])).toEqual({});
+    expect(tallyMuscleSets(machine ? [machine] : [], [{ exerciseId: machine?.id ?? "", sets: 1 }, { exerciseId: machine?.id ?? "", sets: 1 }]).chest).toBe(
+      machine?.primaryMuscles.includes("chest") ? 2 : undefined,
+    );
+    expect(machine && freeWeightRepeatsMachine([{ ...free!, primaryMuscles: [] }, machine])).toBe(false);
+    if (free && machine) {
+      expect(freeWeightRepeatsMachine([machine, free])).toBe(
+        free.primaryMuscles.every((muscle) => machine.primaryMuscles.includes(muscle)),
+      );
+    }
+  });
+
   const goals: Goal[] = ["muscle_gain", "strength", "fat_loss", "endurance", "general_fitness"];
 
   it("builds a plan for every goal, split length, and experience", () => {

@@ -3,14 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { applyFeel } from "@/components/shell/AppShell";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
+import { AdviceCards } from "@/components/visuals/AdviceCards";
+import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
 import { getExercise } from "@/data/exercises/catalog";
-import type { ActiveWorkoutRecord } from "@/db";
+import type { ActiveWorkoutRecord } from "@/services/storage";
 import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
+import type { EquipmentId, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { daysAgo, summarizeSessions } from "@/services/stats";
-import { activeFromDay } from "@/services/session-plan";
+import {
+  completedToday,
+  plannedWeek,
+  readDismissed,
+  recommendToday,
+  seenExercises,
+} from "@/services/recommendations";
+import { activeFromDay, programFits, recoveryExercises, workoutPathForDay } from "@/services/session-plan";
 import {
   loadActive,
   loadGym,
@@ -18,11 +28,10 @@ import {
   loadProfile,
   loadProgram,
   mondayIndex,
+  rebuildProgram,
   saveActive,
   saveProfile,
 } from "@/services/storage";
-
-const QUICK = ["chest", "back", "legs", "shoulders", "arms", "full"] as const;
 
 export default function HomePage() {
   const router = useRouter();
@@ -31,20 +40,28 @@ export default function HomePage() {
   const [program, setProgram] = useState<Program | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<ActiveWorkoutRecord | null>(null);
-  const [equipmentCount, setEquipmentCount] = useState(0);
+  const [equipment, setEquipment] = useState<EquipmentId[]>([]);
   const [name, setName] = useState("");
   const [days, setDays] = useState(3);
+  const [feel, setFeel] = useState<"woman" | "man" | null>(null);
+  const [dismissed, setDismissed] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
     Promise.all([loadProfile(), loadProgram(), loadHistory(), loadActive(), loadGym()]).then(
-      ([nextProfile, nextProgram, nextHistory, nextActive, gym]) => {
+      async ([nextProfile, nextProgram, nextHistory, nextActive, gym]) => {
+        if (!live) return;
+        let program = nextProgram;
+        if (nextProfile && gym && (!program || !programFits(program, gym.availableEquipment))) {
+          program = await rebuildProgram(nextProfile, gym.availableEquipment);
+        }
         if (!live) return;
         setProfile(nextProfile ?? null);
-        setProgram(nextProgram ?? null);
+        setProgram(program ?? null);
         setHistory(nextHistory);
         setActive(nextActive ?? null);
-        setEquipmentCount(gym?.availableEquipment.length ?? 0);
+        setEquipment(gym?.availableEquipment ?? []);
+        setDismissed(readDismissed());
       },
     );
     return () => {
@@ -72,6 +89,29 @@ export default function HomePage() {
         <p className="mt-2 inline-flex rounded-full bg-lime px-4 py-2 text-[15px] font-semibold text-graphite">
           {guide.goalMuscle}
         </p>
+        <p className="mt-6 text-[13px] text-muted">{flow.feelAsk}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setFeel("woman");
+              applyFeel("woman");
+            }}
+            className={`h-14 rounded-[14px] text-[17px] font-semibold ${feel === "woman" ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
+          >
+            {flow.feelGirl}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFeel("man");
+              applyFeel("man");
+            }}
+            className={`h-14 rounded-[14px] text-[17px] font-semibold ${feel === "man" ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
+          >
+            {flow.feelMan}
+          </button>
+        </div>
         <p className="mt-6 text-[13px] text-muted">{flow.trainingDays}</p>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {[2, 3, 4, 5].map((count) => (
@@ -89,7 +129,8 @@ export default function HomePage() {
         </div>
         <button
           type="button"
-          className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          disabled={!name.trim() || !feel}
+          className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40"
           onClick={() => {
             const now = new Date();
             const next: UserProfile = {
@@ -103,6 +144,7 @@ export default function HomePage() {
               bodyFocus: "balanced",
               excludedExercises: [],
               limitations: [],
+              feel: feel ?? "man",
               createdAt: now,
               updatedAt: now,
             };
@@ -116,21 +158,76 @@ export default function HomePage() {
   }
 
   const today = program?.days.find((day) => day.dayOfWeek === mondayIndex()) ?? null;
+  const upcoming = nextPlannedDay(program, mondayIndex());
+  const recovery = recoveryExercises(equipment);
   const stats = summarizeSessions(history);
   const planned = today ? workingSets(today) : 0;
+  const equipmentCount = equipment.length;
+  const firstExercise = today?.exercises[0];
+  const advice = recommendToday({
+    muscles: today
+      ? today.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? [])
+      : [],
+    exerciseIds: today?.exercises.map((slot) => slot.exerciseId) ?? [],
+    experience: profile.experience,
+    knownExerciseIds: seenExercises(history),
+    completedToday: completedToday(history),
+    workoutInProgress: Boolean(active),
+    hasWorkoutToday: Boolean(today),
+    weekDone: stats.thisWeek,
+    weekPlanned: profile.daysPerWeek,
+    dismissed,
+    sets: firstExercise?.sets ?? 4,
+    reps: firstExercise ? `${firstExercise.repRange.min}–${firstExercise.repRange.max}` : "8–12",
+  });
+  const detail = firstExercise
+    ? exerciseName(locale, firstExercise.exerciseId)
+    : upcoming
+      ? headline(upcoming.name, guide.upperBody, guide.lowerBody)
+      : "";
 
   async function startPlanned() {
     if (!today || !program) return;
     const record = activeFromDay(today, "main-gym", program.id);
-    record.draftWeightKg = record.draftWeightKg;
     await saveActive(record);
     router.push(href("/workout"));
+  }
+
+  function openRecommended() {
+    if (today) {
+      void startPlanned();
+      return;
+    }
+    if (recovery.length > 0) {
+      router.push(href("/workout/recovery"));
+      return;
+    }
+    if (upcoming?.dayOfWeek !== undefined) router.push(href(workoutPathForDay(upcoming.dayOfWeek)));
   }
 
   return (
     <main className="px-5 pb-8 pt-12">
       <p className="text-[15px] text-muted">{copy.homeGreeting}</p>
       <h1 className="mt-1 text-[32px] font-semibold leading-tight">{profile.name || copy.homeToday}</h1>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {(["woman", "man"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => {
+              applyFeel(option);
+              const next = { ...profile, feel: option, updatedAt: new Date() };
+              setProfile(next);
+              void saveProfile(next);
+            }}
+            className={`h-12 rounded-[14px] text-[16px] font-semibold ${
+              profile.feel === option ? "bg-lime text-graphite" : "bg-surface text-ink"
+            }`}
+          >
+            {option === "woman" ? flow.feelGirl : flow.feelMan}
+          </button>
+        ))}
+      </div>
 
       {active && (
         <button
@@ -142,12 +239,12 @@ export default function HomePage() {
         </button>
       )}
 
-      <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.todaysWorkout}</p>
+      <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{flow.forYouToday}</p>
       {today && equipmentCount > 0 ? (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
-          <h2 className="text-[24px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
+          <p className="text-[13px] text-lime">{guide.recommended}</p>
+          <h2 className="mt-1 text-[24px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
           <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
-          <p className="mt-1 text-[13px] text-muted">{format(guide.programName, { name: today.name })}</p>
           <p className="mt-4 text-[15px] text-muted">
             {today.exercises.length} · {format(guide.workingSets, { count: planned })} ·{" "}
             {format(guide.aboutMinutes, { count: today.estimatedDurationMinutes })}
@@ -156,17 +253,17 @@ export default function HomePage() {
           {!active && (
             <button
               type="button"
-              onClick={() => void startPlanned()}
+              onClick={() => void openRecommended()}
               className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
             >
-              {copy.homeStart}
+              {flow.openSession}
             </button>
           )}
         </section>
-      ) : (
+      ) : equipmentCount === 0 ? (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
-          <h2 className="text-[24px] font-semibold">{equipmentCount === 0 ? guide.emptyGym : flow.recoveryDay}</h2>
-          <p className="mt-2 text-[15px] text-muted">{equipmentCount === 0 ? guide.openGym : flow.recoveryHint}</p>
+          <h2 className="text-[24px] font-semibold">{guide.emptyGym}</h2>
+          <p className="mt-2 text-[15px] text-muted">{guide.openGym}</p>
           <Link
             href={href("/gym")}
             className="mt-5 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
@@ -174,7 +271,30 @@ export default function HomePage() {
             {guide.openGym}
           </Link>
         </section>
+      ) : (
+        <section className="mt-3 rounded-[20px] bg-surface p-5">
+          <p className="text-[13px] text-lime">{guide.recommended}</p>
+          <h2 className="mt-1 text-[24px] font-semibold">
+            {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
+          </h2>
+          <p className="mt-2 text-[15px] text-muted">
+            {recovery.length > 0
+              ? recovery.map((exercise) => exerciseName(locale, exercise.id)).join(" · ")
+              : upcoming
+                ? muscleLine(upcoming, locale)
+                : ""}
+          </p>
+          <button
+            type="button"
+            onClick={openRecommended}
+            className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          >
+            {flow.openSession}
+          </button>
+        </section>
       )}
+
+      <AdviceCards items={advice} nextName={detail} marks={plannedWeek(program?.days ?? [], history)} onChange={setDismissed} />
 
       {today && (
         <>
@@ -200,6 +320,8 @@ export default function HomePage() {
         </>
       )}
 
+      {profile && <TodayLifestyle />}
+
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.yourActivity}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Stat value={String(stats.total)} label={guide.totalWorkouts} />
@@ -211,7 +333,9 @@ export default function HomePage() {
       {stats.last?.completedAt && (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
           <p className="text-[13px] text-muted">{guide.lastWorkout}</p>
-          <p className="mt-1 text-[17px] font-semibold">{format(guide.daysAgo, { count: daysAgo(stats.last.completedAt) })}</p>
+          <p className="mt-1 text-[17px] font-semibold">
+            {daysAgo(stats.last.completedAt) === 1 ? guide.dayAgo : format(guide.daysAgo, { count: daysAgo(stats.last.completedAt) })}
+          </p>
           <p className="mt-1 text-[14px] text-muted">
             {format(guide.minutes, {
               count: Math.max(1, Math.round((new Date(stats.last.completedAt).getTime() - new Date(stats.last.startedAt).getTime()) / 60000)),
@@ -220,21 +344,13 @@ export default function HomePage() {
         </section>
       )}
 
-      <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.quickTitle}</p>
-      <p className="mt-2 text-[14px] text-muted">{guide.quickLead}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {QUICK.map((id) => (
-          <Link
-            key={id}
-            href={href(`/workout?focus=${id}`)}
-            className="flex h-14 items-center justify-center rounded-[14px] bg-surface text-[16px] font-semibold"
-          >
-            {guide[id === "full" ? "fullBody" : id]}
-          </Link>
-        ))}
-      </div>
     </main>
   );
+}
+
+function nextPlannedDay(program: Program | null, todayIndex: number): WorkoutDay | null {
+  const days = [...(program?.days ?? [])].sort((a, b) => (a.dayOfWeek ?? 0) - (b.dayOfWeek ?? 0));
+  return days.find((day) => (day.dayOfWeek ?? 0) > todayIndex) ?? days[0] ?? null;
 }
 
 function workingSets(day: WorkoutDay): number {
@@ -242,8 +358,9 @@ function workingSets(day: WorkoutDay): number {
 }
 
 function muscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): string {
-  const names = [...new Set(day.targetMuscles)].slice(0, 4).map((id) => muscleName(locale, id));
-  return names.join(" · ");
+  const trained = day.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
+  const ids = trained.length > 0 ? trained : day.targetMuscles;
+  return [...new Set(ids)].slice(0, 4).map((id) => muscleName(locale, id)).join(" · ");
 }
 
 function headline(name: string, upper: string, lower: string): string {

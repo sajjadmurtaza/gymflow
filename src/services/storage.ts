@@ -2,7 +2,9 @@ import { generateProgram } from "@/engines/generator";
 import type { EquipmentId, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord } from "@/db";
 
-const APP_KEYS = ["gymflow-gym-equipment", "gymflow-coach-dismissed", "gymflow-analytics"];
+export type { ActiveWorkoutRecord };
+
+const APP_KEYS = ["gymflow-gym-equipment", "gymflow-coach-dismissed", "gymflow-analytics", "gymflow-advice"];
 
 export async function loadProfile(): Promise<UserProfile | undefined> {
   return db.userProfiles.get("local-user");

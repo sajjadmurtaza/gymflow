@@ -1,0 +1,98 @@
+import { getExercise } from "@/data/exercises/catalog";
+import type { MuscleId, WorkoutSession } from "@/types";
+
+export type LoggedPoint = {
+  at: number;
+  weight: number;
+  reps: number[];
+};
+
+export type LoggedExercise = {
+  id: string;
+  points: LoggedPoint[];
+};
+
+function stamp(value: Date | string): number {
+  return value instanceof Date ? value.getTime() : new Date(value).getTime();
+}
+
+function doneSessions(sessions: WorkoutSession[]) {
+  return sessions
+    .filter((session): session is WorkoutSession & { completedAt: Date | string } => Boolean(session.completedAt))
+    .sort((a, b) => stamp(a.completedAt) - stamp(b.completedAt));
+}
+
+export function loggedExercises(sessions: WorkoutSession[]): LoggedExercise[] {
+  const grouped = new Map<string, LoggedPoint[]>();
+  for (const session of doneSessions(sessions)) {
+    for (const log of session.exercises) {
+      const sets = log.sets.filter((set) => set.reps > 0);
+      if (sets.length === 0) continue;
+      const id = log.performedExerciseId || log.exerciseId;
+      const point: LoggedPoint = {
+        at: stamp(session.completedAt),
+        weight: Math.max(...sets.map((set) => set.weightKg)),
+        reps: sets.map((set) => set.reps),
+      };
+      grouped.set(id, [...(grouped.get(id) ?? []), point]);
+    }
+  }
+  return [...grouped.entries()].map(([id, points]) => ({ id, points }));
+}
+
+export function mostImproved(exercises: LoggedExercise[]): { id: string; start: number; current: number; gain: number } | null {
+  let winner: { id: string; start: number; current: number; gain: number } | null = null;
+  for (const exercise of exercises) {
+    if (exercise.points.length < 2) continue;
+    const startPoint = exercise.points[0];
+    const endPoint = exercise.points[exercise.points.length - 1];
+    if (!startPoint || !endPoint) continue;
+    const gain = Math.round((endPoint.weight - startPoint.weight) * 10) / 10;
+    if (gain <= 0) continue;
+    if (!winner || gain > winner.gain) winner = { id: exercise.id, start: startPoint.weight, current: endPoint.weight, gain };
+  }
+  return winner;
+}
+
+export function monthCells(
+  sessions: { completedAt?: Date | string }[],
+  now = new Date(),
+): { date: number; done: boolean }[] {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const last = new Date(year, month + 1, 0).getDate();
+  const trained = new Set(
+    sessions.flatMap((session) => {
+      if (!session.completedAt) return [];
+      const when = session.completedAt;
+      const date = new Date(stamp(when));
+      if (date.getMonth() !== month || date.getFullYear() !== year) return [];
+      return [date.getDate()];
+    }),
+  );
+  const weekday = new Date(year, month, 1).getDay();
+  const lead = weekday === 0 ? 6 : weekday - 1;
+  const cells = Array.from({ length: lead }, () => ({ date: 0, done: false }));
+  for (let date = 1; date <= last; date += 1) cells.push({ date, done: trained.has(date) });
+  return cells;
+}
+
+export function muscleBars(sessions: WorkoutSession[], now = new Date(), windowDays = 30): { muscle: MuscleId; sets: number }[] {
+  const start = now.getTime() - windowDays * 24 * 60 * 60 * 1000;
+  const counts = new Map<MuscleId, number>();
+  for (const session of doneSessions(sessions)) {
+    if (stamp(session.completedAt) < start) continue;
+    for (const log of session.exercises) {
+      const sets = log.sets.filter((set) => set.reps > 0).length;
+      if (sets === 0) continue;
+      const exercise = getExercise(log.performedExerciseId || log.exerciseId);
+      for (const muscle of exercise?.primaryMuscles ?? []) {
+        counts.set(muscle, (counts.get(muscle) ?? 0) + sets);
+      }
+    }
+  }
+  return [...counts.entries()]
+    .map(([muscle, sets]) => ({ muscle, sets }))
+    .sort((a, b) => b.sets - a.sets)
+    .slice(0, 6);
+}

@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { localeFromPath, useCopy } from "@/i18n/client";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { prefixedPath, localeFromPath, useCopy } from "@/i18n/client";
+import { isLocale, locales } from "@/i18n/locales";
+import { loadProfile } from "@/services/storage";
+
+export function applyFeel(feel: "woman" | "man" | undefined) {
+  if (feel) document.documentElement.dataset.feel = feel;
+  else delete document.documentElement.dataset.feel;
+}
 
 const TABS = [
   { href: "/", key: "navToday" },
@@ -40,15 +48,48 @@ export function BottomNav() {
   );
 }
 
+function LanguageSwitch({ bare }: { bare: string }) {
+  const router = useRouter();
+  const { copy, guide, locale } = useCopy();
+  return (
+    <label className="flex items-center justify-end gap-2 px-5 pt-4">
+      <span className="text-[13px] text-muted">{copy.language}</span>
+      <select
+        value={locale}
+        aria-label={copy.language}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (!isLocale(next) || next === locale) return;
+          router.push(prefixedPath(next, bare));
+        }}
+        className="h-11 min-w-28 rounded-[14px] bg-surface px-3 text-[15px] text-ink"
+      >
+        {locales.map((id) => (
+          <option key={id} value={id}>
+            {guide.languageName[id]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
   const locale = localeFromPath(path);
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
   const hideNav = bare.startsWith("/workout");
 
+  useEffect(() => {
+    void loadProfile().then((profile) => applyFeel(profile?.feel));
+  }, []);
+
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-graphite">
-      <div className={hideNav ? "pb-8" : "pb-36"}>{children}</div>
+      <div className={hideNav ? "pb-8" : "pb-36"}>
+        {!hideNav && <LanguageSwitch bare={bare} />}
+        {children}
+      </div>
       {!hideNav && <BottomNav />}
     </div>
   );

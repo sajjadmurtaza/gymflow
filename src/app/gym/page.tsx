@@ -9,7 +9,7 @@ import { useCopy } from "@/i18n/client";
 import type { EquipmentId, GymProfile, UserProfile } from "@/types";
 import { loadGym, loadProfile, rebuildProgram, saveGym } from "@/services/storage";
 
-const GROUPS: { labelKey: "gymFree" | "gymMachines" | "gymBody"; items: EquipmentId[] }[] = [
+const GROUPS: { labelKey: "gymFree" | "gymMachines" | "gymBody" | "gymCardio"; items: EquipmentId[] }[] = [
   { labelKey: "gymFree", items: ["barbell", "dumbbell", "kettlebell", "bench"] },
   {
     labelKey: "gymMachines",
@@ -30,6 +30,7 @@ const GROUPS: { labelKey: "gymFree" | "gymMachines" | "gymBody"; items: Equipmen
     ],
   },
   { labelKey: "gymBody", items: ["pull_up_bar", "dip_bar", "resistance_bands", "bodyweight"] },
+  { labelKey: "gymCardio", items: ["treadmill", "exercise_bike", "ab_crunch_machine", "back_extension"] },
 ];
 
 export default function GymPage() {
@@ -38,6 +39,7 @@ export default function GymPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [gym, setGym] = useState<GymProfile | null>(null);
   const [selected, setSelected] = useState<EquipmentId[]>([]);
+  const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<EquipmentId | null>(null);
 
@@ -46,6 +48,7 @@ export default function GymPage() {
       setProfile(nextProfile ?? null);
       setGym(nextGym ?? null);
       setSelected(nextGym?.availableEquipment ?? []);
+      setReady(true);
     });
   }, []);
 
@@ -87,6 +90,7 @@ export default function GymPage() {
     <main className="px-5 pb-48 pt-12">
       <h1 className="text-[32px] font-semibold">{copy.gymTitle}</h1>
       <p className="mt-2 text-[15px] text-muted">{copy.gymLead}</p>
+      {ready && selected.length === 0 && <p className="mt-4 text-[17px] font-semibold">{guide.emptyGym}</p>}
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}

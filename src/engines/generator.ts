@@ -16,6 +16,25 @@ import { getExercisesByEquipment } from "@/data/exercises/catalog";
 
 // ─── Split selection ──────────────────────────────────────────────────────────
 
+export function warmUpSetsFor(demand: Exercise["jointDemand"]): number {
+  return demand === "high" ? 2 : 1;
+}
+
+export function tallyMuscleSets(
+  catalog: Exercise[],
+  slots: { exerciseId: string; sets: number }[],
+): Partial<Record<MuscleId, number>> {
+  const weeklyVolume: Partial<Record<MuscleId, number>> = {};
+  for (const slot of slots) {
+    const exercise = catalog.find((item) => item.id === slot.exerciseId);
+    if (!exercise) continue;
+    for (const muscle of exercise.primaryMuscles) {
+      weeklyVolume[muscle] = (weeklyVolume[muscle] ?? 0) + slot.sets;
+    }
+  }
+  return weeklyVolume;
+}
+
 function selectSplitType(days: number, goal: Goal): SplitType {
   if (days === 1) return "full_body";
   if (days === 2) return "upper_lower";
@@ -52,6 +71,21 @@ interface ScoredExercise {
   score: number;
 }
 
+const DEDICATED_MACHINES = new Set([
+  "chest_press_machine",
+  "pec_deck",
+  "lat_pulldown",
+  "seated_row",
+  "shoulder_press_machine",
+  "leg_press",
+  "hack_squat",
+  "leg_extension",
+  "leg_curl",
+  "smith_machine",
+  "cable_station",
+  "preacher_curl",
+]);
+
 function scoreExercise(
   exercise: Exercise,
   targetMuscles: MuscleId[],
@@ -61,13 +95,12 @@ function scoreExercise(
 ): number {
   if (excludedIds.has(exercise.id)) return 0;
 
-  let score = 0;
-
-  // Primary muscle match
   const primaryOverlap = exercise.primaryMuscles.filter((m) =>
     targetMuscles.includes(m)
   ).length;
-  score += primaryOverlap * 30;
+  if (primaryOverlap === 0) return 0;
+
+  let score = primaryOverlap * 30;
 
   // Experience match
   const difficultyMap: Record<string, number> = {
@@ -92,8 +125,27 @@ function scoreExercise(
 
   // Prefer low joint demand for beginners
   if (experience === "beginner" && exercise.jointDemand === "low") score += 8;
+  if (usesDedicatedMachine(exercise)) score += 40;
 
   return score;
+}
+
+function usesDedicatedMachine(exercise: Exercise): boolean {
+  return exercise.equipment.some((item) => DEDICATED_MACHINES.has(item));
+}
+
+function repeatsAMachine(exercise: Exercise, covered: Set<MuscleId>): boolean {
+  if (usesDedicatedMachine(exercise) || covered.size === 0 || exercise.primaryMuscles.length === 0) return false;
+  return exercise.primaryMuscles.every((muscle) => covered.has(muscle));
+}
+
+export function freeWeightRepeatsMachine(exercises: Exercise[]): boolean {
+  const covered = new Set<MuscleId>();
+  for (const exercise of exercises) {
+    if (!usesDedicatedMachine(exercise)) continue;
+    for (const muscle of exercise.primaryMuscles) covered.add(muscle);
+  }
+  return exercises.some((exercise) => repeatsAMachine(exercise, covered));
 }
 
 // ─── Pattern requirements per split day ──────────────────────────────────────
@@ -230,19 +282,20 @@ function buildWorkoutDay(
 
   // Pick top exercises, one per movement pattern where possible
   const coveredPatterns = new Set<MovementPattern>();
+  const coveredByMachines = new Set<MuscleId>();
 
   for (const { exercise } of scored) {
     if (selected.length >= exerciseCount) break;
+    if (repeatsAMachine(exercise, coveredByMachines)) continue;
 
     // Prefer variety across movement patterns
     const alreadyHasPattern = coveredPatterns.has(exercise.movementPattern);
     if (alreadyHasPattern && selected.length < exerciseCount - 1) {
-      // Allow duplicates only when we're filling the last spots
       continue;
     }
 
     const repRange = selectRepRange(goal, exercise);
-    const sets = goal === "strength" ? 4 : goal === "muscle_gain" ? 3 : 3;
+    const sets = 4;
     const rest = goal === "strength" ? 180 : goal === "muscle_gain" ? 90 : 60;
 
     selected.push({
@@ -250,12 +303,15 @@ function buildWorkoutDay(
       sets,
       repRange,
       restSeconds: rest,
-      warmUpSets: exercise.jointDemand === "high" ? 2 : 1,
+      warmUpSets: warmUpSetsFor(exercise.jointDemand),
       order: selected.length + 1,
     });
 
     selectedIds.add(exercise.id);
     coveredPatterns.add(exercise.movementPattern);
+    if (usesDedicatedMachine(exercise)) {
+      for (const muscle of exercise.primaryMuscles) coveredByMachines.add(muscle);
+    }
   }
 
   // Fill remaining slots if needed (relax pattern constraint)
@@ -263,17 +319,21 @@ function buildWorkoutDay(
     for (const { exercise } of scored) {
       if (selected.length >= exerciseCount) break;
       if (selectedIds.has(exercise.id)) continue;
+      if (repeatsAMachine(exercise, coveredByMachines)) continue;
 
       const repRange = selectRepRange(goal, exercise);
       selected.push({
         exerciseId: exercise.id,
-        sets: 3,
+        sets: 4,
         repRange,
         restSeconds: goal === "strength" ? 180 : 90,
         warmUpSets: 1,
         order: selected.length + 1,
       });
       selectedIds.add(exercise.id);
+      if (usesDedicatedMachine(exercise)) {
+        for (const muscle of exercise.primaryMuscles) coveredByMachines.add(muscle);
+      }
     }
   }
 
@@ -321,16 +381,10 @@ export function generateProgram(
   }
 
   // Compute weekly volume per muscle
-  const weeklyVolume: Partial<Record<MuscleId, number>> = {};
-  for (const day of days) {
-    for (const we of day.exercises) {
-      const exercise = availableExercises.find((e) => e.id === we.exerciseId);
-      if (!exercise) continue;
-      for (const muscle of exercise.primaryMuscles) {
-        weeklyVolume[muscle] = (weeklyVolume[muscle] ?? 0) + we.sets;
-      }
-    }
-  }
+  const weeklyVolume = tallyMuscleSets(
+    availableExercises,
+    days.flatMap((day) => day.exercises),
+  );
 
   return {
     id: crypto.randomUUID(),

@@ -29,6 +29,8 @@ export class GymFlowDB extends Dexie {
   workoutSessions!: Table<WorkoutSession, string>;
   personalRecords!: Table<PersonalRecord, string>;
   activeWorkout!: Table<ActiveWorkoutRecord, string>;
+  waterEntries!: Table<import("@/services/lifestyle").WaterEntry, string>;
+  fastingSessions!: Table<import("@/services/lifestyle").FastingSession, string>;
 
   constructor() {
     super("GymFlowDB");
@@ -44,6 +46,11 @@ export class GymFlowDB extends Dexie {
 
     this.version(2).stores({
       activeWorkout: "id",
+    });
+
+    this.version(3).stores({
+      waterEntries: "id, timestamp",
+      fastingSessions: "id, startedAt",
     });
   }
 }

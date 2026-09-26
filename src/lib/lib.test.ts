@@ -39,6 +39,26 @@ describe("analytics", () => {
       write: () => undefined,
     });
     expect(track({ name: "page_view", path: "/" })).toBeNull();
+    const memory = new Map<string, string>();
+    const beacons: string[] = [];
+    const windowStub = {
+      localStorage: {
+        getItem: (key: string) => memory.get(key) ?? null,
+        setItem: (key: string, value: string) => memory.set(key, value),
+      },
+    };
+    Object.defineProperty(globalThis, "window", { configurable: true, value: windowStub });
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { sendBeacon: (url: string, body: string) => beacons.push(`${url}:${body}`) },
+    });
+    process.env.NEXT_PUBLIC_ANALYTICS_URL = "https://analytics.example/collect";
+    const tracked = track({ name: "workout_started" });
+    expect(tracked?.name).toBe("workout_started");
+    expect(beacons[0]).toContain("workout_started");
+    delete process.env.NEXT_PUBLIC_ANALYTICS_URL;
+    expect(track({ name: "gym_saved", count: 1 })?.name).toBe("gym_saved");
+    expect(beacons).toHaveLength(1);
   });
 });
 

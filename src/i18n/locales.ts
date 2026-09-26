@@ -21,11 +21,11 @@ export function negotiateLocale(header: string | null): Locale {
   if (!header) return "en";
   const tags = header
     .split(",")
-    .map((part) => part.split(";")[0]?.trim().toLowerCase() ?? "")
+    .map((part) => part.replace(/;.*$/, "").trim().toLowerCase())
     .filter(Boolean);
 
   for (const tag of tags) {
-    const base = tag.split("-")[0] ?? tag;
+    const base = tag.split("-")[0] || tag;
     if (base === "zh") return "zh";
     if (isLocale(base)) return base;
   }

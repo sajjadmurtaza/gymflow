@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getExercise } from "@/data/exercises/catalog";
 import { format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { Program } from "@/types";
-import { localizePlanName } from "@/services/session-plan";
-import { loadGym, loadProfile, loadProgram } from "@/services/storage";
+import type { Program, WorkoutDay } from "@/types";
+import { localizePlanName, programFits, workoutPathForDay } from "@/services/session-plan";
+import { loadGym, loadProfile, loadProgram, rebuildProgram } from "@/services/storage";
 
 export default function ProgramPage() {
   const { copy, guide, flow, href, locale } = useCopy();
@@ -16,8 +17,12 @@ export default function ProgramPage() {
   const [minutes, setMinutes] = useState(0);
 
   useEffect(() => {
-    Promise.all([loadProgram(), loadGym(), loadProfile()]).then(([nextProgram, gym, profile]) => {
-      setProgram(nextProgram ?? null);
+    Promise.all([loadProgram(), loadGym(), loadProfile()]).then(async ([nextProgram, gym, profile]) => {
+      let program = nextProgram;
+      if (profile && gym && (!program || !programFits(program, gym.availableEquipment))) {
+        program = await rebuildProgram(profile, gym.availableEquipment);
+      }
+      setProgram(program ?? null);
       setEquipmentCount(gym?.availableEquipment.length ?? 0);
       setDaysPerWeek(profile?.daysPerWeek ?? 0);
       setMinutes(profile?.sessionDurationMinutes ?? 0);
@@ -48,11 +53,14 @@ export default function ProgramPage() {
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.howWeekWorks}</p>
       <div className="mt-4 space-y-3">
         {(program?.days ?? []).map((day) => (
-          <Link key={day.id} href={href(`/workout?day=${day.id}`)} className="block rounded-[20px] bg-surface p-5">
+          <Link key={day.id} href={href(workoutPathForDay(day.dayOfWeek ?? 0))} className="block rounded-[20px] bg-surface p-5">
             <p className="text-[13px] text-muted">{names[day.dayOfWeek ?? 0] ?? ""}</p>
             <p className="mt-1 text-[22px] font-semibold">{localizePlanName(day.name, words)}</p>
             <p className="mt-2 text-[15px] text-muscle">
-              {day.targetMuscles.slice(0, 4).map((id) => muscleName(locale, id)).join(" · ")}
+              {trainedMuscles(day)
+                .slice(0, 4)
+                .map((id) => muscleName(locale, id))
+                .join(" · ")}
             </p>
             <p className="mt-2 text-[14px] text-muted">
               {day.exercises.length} · {format(guide.workingSets, { count: day.exercises.reduce((sum, slot) => sum + slot.sets, 0) })} ·{" "}
@@ -67,12 +75,17 @@ export default function ProgramPage() {
       {program && program.days[0] && (
         <p className="mt-4 text-[13px] text-muted">
           {format(guide.whyInPlan, {
-            focus: program.days[0].targetMuscles.slice(0, 3).map((id) => muscleName(locale, id)).join(" · "),
+            focus: trainedMuscles(program.days[0]).slice(0, 3).map((id) => muscleName(locale, id)).join(" · "),
           })}
         </p>
       )}
     </main>
   );
+}
+
+function trainedMuscles(day: WorkoutDay) {
+  const trained = day.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
+  return trained.length > 0 ? [...new Set(trained)] : day.targetMuscles;
 }
 
 function Info({ label, value }: { label: string; value: string }) {

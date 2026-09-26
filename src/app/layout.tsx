@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Nunito } from "next/font/google";
 import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
 import { dictionaries } from "@/i18n/dictionaries";
@@ -8,6 +8,7 @@ import { alternatesFor } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-soft" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerStore = await headers();
@@ -41,7 +42,7 @@ export default async function RootLayout({
   const requested = headerStore.get("x-locale");
   const locale = isLocale(requested) ? requested : "en";
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={inter.variable}>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${inter.variable} ${nunito.variable}`}>
       <body className="antialiased bg-graphite text-ink">
         <AppShell>{children}</AppShell>
       </body>

@@ -6,6 +6,7 @@ export interface TrainingStats {
   thisMonth: number;
   weeksActive: number;
   hours: number;
+  minutes: number;
   last: WorkoutSession | null;
 }
 
@@ -55,6 +56,7 @@ export function summarizeSessions(sessions: WorkoutSession[], now = new Date()):
     thisMonth: thisMonth.length,
     weeksActive: weeks.size,
     hours: Math.round(minutes / 60),
+    minutes,
     last,
   };
 }

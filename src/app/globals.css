@@ -22,6 +22,43 @@ body {
   color: #f7f8fa;
 }
 
+html[data-feel="woman"] {
+  --color-graphite: #2a1b26;
+  --color-surface: #3b2636;
+  --color-elevated: #4c3346;
+  --color-lime: #ffb7d5;
+  --color-ink: #fff6fa;
+  --color-muted: #e0b8c8;
+  --color-line: #6a4660;
+  --color-muscle: #ff7eae;
+  --color-muscle-soft: #ffd0e4;
+  --color-ok: #ffc3db;
+}
+
+html[data-feel="man"] {
+  --color-graphite: #07080b;
+  --color-surface: #12151b;
+  --color-elevated: #1b212b;
+  --color-lime: #c8f24a;
+  --color-ink: #f4f6f8;
+  --color-muted: #8d97a6;
+  --color-line: #2a3140;
+  --color-muscle: #ff5a32;
+  --color-muscle-soft: #ff9a78;
+}
+
+html[data-feel="woman"],
+html[data-feel="woman"] body {
+  background: #2a1b26;
+  font-family: var(--font-soft), ui-rounded, sans-serif;
+}
+
+html[data-feel="man"],
+html[data-feel="man"] body {
+  background: #07080b;
+  letter-spacing: -0.015em;
+}
+
 body {
   font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
 }
@@ -29,4 +66,93 @@ body {
 .art-stage {
   background: #f4f1ea;
   border-radius: 20px;
+}
+
+.water-level {
+  transition: transform 700ms ease;
+}
+
+.water-wave {
+  animation: wave-drift 2.8s ease-in-out infinite;
+}
+
+@keyframes wave-drift {
+  50% {
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes water-glow {
+  50% {
+    filter: drop-shadow(0 0 6px #8fd8ff);
+  }
+}
+
+.water-pulse {
+  animation: water-glow 700ms ease;
+}
+
+.advice-arm-left,
+.advice-arm-right {
+  transform-box: view-box;
+  transform-origin: 80px 34px;
+  animation: arm-lift 3.4s ease-in-out infinite;
+}
+
+.advice-arm-right {
+  animation-direction: reverse;
+}
+
+.advice-leg-left,
+.advice-leg-right {
+  transform-box: view-box;
+  transform-origin: 57px 80px;
+  animation: leg-step 1.6s ease-in-out infinite;
+}
+
+.advice-leg-right {
+  animation-delay: 0.8s;
+}
+
+.advice-breath {
+  transform-box: view-box;
+  transform-origin: 60px 45px;
+  animation: breath 3.6s ease-in-out infinite;
+}
+
+@keyframes arm-lift {
+  50% {
+    transform: rotate(-34deg);
+  }
+}
+
+@keyframes leg-step {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes breath {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water-level {
+    transition: none;
+  }
+
+  .water-wave,
+  .water-pulse {
+    animation: none;
+  }
+
+.advice-arm-left,
+.advice-arm-right,
+.advice-leg-left,
+.advice-leg-right,
+.advice-breath {
+  animation: none;
+}
 }

@@ -20,6 +20,7 @@ export function middleware(request: NextRequest) {
   if (isLocale(segment)) {
     const headers = new Headers(request.headers);
     headers.set("x-locale", segment);
+    headers.set("x-pathname", pathname);
     return NextResponse.next({ request: { headers } });
   }
 
@@ -30,7 +31,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|favicon.ico|manifest.json|icon-.*|sitemap.xml|robots.txt|equipment/).*)"],
+  matcher: ["/((?!_next|api|favicon.ico|manifest.webmanifest|icon-.*|sitemap.xml|robots.txt|equipment/).*)"],
 };
 
 export const supportedLocales = locales;

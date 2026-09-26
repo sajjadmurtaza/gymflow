@@ -22,7 +22,7 @@ import { progressCopy } from "@/i18n/progress";
 import { stateCopy } from "@/i18n/states";
 import { negotiateLocale, locales, type Locale } from "@/i18n/locales";
 
-const SHARED = new Set(["metaTitle", "workoutUnit"]);
+const SHARED = new Set(["workoutUnit"]);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

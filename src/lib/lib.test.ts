@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ANALYTICS_LIMIT, record, track, type AnalyticsEvent } from "@/lib/analytics";
-import { alternatesFor, localizedUrl, sitemapEntries, siteOrigin } from "@/lib/seo";
+import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, sitemapEntries, siteOrigin } from "@/lib/seo";
 import { locales } from "@/i18n/locales";
 
 describe("analytics", () => {
@@ -70,7 +70,38 @@ describe("seo", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://gym.example/";
     expect(localizedUrl("ja", "")).toBe("https://gym.example/ja");
     expect(localizedUrl("ja", "/gym")).toBe("https://gym.example/ja/gym");
-    expect(Object.keys(alternatesFor("/workout"))).toEqual([...locales]);
+    expect(Object.keys(alternatesFor("/workout"))).toEqual([...locales, "x-default"]);
+    expect(alternatesFor("/gym")["x-default"]).toBe("https://gym.example/en/gym");
     expect(sitemapEntries()).toHaveLength(locales.length * 6);
+    expect(barePath("/")).toBe("");
+    expect(barePath("/gym")).toBe("/gym");
+    expect(barePath("/ja")).toBe("");
+    expect(barePath("/ja/progress")).toBe("/progress");
+    const names = {
+      metaTitle: "Home",
+      gymTitle: "Gym",
+      programTitle: "Plan",
+      exercisesTitle: "Explore",
+      progressTitle: "Progress",
+      workoutSession: "Workout",
+    };
+    expect(documentTitle(names, "")).toBe("Home");
+    expect(documentTitle(names, "/gym")).toBe("Gym · GymFlow");
+    expect(documentTitle(names, "/program")).toBe("Plan · GymFlow");
+    expect(documentTitle(names, "/exercises")).toBe("Explore · GymFlow");
+    expect(documentTitle(names, "/progress")).toBe("Progress · GymFlow");
+    expect(documentTitle(names, "/workout/monday")).toBe("Workout · GymFlow");
+    expect(locales.map(openGraphLocale)).toEqual([
+      "en_US",
+      "es_ES",
+      "fr_FR",
+      "de_DE",
+      "pt_BR",
+      "ja_JP",
+      "ko_KR",
+      "zh_CN",
+      "ar_SA",
+      "hi_IN",
+    ]);
   });
 });

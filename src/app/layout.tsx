@@ -3,8 +3,8 @@ import { Inter, Nunito } from "next/font/google";
 import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
 import { dictionaries } from "@/i18n/dictionaries";
-import { isLocale } from "@/i18n/locales";
-import { alternatesFor } from "@/lib/seo";
+import { isLocale, locales } from "@/i18n/locales";
+import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, siteOrigin } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -15,15 +15,46 @@ export async function generateMetadata(): Promise<Metadata> {
   const requested = headerStore.get("x-locale");
   const locale = isLocale(requested) ? requested : "en";
   const copy = dictionaries[locale];
+  const path = barePath(headerStore.get("x-pathname") ?? `/${locale}`);
+  const title = documentTitle(copy, path);
+  const url = localizedUrl(locale, path);
   return {
-    title: copy.metaTitle,
+    metadataBase: new URL(siteOrigin()),
+    title,
     description: copy.metaDescription,
-    manifest: "/manifest.json",
-    alternates: { languages: alternatesFor("") },
+    manifest: `/${locale}/webmanifest`,
+    alternates: {
+      canonical: url,
+      languages: alternatesFor(path),
+    },
+    openGraph: {
+      type: "website",
+      url,
+      title,
+      description: copy.metaDescription,
+      siteName: "GymFlow",
+      locale: openGraphLocale(locale),
+      alternateLocale: locales.filter((item) => item !== locale).map(openGraphLocale),
+      images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "GymFlow" }],
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description: copy.metaDescription,
+      images: ["/icon-512.png"],
+    },
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "32x32" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icon-180.png", sizes: "180x180", type: "image/png" }],
+    },
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
-      title: copy.metaTitle,
+      title: "GymFlow",
     },
   };
 }

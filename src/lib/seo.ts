@@ -1,4 +1,4 @@
-import { locales, type Locale } from "@/i18n/locales";
+import { isLocale, locales, type Locale } from "@/i18n/locales";
 
 export const PUBLIC_PATHS = ["", "/program", "/exercises", "/progress", "/gym", "/workout"] as const;
 
@@ -15,8 +15,60 @@ export function localizedUrl(locale: Locale, path: string): string {
   return `${siteOrigin()}/${locale}${suffix}`;
 }
 
+export function barePath(pathname: string): string {
+  const segment = pathname.split("/")[1] || "";
+  if (!isLocale(segment)) return pathname === "/" ? "" : pathname;
+  const rest = pathname.slice(segment.length + 1);
+  return rest.length > 1 ? rest : "";
+}
+
+const OPEN_GRAPH_LOCALE = {
+  en: "en_US",
+  es: "es_ES",
+  fr: "fr_FR",
+  de: "de_DE",
+  pt: "pt_BR",
+  ja: "ja_JP",
+  ko: "ko_KR",
+  zh: "zh_CN",
+  ar: "ar_SA",
+  hi: "hi_IN",
+} satisfies Record<Locale, string>;
+
+export function openGraphLocale(locale: Locale): string {
+  return OPEN_GRAPH_LOCALE[locale];
+}
+
+export function documentTitle(
+  copy: {
+    metaTitle: string;
+    gymTitle: string;
+    programTitle: string;
+    exercisesTitle: string;
+    progressTitle: string;
+    workoutSession: string;
+  },
+  path: string,
+): string {
+  const page = path.startsWith("/gym")
+    ? copy.gymTitle
+    : path.startsWith("/program")
+      ? copy.programTitle
+      : path.startsWith("/exercises")
+        ? copy.exercisesTitle
+        : path.startsWith("/progress")
+          ? copy.progressTitle
+          : path.startsWith("/workout")
+            ? copy.workoutSession
+            : "";
+  return page ? `${page} · GymFlow` : copy.metaTitle;
+}
+
 export function alternatesFor(path: string): Record<string, string> {
-  return Object.fromEntries(locales.map((locale) => [locale, localizedUrl(locale, path)]));
+  return {
+    ...Object.fromEntries(locales.map((locale) => [locale, localizedUrl(locale, path)])),
+    "x-default": localizedUrl("en", path),
+  };
 }
 
 export function sitemapEntries(): { url: string; alternates: Record<string, string> }[] {

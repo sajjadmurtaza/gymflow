@@ -171,7 +171,7 @@ function pack(
 
 const english = pack(
   {
-    metaTitle: "GymFlow",
+    metaTitle: "GymFlow — train with the machines you have",
     metaDescription: "Equipment-aware training that adapts to the gym you are in.",
     navToday: "Today",
     navProgram: "Plan",
@@ -281,6 +281,7 @@ const english = pack(
 
 const es = localeCopy("es",
   {
+    metaTitle: "GymFlow — entrena con las máquinas que tienes",
     metaDescription: "Entrenamiento que usa solo el equipo que tienes en el gimnasio.",
     navToday: "Hoy",
     navProgram: "Plan",
@@ -542,6 +543,7 @@ export const dictionaries: Record<Locale, Copy> = {
   es,
   fr: localeCopy("fr",
     {
+      metaTitle: "GymFlow — entraîne-toi avec les machines de ta salle",
       metaDescription: "Un entraînement adapté au matériel que vous avez vraiment.",
       navToday: "Aujourd'hui",
       navProgram: "Programme",
@@ -692,6 +694,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   de: localeCopy("de",
     {
+      metaTitle: "GymFlow — trainiere mit den Geräten in deinem Studio",
       metaDescription: "Training, das nur das Gerät benutzt, das du wirklich hast.",
       navToday: "Heute",
       navProgram: "Plan",
@@ -842,6 +845,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   pt: localeCopy("pt",
     {
+      metaTitle: "GymFlow — treine com as máquinas da sua academia",
       metaDescription: "Treino feito com o equipamento que você realmente tem.",
       navToday: "Hoje",
       navProgram: "Plano",
@@ -992,6 +996,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   ja: localeCopy("ja",
     {
+      metaTitle: "GymFlow — 今あるマシンでトレーニング",
       metaDescription: "今いるジムの器具だけで組むトレーニング。",
       navToday: "今日",
       navProgram: "プラン",
@@ -1142,6 +1147,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   ko: localeCopy("ko",
     {
+      metaTitle: "GymFlow — 있는 기구로 운동하기",
       metaDescription: "지금 있는 기구만으로 만드는 운동.",
       navToday: "오늘",
       navProgram: "프로그램",
@@ -1292,6 +1298,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   zh: localeCopy("zh",
     {
+      metaTitle: "GymFlow — 用你健身房里的器械训练",
       metaDescription: "只用你实际能用到的器械来安排训练。",
       navToday: "今天",
       navProgram: "计划",
@@ -1442,6 +1449,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   ar: localeCopy("ar",
     {
+      metaTitle: "GymFlow — تدرّب بالأجهزة الموجودة في ناديك",
       metaDescription: "تمرين يُبنى فقط على الأجهزة المتوفرة في ناديك.",
       navToday: "اليوم",
       navProgram: "البرنامج",
@@ -1592,6 +1600,7 @@ export const dictionaries: Record<Locale, Copy> = {
   ),
   hi: localeCopy("hi",
     {
+      metaTitle: "GymFlow — अपने जिम की मशीनों के साथ ट्रेन करें",
       metaDescription: "वही प्रशिक्षण, जो आपके जिम में मौजूद उपकरण से बनता है।",
       navToday: "आज",
       navProgram: "प्लान",

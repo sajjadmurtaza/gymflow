@@ -7,10 +7,9 @@ import { choiceClass } from "@/components/ui/chrome";
 import { applyFeel } from "@/components/shell/AppShell";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
-import { DayArc, TimeScene, greetingWash, headerScene } from "@/components/visuals/DaySky";
-import { equipmentPhoto } from "@/components/visuals/EquipmentIcon";
+import { DayArc, TimeScene, greetingWash, headerScene, heroMoment } from "@/components/visuals/DaySky";
 import { EnergyCard } from "@/components/visuals/EnergyCard";
-import { ExerciseScene, primaryEquipment } from "@/components/visuals/ExerciseScene";
+import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
 import { RoutineCard } from "@/components/visuals/RoutineCard";
@@ -334,9 +333,13 @@ export default function HomePage() {
         </div>
         <TimeScene
           src={headerScene(
-            shown,
-            Boolean(sessionTitle),
-            firstExercise ? equipmentPhoto(primaryEquipment(firstExercise.exerciseId)) : undefined,
+            heroMoment({
+              part: shown,
+              training: Boolean(sessionTitle),
+              done: trainedToday,
+              home: equipment.length > 0 && equipment.every((id) => id === "bodyweight"),
+              lower: Boolean(today && /lower|leg/i.test(today.name)),
+            }),
           )}
         />
       </header>

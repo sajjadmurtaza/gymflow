@@ -36,23 +36,50 @@ export function greetingWash(part: DayPart): string {
   return PANEL[part];
 }
 
-/** One lifestyle idea at a time. Landscapes stay out of this card. */
-export function headerScene(part: DayPart, training: boolean, gymPhoto?: string): string {
-  if (part === "night") return "/day/sleep.jpg";
-  if (part === "evening") return "/day/mind.jpg";
-  if (part === "morning") return "/equipment/treadmill/photo.jpg";
-  if (training && gymPhoto) return gymPhoto;
-  if (part === "afternoon") return "/day/plank.jpg";
-  return "/day/meals.jpg";
+export type HeroMoment = "upper" | "lower" | "home" | "light" | "done" | "evening" | "morning" | "sleep";
+
+const HERO: Record<HeroMoment, string> = {
+  upper: "/day/hero/upper.jpg",
+  lower: "/day/hero/lower.jpg",
+  home: "/day/hero/home.jpg",
+  light: "/day/hero/light.jpg",
+  done: "/day/hero/done.jpg",
+  evening: "/day/hero/evening.jpg",
+  morning: "/day/hero/morning.jpg",
+  sleep: "/day/hero/sleep.jpg",
+};
+
+/** Follows the greeting. A picture never invents a session the day does not have. */
+export function heroMoment(input: {
+  part: DayPart;
+  training: boolean;
+  done: boolean;
+  home: boolean;
+  lower: boolean;
+}): HeroMoment {
+  if (input.done && input.training) return "done";
+  if (input.training && input.home) return "home";
+  if (input.training && input.lower) return "lower";
+  if (input.training) return "upper";
+  if (input.part === "night") return "sleep";
+  if (input.part === "evening") return "evening";
+  if (input.part === "morning") return "morning";
+  return "light";
 }
 
-const ZIGZAG =
-  "polygon(8% 0%, 22% 7%, 6% 14%, 24% 22%, 8% 30%, 26% 38%, 10% 46%, 28% 54%, 12% 62%, 30% 70%, 14% 78%, 32% 86%, 16% 93%, 28% 100%, 100% 100%, 100% 0%)";
+export function headerScene(moment: HeroMoment): string {
+  return HERO[moment];
+}
+
+const HERO_FADE = "linear-gradient(108deg, transparent 0%, rgba(0,0,0,0.35) 8%, #000 32%, #000 100%)";
 
 export function TimeScene({ src }: { src: string }) {
   return (
-    <div className="relative -ms-5 w-[48%] min-w-[8rem] max-w-[15rem] shrink-0 self-stretch md:max-w-[18rem]" style={{ clipPath: ZIGZAG }}>
-      <Image src={src} alt="" fill sizes="240px" className="object-cover object-center" />
+    <div
+      className="relative -ms-8 w-[56%] min-w-[9.5rem] max-w-[18rem] shrink-0 self-stretch md:max-w-[22rem]"
+      style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE }}
+    >
+      <Image src={src} alt="" fill sizes="320px" className="object-cover object-[72%_center]" />
     </div>
   );
 }

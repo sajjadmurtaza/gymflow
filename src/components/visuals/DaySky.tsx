@@ -36,13 +36,14 @@ export function greetingWash(part: DayPart): string {
   return PANEL[part];
 }
 
-/** One idea at a time: morning movement, the gym on a training afternoon, a walk on a rest afternoon, quiet at night. */
+/** One lifestyle idea at a time. Landscapes stay out of this card. */
 export function headerScene(part: DayPart, training: boolean, gymPhoto?: string): string {
   if (part === "night") return "/day/sleep.jpg";
   if (part === "evening") return "/day/mind.jpg";
-  if (part === "morning") return training ? "/day/plank.jpg" : "/day/walk.jpg";
+  if (part === "morning") return "/equipment/treadmill/photo.jpg";
   if (training && gymPhoto) return gymPhoto;
-  return "/day/time/afternoon.jpg";
+  if (part === "afternoon") return "/day/plank.jpg";
+  return "/day/meals.jpg";
 }
 
 const ZIGZAG =

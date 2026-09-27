@@ -252,7 +252,8 @@ export function TodayLifestyle({
                 progress={clock.progress}
                 fastingShare={fastHours(current.type) / 24}
                 phase={clock.phase === "eating" ? "eating" : "fasting"}
-                className="h-28 w-28 shrink-0"
+                percent={Math.round(clock.progress * 100)}
+                className="h-32 w-32 shrink-0"
               />
               <div className="min-w-0">
                 <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{current.type}</p>
@@ -265,7 +266,7 @@ export function TodayLifestyle({
             </Link>
           ) : (
             <Link href={href("/fasting")} className="flex items-center gap-5">
-              <FastingDial progress={0} fastingShare={16 / 24} className="h-28 w-28 shrink-0" />
+              <FastingDial progress={0} fastingShare={16 / 24} percent={0} className="h-32 w-32 shrink-0" />
               <div>
                 <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{copy.fasting}</p>
                 <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>

@@ -81,9 +81,10 @@ export default function FastingPage() {
               phase={clock.phase === "eating" ? "eating" : "fasting"}
               className="h-full w-full text-ink"
             />
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-14 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-16 text-center">
               <p className="rounded-full bg-elevated px-3 py-1 text-[13px]">{current.type}</p>
-              <p className="mt-4 text-[36px] font-semibold tabular-nums leading-none">{formatDuration(clock.remainingMs)}</p>
+              <p className="mt-3 text-[22px] font-semibold tabular-nums text-lime">{Math.round(clock.progress * 100)}%</p>
+              <p className="mt-2 text-[36px] font-semibold tabular-nums leading-none">{formatDuration(clock.remainingMs)}</p>
               <p className="mt-3 text-[15px] text-lime">{fastLine(copy, clock.phase, clock.elapsedMs)}</p>
             </div>
           </div>

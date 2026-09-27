@@ -132,6 +132,26 @@ body {
   animation: ring-flow 2.6s linear infinite;
 }
 
+.fast-head,
+.marker-drift {
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+}
+
+.fast-head {
+  transition: transform 1s linear;
+}
+
+.marker-drift {
+  animation: marker-drift 3.2s ease-in-out infinite;
+}
+
+@keyframes marker-drift {
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
 .ring-sheen {
   animation: ring-sheen 2.4s ease-in-out infinite;
 }
@@ -226,8 +246,13 @@ body {
   .water-sway,
   .water-pulse,
   .ring-flow,
-  .ring-sheen {
+  .ring-sheen,
+  .marker-drift {
     animation: none;
+  }
+
+  .fast-head {
+    transition: none;
   }
 
 .advice-arm-left,

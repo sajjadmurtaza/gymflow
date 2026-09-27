@@ -14,7 +14,7 @@ import { beginMove, finishMove, formatDuration, openMove, pauseMove, resumeMove,
 import { phaseClock, phaseColorToken, phaseFrame, phaseListDuration, phaseSeconds, plankPhases, plankRound, PLANK_ROUNDS } from "@/services/phases";
 import { completedToday } from "@/services/recommendations";
 import { loadHistory, loadProfile, loadProgram, mondayIndex } from "@/services/storage";
-import { formatClock } from "@/services/timing";
+import { formatClock, heldElapsedMs } from "@/services/timing";
 
 export default function MovePage() {
   return <MoveScreen plank={false} />;
@@ -28,7 +28,9 @@ export function MoveScreen({ plank }: { plank: boolean }) {
   const live = Boolean(session && session.endedAt === undefined);
   const now = useWallClock(live, session?.rounds ? 100 : 1000);
   const activePlan = session ? planByKind(session.kind) : plan;
-  const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now) : (activePlan?.seconds ?? 0) * 1000;
+  const hold = session ? { pausedAt: session.pausedAt, totalPausedMs: session.totalPausedMs } : undefined;
+  const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now, hold) : (activePlan?.seconds ?? 0) * 1000;
+  const tracked = session ? heldElapsedMs(session.startedAt, session.endedAt ?? now, hold) : 0;
 
   useEffect(() => {
     void Promise.all([openMove(), loadProgram(), loadHistory(), loadProfile()]).then(async ([open, program, history, saved]) => {
@@ -38,7 +40,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
       setPlan(open ? planByKind(open.kind) : nextPlan);
       const timedOut = open?.rounds
         ? phaseFrame(phaseClock(open), plankPhases(open.rounds), Date.now(), false)?.done === true
-        : Boolean(open && sessionLeft(open.startedAt, open.durationSeconds, Date.now()) === 0);
+        : Boolean(open && sessionLeft(open.startedAt, open.durationSeconds, Date.now(), { pausedAt: open.pausedAt, totalPausedMs: open.totalPausedMs }) === 0);
       if (open && open.endedAt === undefined && timedOut) {
         const endedAt = open.startedAt + open.durationSeconds * 1000 + (open.totalPausedMs ?? 0);
         await finishMove(open.id, endedAt);
@@ -61,6 +63,12 @@ export function MoveScreen({ plank }: { plank: boolean }) {
     const current = session;
     void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
   }, [plankFrame?.done, session]);
+
+  useEffect(() => {
+    if (!session || session.rounds || session.endedAt || session.pausedAt || left !== 0) return;
+    const current = session;
+    void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+  }, [left, session]);
 
   if (showPlank) {
     return (
@@ -104,7 +112,15 @@ export function MoveScreen({ plank }: { plank: boolean }) {
               onClick={() => {
                 if (!session || session.endedAt) return;
                 const current = session;
-                void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+                const openPause = current.pausedAt ? Math.max(0, now - current.pausedAt) : 0;
+                void finishMove(current.id, now).then(() =>
+                  setSession({
+                    ...current,
+                    endedAt: now,
+                    pausedAt: undefined,
+                    totalPausedMs: (current.totalPausedMs ?? 0) + openPause,
+                  }),
+                );
               }}
             >
               {copy.endSession}
@@ -131,21 +147,59 @@ export function MoveScreen({ plank }: { plank: boolean }) {
           {formatDuration(done ? 0 : left)}
         </p>
       </div>
-      <button
-        type="button"
-        className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-        onClick={() => {
-          if (!session && activePlan) {
-            void beginMove(activePlan.kind, activePlan.seconds).then(setSession);
-            return;
-          }
-          if (!session || session.endedAt) return;
-          const current = session;
-          void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
-        }}
-      >
-        {done ? copy.doneToday : session ? copy.endSession : copy.start}
-      </button>
+      {session && (
+        <p className="mt-4 text-[15px] text-muted">
+          {copy.elapsed} · {formatClock(Math.floor(tracked / 1000))}
+        </p>
+      )}
+      {!session || done ? (
+        <button
+          type="button"
+          className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          onClick={() => {
+            if (!session && activePlan) {
+              void beginMove(activePlan.kind, activePlan.seconds).then(setSession);
+            }
+          }}
+        >
+          {done ? copy.doneToday : copy.start}
+        </button>
+      ) : (
+        <div className="mt-8 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="h-14 rounded-[20px] bg-surface text-[17px] font-semibold"
+            onClick={() => {
+              const current = session;
+              if (current.pausedAt) {
+                void resumeMove(current.id).then(() => openMove().then((open) => setSession(open ?? current)));
+                return;
+              }
+              void pauseMove(current.id).then(() => setSession({ ...current, pausedAt: Date.now() }));
+            }}
+          >
+            {session.pausedAt ? copy.resume : copy.pause}
+          </button>
+          <button
+            type="button"
+            className="h-14 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+            onClick={() => {
+              const current = session;
+              const openPause = current.pausedAt ? Math.max(0, now - current.pausedAt) : 0;
+              void finishMove(current.id, now).then(() =>
+                setSession({
+                  ...current,
+                  endedAt: now,
+                  pausedAt: undefined,
+                  totalPausedMs: (current.totalPausedMs ?? 0) + openPause,
+                }),
+              );
+            }}
+          >
+            {copy.endSession}
+          </button>
+        </div>
+      )}
       <p className="mt-4 text-[15px] text-muted">
         {format(copy.minutesShort, { count: Math.round((activePlan?.seconds ?? 0) / 60) })}
       </p>

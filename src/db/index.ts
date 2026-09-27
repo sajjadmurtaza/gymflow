@@ -25,6 +25,8 @@ export interface ActiveWorkoutRecord {
   draftReps: number;
   slots: { exerciseId: string; sets: number; repRange: RepRange; restSeconds: number }[];
   session: WorkoutSession;
+  pausedAt?: number;
+  totalPausedMs?: number;
   headline: "upper" | "lower" | "full" | "quick";
   programLabel: string;
   focusId: string;

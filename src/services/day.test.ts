@@ -58,6 +58,8 @@ describe("daily layer", () => {
     expect(moveVisual("stretch")).toEqual({ gear: "bodyweight" });
     for (const plan of MOVE_PLAN) expect(moveCopyKey(plan.kind).length).toBeGreaterThan(0);
     expect(sessionLeft(1_000, 30, 1_000)).toBe(30_000);
+    expect(sessionLeft(1_000, 30, 11_000, { pausedAt: 6_000 })).toBe(25_000);
+    expect(sessionLeft(1_000, 30, 16_000, { totalPausedMs: 5_000 })).toBe(20_000);
     expect(dayPart(5)).toBe("morning");
     expect(dayPart(11)).toBe("morning");
     expect(dayPart(12)).toBe("afternoon");

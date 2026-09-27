@@ -12,15 +12,16 @@ import { useCopy } from "@/i18n/client";
 import {
   FAST_SCHEDULES,
   activeFast,
+  clampFastHours,
   clockDay,
   endFast,
   fastingClock,
   fastHours,
+  fastSpanHours,
   formatHoursMinutes,
   loadFasts,
-  startFast,
+  startFastHours,
   type FastingSession,
-  type FastSchedule,
 } from "@/services/lifestyle";
 
 function clockLabel(locale: string, ms: number, now: number, today: string, yesterday: string): string {
@@ -35,7 +36,7 @@ export default function FastingPage() {
   const { copy: app, href, locale } = useCopy();
   const copy = lifeCopy(locale);
   const [sessions, setSessions] = useState<FastingSession[]>([]);
-  const [choice, setChoice] = useState<FastSchedule>("16:8");
+  const [hours, setHours] = useState(16);
   const now = useWallClock(true);
 
   async function refresh() {
@@ -67,7 +68,7 @@ export default function FastingPage() {
           <div className="relative mt-4 h-80 w-80">
             <FastingDial
               progress={clock.progress}
-              fastingShare={fastHours(current.type) / 24}
+              fastingShare={fastSpanHours(current) / 24}
               phase={clock.phase === "eating" ? "eating" : "fasting"}
               className="h-full w-full text-ink"
             />
@@ -81,10 +82,13 @@ export default function FastingPage() {
           <div className="mt-5">
             <FastingKey fasting={copy.fasting} eating={copy.eating} />
           </div>
+          <p className="mt-3 text-center text-[15px] text-muted">
+            {format(copy.fastChoice, { hours: fastSpanHours(current) })} · {format(copy.eatChoice, { hours: 24 - fastSpanHours(current) })}
+          </p>
           <div className="mt-6 w-full">
             <FastTimeline
               startedAt={current.startedAt}
-              fastShare={fastHours(current.type) / 24}
+              fastShare={fastSpanHours(current) / 24}
               now={now}
               locale={locale}
               fastingLabel={copy.fasting}
@@ -131,38 +135,64 @@ export default function FastingPage() {
       ) : (
         <section className="mt-6 flex flex-col items-center">
           <div className="relative h-64 w-64">
-            <FastingDial progress={0} fastingShare={fastHours(choice) / 24} className="h-full w-full text-ink" />
+            <FastingDial progress={0} fastingShare={hours / 24} className="h-full w-full text-ink" />
             <div className="absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-              <p className="rounded-full bg-elevated px-3 py-1 text-[13px] text-muted">{choice}</p>
+              <p className="text-[13px] text-muted">{format(copy.fastChoice, { hours })}</p>
+              <p className="mt-2 text-[15px] text-muted">{format(copy.eatChoice, { hours: 24 - hours })}</p>
               <p className="mt-4 text-[28px] font-semibold leading-none">{copy.startFast}</p>
             </div>
           </div>
           <div className="mt-5">
             <FastingKey fasting={copy.fasting} eating={copy.eating} />
           </div>
-          <p className="mt-6 self-start text-[13px] text-muted">{copy.schedule}</p>
-          <div className="mt-3 grid w-full grid-cols-3 gap-2">
-            {FAST_SCHEDULES.map((schedule) => (
-              <button
-                key={schedule}
-                type="button"
-                onClick={() => setChoice(schedule)}
-                className={`h-14 rounded-[14px] text-[16px] font-semibold ${choiceClass(choice === schedule)}`}
-              >
-                {schedule}
-              </button>
-            ))}
+          <p className="mt-6 self-start text-[13px] text-muted">{copy.fastLength}</p>
+          <div className="mt-3 grid w-full gap-2">
+            {FAST_SCHEDULES.map((schedule) => {
+              const length = fastHours(schedule);
+              return (
+                <button
+                  key={schedule}
+                  type="button"
+                  onClick={() => setHours(length)}
+                  className={`flex h-14 items-center justify-between rounded-[14px] px-4 text-[16px] font-semibold ${choiceClass(hours === length)}`}
+                >
+                  <span>{format(copy.fastChoice, { hours: length })}</span>
+                  <span className="text-[14px] font-medium">{format(copy.eatChoice, { hours: 24 - length })}</span>
+                </button>
+              );
+            })}
           </div>
-          <p className="mt-6 w-full text-[15px] text-muted">
-            {copy.now} {new Date(now).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
-          </p>
-          <p className="mt-1 w-full text-[15px]">
-            {copy.ends}{" "}
-            {new Date(now + fastHours(choice) * 60 * 60 * 1000).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
+          <div className="mt-3 grid w-full grid-cols-[1fr_auto_1fr] gap-2">
+            <button
+              type="button"
+              onClick={() => setHours((value) => clampFastHours(value - 1))}
+              className="h-14 rounded-[14px] bg-surface text-[16px] font-semibold"
+            >
+              {copy.shorterFast}
+            </button>
+            <p className="flex h-14 items-center justify-center px-2 text-center text-[15px] font-semibold tabular-nums">
+              {format(copy.fastChoice, { hours })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setHours((value) => clampFastHours(value + 1))}
+              className="h-14 rounded-[14px] bg-surface text-[16px] font-semibold"
+            >
+              {copy.longerFast}
+            </button>
+          </div>
+          {hours !== 16 && hours !== 14 && hours !== 12 ? (
+            <p className="mt-2 self-start text-[13px] text-muted">{copy.customFast}</p>
+          ) : null}
+          <p className="mt-4 w-full text-[15px]">
+            {format(copy.fromTo, {
+              start: clockLabel(locale, now, now, copy.today, copy.yesterday),
+              end: clockLabel(locale, now + hours * 60 * 60 * 1000, now, copy.today, copy.yesterday),
+            })}
           </p>
           <button
             type="button"
-            onClick={() => void startFast(choice).then(refresh)}
+            onClick={() => void startFastHours(hours).then(refresh)}
             className="mt-8 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
           >
             {copy.startFast}

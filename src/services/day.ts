@@ -1,4 +1,5 @@
 import type { ActivityLevel } from "@/types";
+import { heldElapsedMs } from "@/services/timing";
 
 export const MOVE_PLAN = [
   { kind: "plank", seconds: 180 },
@@ -234,6 +235,11 @@ export function presence(days: string[], marked: string[]): boolean[] {
   return days.map((day) => set.has(day));
 }
 
-export function sessionLeft(startedAt: number, durationSeconds: number, now: number): number {
-  return Math.max(0, startedAt + durationSeconds * 1000 - now);
+export function sessionLeft(
+  startedAt: number,
+  durationSeconds: number,
+  now: number,
+  hold?: { pausedAt?: number; totalPausedMs?: number },
+): number {
+  return Math.max(0, durationSeconds * 1000 - heldElapsedMs(startedAt, now, hold));
 }

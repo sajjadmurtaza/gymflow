@@ -60,14 +60,16 @@ export function trainedMinutes(session: WorkoutSession): number {
   const start = at(session.startedAt);
   const closed = at(session.completedAt);
   if (!start || !closed || closed <= start) return 0;
+  const paused = Math.max(0, session.pausedMs ?? 0);
   const sets = session.exercises.flatMap((log) => log.sets.map((set) => at(set.completedAt))).filter((time) => time >= start && time <= closed);
   if (sets.length === 0) {
-    if (closed - start > 3 * 60 * 60_000) return 0;
-    return Math.max(1, Math.round((closed - start) / 60000));
+    const span = closed - start - paused;
+    if (span > 3 * 60 * 60_000) return 0;
+    return Math.max(1, Math.round(span / 60000));
   }
   const last = Math.max(...sets);
   const end = closed - last > 30 * 60_000 ? last : closed;
-  return Math.max(1, Math.round((end - start) / 60000));
+  return Math.max(1, Math.round((end - start - paused) / 60000));
 }
 
 export function daysAgo(from: Date | string | number, now = new Date()): number {

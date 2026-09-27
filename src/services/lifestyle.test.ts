@@ -49,7 +49,10 @@ import {
   loadWater,
   markWind,
   openMove,
+  clampFastHours,
   planFast,
+  planFastHours,
+  fastSpanHours,
   removeWater,
   saveMeal,
   saveSleep,
@@ -119,6 +122,13 @@ describe("lifestyle visuals", () => {
     const session: FastingSession = { id: "fast", startedAt, ...planFast(startedAt, "16:8") };
     expect(planFast(startedAt, "12:12").plannedEndAt).toBe(startedAt + 12 * 3600_000);
     expect(planFast(startedAt, "14:10").plannedEndAt).toBe(startedAt + 14 * 3600_000);
+    expect(planFastHours(startedAt, 4)).toEqual({ type: "custom", plannedEndAt: startedAt + 4 * 3600_000 });
+    expect(planFastHours(startedAt, 16).type).toBe("16:8");
+    expect(planFastHours(startedAt, 0).plannedEndAt).toBe(startedAt + 3600_000);
+    expect(planFastHours(startedAt, 40).plannedEndAt).toBe(startedAt + 23 * 3600_000);
+    expect(clampFastHours(Number.NaN)).toBe(16);
+    expect(fastSpanHours({ type: "16:8", startedAt, plannedEndAt: startedAt })).toBe(16);
+    expect(fastSpanHours({ type: "custom", startedAt, plannedEndAt: startedAt + 4 * 3600_000 })).toBe(4);
     const mid = fastingClock(session, startedAt + 11 * 3600_000 + 18 * 60_000);
     expect(mid.phase).toBe("fasting");
     expect(fastStage("fasting", 2 * 3600_000)).toBe("early");
@@ -224,10 +234,25 @@ describe("lifestyle visuals", () => {
     await pauseMove(plank.id, now + 8_500);
     await resumeMove(plank.id, now + 9_000);
     await finishMove(plank.id, now + 10_000);
+    await finishMove("missing", now);
+    await finishMove(plank.id, now + 10_500);
+    const pausedWalk = await beginMove("walk5", 300, now + 30_000);
+    await pauseMove(pausedWalk.id, now + 31_000);
+    await finishMove(pausedWalk.id, now + 33_000);
+    expect(await db.movementSessions.get(pausedWalk.id)).toMatchObject({ endedAt: now + 33_000, totalPausedMs: 2_000 });
+    await pauseMind(breathing.id, now + 40_000);
+    await finishMind("missing", now);
+    await finishMind(breathing.id, now + 42_000);
+    expect((await db.mindfulnessSessions.get(breathing.id))?.totalPausedMs).toBeGreaterThan(0);
+    await finishMind(breathing.id, now + 43_000);
     await pauseMove(plank.id, now + 11_000);
     await resumeMove(plank.id, now + 12_000);
     await db.mindfulnessSessions.put({ id: "bare-mind", startedAt: now + 20_000, durationSeconds: 180, pausedAt: now + 21_000 });
-    await resumeMind("bare-mind", now + 22_000);
+    await finishMind("bare-mind", now + 22_000);
+    expect((await db.mindfulnessSessions.get("bare-mind"))?.totalPausedMs).toBe(1_000);
+    await db.mindfulnessSessions.put({ id: "bare-resume", startedAt: now + 60_000, durationSeconds: 180, pausedAt: now + 61_000 });
+    await resumeMind("bare-resume", now + 62_000);
+    expect((await db.mindfulnessSessions.get("bare-resume"))?.totalPausedMs).toBe(1_000);
   });
 
   it("counts a local day from the saved checks", async () => {

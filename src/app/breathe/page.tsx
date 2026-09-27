@@ -141,7 +141,15 @@ export default function BreathePage() {
           ? undefined
           : () => {
               const current = session;
-              void finishMind(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+              const openPause = current.pausedAt ? Math.max(0, now - current.pausedAt) : 0;
+              void finishMind(current.id, now).then(() =>
+                setSession({
+                  ...current,
+                  endedAt: now,
+                  pausedAt: undefined,
+                  totalPausedMs: (current.totalPausedMs ?? 0) + openPause,
+                }),
+              );
             }
       }
     />

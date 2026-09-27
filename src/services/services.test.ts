@@ -17,7 +17,7 @@ import {
   workoutPathForFocus,
 } from "@/services/session-plan";
 import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
-import { elapsedMs, elapsedSeconds, formatClock, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
+import { elapsedMs, elapsedSeconds, formatClock, heldElapsedMs, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
 import {
   adviceDay,
   adviceTimerStart,
@@ -49,6 +49,8 @@ describe("timing and history math", () => {
     expect(elapsedSeconds(1_000, 62_000)).toBe(61);
     expect(elapsedMs(5_000, 1_000)).toBe(0);
     expect(elapsedMs(1_000, 5_000)).toBe(4_000);
+    expect(heldElapsedMs(1_000, 11_000, { pausedAt: 6_000 })).toBe(5_000);
+    expect(heldElapsedMs(1_000, 11_000, { totalPausedMs: 3_000 })).toBe(7_000);
     expect(remainingMs(5_000, 1_000)).toBe(4_000);
     expect(remainingMs(1_000, 5_000)).toBe(0);
     expect(formatClock(61)).toBe("01:01");
@@ -111,6 +113,7 @@ describe("timing and history math", () => {
       }),
     ).toBe(8);
     expect(trainedMinutes({ ...done, exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ setNumber: 1, weightKg: 40, reps: 10, completedAt: new Date("2026-09-20T10:50:00Z") }] }] })).toBe(60);
+    expect(trainedMinutes({ ...done, pausedMs: 10 * 60_000 })).toBe(50);
     expect(stats.last?.id).toBe("done");
     const weekday: WorkoutSession = {
       ...done,

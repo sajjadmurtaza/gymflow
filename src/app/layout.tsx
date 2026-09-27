@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
@@ -75,6 +76,7 @@ export default async function RootLayout({
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={inter.variable}>
       <body className="antialiased bg-graphite text-ink">
         <AppShell>{children}</AppShell>
+        <Analytics />
       </body>
     </html>
   );

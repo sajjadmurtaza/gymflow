@@ -237,6 +237,8 @@ export interface WorkoutSession {
   gymProfileId: string;
   startedAt: Date;
   completedAt?: Date;
+  /** Time the clock was paused, so a finished session is the time that counted. */
+  pausedMs?: number;
   exercises: ExerciseLog[];
   overallRpe?: number;
   notes?: string;

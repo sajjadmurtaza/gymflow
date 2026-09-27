@@ -25,7 +25,7 @@ import {
   bottleRatio,
   consumedToday,
   fastingClock,
-  fastHours,
+  fastSpanHours,
   finishedToday,
   formatAmount,
   formatDuration,
@@ -250,13 +250,15 @@ export function TodayLifestyle({
             <Link href={href("/fasting")} className="flex items-center gap-5">
               <FastingDial
                 progress={clock.progress}
-                fastingShare={fastHours(current.type) / 24}
+                fastingShare={fastSpanHours(current) / 24}
                 phase={clock.phase === "eating" ? "eating" : "fasting"}
                 percent={Math.round(clock.progress * 100)}
                 className="h-32 w-32 shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{current.type}</p>
+                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
+                  {format(copy.fastChoice, { hours: fastSpanHours(current) })}
+                </p>
                 <p className="mt-2 text-[28px] font-semibold leading-none">{formatDuration(clock.remainingMs)}</p>
                 <p className="mt-2 text-[14px] text-lime">{clockLine}</p>
                 <div className="mt-3">

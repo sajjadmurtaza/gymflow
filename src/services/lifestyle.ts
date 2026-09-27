@@ -6,7 +6,10 @@ import { elapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
 export const FAST_SCHEDULES = ["16:8", "14:10", "12:12"] as const;
-export type FastSchedule = (typeof FAST_SCHEDULES)[number];
+export type FastPreset = (typeof FAST_SCHEDULES)[number];
+export type FastSchedule = FastPreset | "custom";
+export const FAST_HOUR_MIN = 1;
+export const FAST_HOUR_MAX = 23;
 
 export type WaterEntry = {
   id: string;
@@ -24,10 +27,26 @@ export type FastingSession = {
 
 export type FastPhase = "fasting" | "eating" | "done";
 
-export function fastHours(type: FastSchedule): number {
+export function fastHours(type: FastPreset): number {
   if (type === "12:12") return 12;
   if (type === "14:10") return 14;
   return 16;
+}
+
+export function clampFastHours(hours: number): number {
+  if (!Number.isFinite(hours)) return 16;
+  return Math.min(FAST_HOUR_MAX, Math.max(FAST_HOUR_MIN, Math.round(hours)));
+}
+
+export function presetForHours(hours: number): FastPreset | null {
+  const length = clampFastHours(hours);
+  return FAST_SCHEDULES.find((schedule) => fastHours(schedule) === length) ?? null;
+}
+
+/** Hours this fast actually runs. A custom length is stored in the start and end timestamps. */
+export function fastSpanHours(session: Pick<FastingSession, "type" | "startedAt" | "plannedEndAt">): number {
+  if (session.type !== "custom") return fastHours(session.type);
+  return clampFastHours((session.plannedEndAt - session.startedAt) / 3_600_000);
 }
 
 /** Local midnight for the device timezone. Yesterday's water stays in history and leaves today's bottle. */
@@ -70,8 +89,13 @@ export function bottleRatio(consumedMl: number, goalMl = WATER_GOAL_ML): number 
   return Math.min(1, Math.max(0, consumedMl / goalMl));
 }
 
-export function planFast(startedAt: number, type: FastSchedule): Pick<FastingSession, "plannedEndAt" | "type"> {
+export function planFast(startedAt: number, type: FastPreset): Pick<FastingSession, "plannedEndAt" | "type"> {
   return { type, plannedEndAt: startedAt + fastHours(type) * 60 * 60 * 1000 };
+}
+
+export function planFastHours(startedAt: number, hours: number): Pick<FastingSession, "plannedEndAt" | "type"> {
+  const length = clampFastHours(hours);
+  return { type: presetForHours(length) ?? "custom", plannedEndAt: startedAt + length * 60 * 60 * 1000 };
 }
 
 export function fastingClock(session: FastingSession, now = Date.now()): {
@@ -175,11 +199,15 @@ export async function loadFasts(): Promise<FastingSession[]> {
   return db.fastingSessions.orderBy("startedAt").reverse().toArray();
 }
 
-export async function startFast(type: FastSchedule, now = Date.now()): Promise<FastingSession> {
+export async function startFast(type: FastPreset, now = Date.now()): Promise<FastingSession> {
+  return startFastHours(fastHours(type), now);
+}
+
+export async function startFastHours(hours: number, now = Date.now()): Promise<FastingSession> {
   const session: FastingSession = {
     id: crypto.randomUUID(),
     startedAt: now,
-    ...planFast(now, type),
+    ...planFastHours(now, hours),
   };
   await db.fastingSessions.add(session);
   return session;
@@ -330,7 +358,15 @@ export async function beginMove(kind: MoveKind, seconds: number, now = Date.now(
 }
 
 export async function finishMove(id: string, now = Date.now()): Promise<void> {
-  await db.movementSessions.update(id, { endedAt: now });
+  const row = await db.movementSessions.get(id);
+  if (!row || row.endedAt) return;
+  const openPause = row.pausedAt ? Math.max(0, now - row.pausedAt) : 0;
+  await db.movementSessions.put({
+    ...row,
+    endedAt: now,
+    pausedAt: undefined,
+    totalPausedMs: (row.totalPausedMs ?? 0) + openPause,
+  });
 }
 
 export async function openMind(now = Date.now()): Promise<MindSession | undefined> {
@@ -385,7 +421,15 @@ export async function resumeMove(id: string, now = Date.now()): Promise<void> {
 }
 
 export async function finishMind(id: string, now = Date.now()): Promise<void> {
-  await db.mindfulnessSessions.update(id, { endedAt: now });
+  const row = await db.mindfulnessSessions.get(id);
+  if (!row || row.endedAt) return;
+  const openPause = row.pausedAt ? Math.max(0, now - row.pausedAt) : 0;
+  await db.mindfulnessSessions.put({
+    ...row,
+    endedAt: now,
+    pausedAt: undefined,
+    totalPausedMs: (row.totalPausedMs ?? 0) + openPause,
+  });
 }
 
 export async function loadMeal(day: string): Promise<MealCheckin | undefined> {

@@ -16,10 +16,11 @@ import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
 import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
+import { lifeCopy } from "@/i18n/lifestyle";
 import { summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
-  elapsedSeconds,
   formatClock,
+  heldElapsedMs,
   remainingMinutes,
   restRemaining,
   starterWeightKg,
@@ -198,9 +199,11 @@ function WorkoutScreen() {
   const exercise = getExercise(exerciseId);
   const timed = exercise?.movementPattern === "cardio";
   const completed = log?.sets.length ?? 0;
-  const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, now);
+  const clockNow = record.pausedAt ?? now;
+  const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, clockNow);
   const started = new Date(record.session.startedAt).getTime();
-  const clock = formatClock(elapsedSeconds(started, now));
+  const clock = formatClock(Math.floor(heldElapsedMs(started, now, record) / 1000));
+  const life = lifeCopy(locale);
   const left = remainingMinutes(record.slots, index, completed, resting ?? 0);
   const prior = lastLog(history, exerciseId);
   const suggestion = prior
@@ -235,7 +238,7 @@ function WorkoutScreen() {
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
     const session = { ...record!.session, exercises };
     if (nextLog.sets.length < slot.sets) {
-      commit({ ...record!, session, restStartedAt: now, restDurationSeconds: slot.restSeconds });
+      commit({ ...record!, session, restStartedAt: clockNow, restDurationSeconds: slot.restSeconds });
       return;
     }
     if (index < record!.slots.length - 1) {
@@ -252,12 +255,31 @@ function WorkoutScreen() {
       });
       return;
     }
-    const finished = { ...session, completedAt: new Date() };
+    const openPause = record!.pausedAt ? Math.max(0, now - record!.pausedAt) : 0;
+    const finished = {
+      ...session,
+      completedAt: new Date(now),
+      pausedMs: (record!.totalPausedMs ?? 0) + openPause,
+    };
     void saveCompleted(finished).then(async () => {
       await clearActive();
       const all = await loadHistory();
       setDoneStats(summarizeSessions(all));
     });
+  }
+
+  function togglePause() {
+    if (record!.pausedAt) {
+      const pauseLen = Math.max(0, now - record!.pausedAt);
+      commit({
+        ...record!,
+        pausedAt: undefined,
+        totalPausedMs: (record!.totalPausedMs ?? 0) + pauseLen,
+        restStartedAt: record!.restStartedAt === null ? null : record!.restStartedAt + pauseLen,
+      });
+      return;
+    }
+    commit({ ...record!, pausedAt: now });
   }
 
   function swapTo(id: string) {
@@ -324,9 +346,14 @@ function WorkoutScreen() {
           {flow.nextExercise}
         </button>
       </div>
-      <p className="mt-3 text-[14px] text-muted">
-        {format(guide.clockElapsed, { time: clock })} · {format(guide.remaining, { count: left })}
-      </p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-[14px] text-muted">
+          {format(guide.clockElapsed, { time: clock })} · {format(guide.remaining, { count: left })}
+        </p>
+        <button type="button" className="text-[15px] font-semibold text-ink" onClick={togglePause}>
+          {record.pausedAt ? life.resume : life.pause}
+        </button>
+      </div>
 
       <h1 className="mt-4 text-[24px] font-semibold">{exerciseName(locale, exerciseId)}</h1>
       <p className="mt-1 text-[15px] text-muscle">

@@ -86,20 +86,19 @@ export default function NutritionPage() {
         <p className="mt-3 text-[13px] leading-snug text-muted">{copy.densityNote}</p>
       </section>
 
-      <section className="mt-10">
+      <section className="mt-10 rounded-[28px] bg-surface px-4 py-5">
         <h2 className="text-[22px] font-semibold">{copy.sameTitle}</h2>
-        <p className="mt-2 text-[15px] text-muted">{copy.sameNote}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <article className="flex min-h-40 flex-col justify-end rounded-[20px] bg-surface p-4">
-            <div className="mb-4 h-16 rounded-[14px] bg-elevated" />
-            <p className="text-[15px] font-semibold">{copy.sameVolume}</p>
-            <p className="mt-1 text-[13px] text-muted">{copy.sameKcal}</p>
-          </article>
-          <article className="flex min-h-40 flex-col justify-end rounded-[20px] bg-surface p-4">
-            <div className="mb-4 h-6 w-10 rounded-[14px] bg-elevated" />
-            <p className="text-[15px] font-semibold">{copy.sameDense}</p>
-            <p className="mt-1 text-[13px] text-muted">{copy.sameKcal}</p>
-          </article>
+        <p className="mt-2 text-[15px] leading-snug text-muted">{copy.sameNote}</p>
+        <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+          <figure>
+            <FruitBowl className="mx-auto h-24 w-full text-lime" />
+            <figcaption className="mt-2 text-center text-[15px] font-semibold leading-snug">{copy.sameVolume}</figcaption>
+          </figure>
+          <p className="mb-7 text-center text-[13px] font-semibold leading-tight text-lime">{copy.sameKcal}</p>
+          <figure>
+            <NutHandful className="mx-auto h-24 w-full" />
+            <figcaption className="mt-2 text-center text-[15px] font-semibold leading-snug">{copy.sameDense}</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -147,6 +146,29 @@ export default function NutritionPage() {
         <p className="mt-2 text-[13px] leading-snug text-muted">{copy.energyNote}</p>
       </section>
     </main>
+  );
+}
+
+function FruitBowl({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 128 96" className={className} aria-hidden="true">
+      <path d="M18 58h92c-3 22-22 30-46 30S21 80 18 58z" fill="var(--color-elevated)" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="44" cy="52" r="14" fill="currentColor" />
+      <circle cx="66" cy="46" r="16" fill="currentColor" opacity="0.82" />
+      <circle cx="86" cy="54" r="11" fill="var(--color-warn)" />
+    </svg>
+  );
+}
+
+function NutHandful({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 128 96" className={className} aria-hidden="true">
+      <ellipse cx="54" cy="46" rx="6" ry="9" fill="var(--color-window)" transform="rotate(-28 54 46)" />
+      <ellipse cx="68" cy="42" rx="5.5" ry="8" fill="var(--color-eat)" transform="rotate(22 68 42)" />
+      <ellipse cx="62" cy="56" rx="6" ry="8" fill="var(--color-window)" transform="rotate(8 62 56)" />
+      <ellipse cx="76" cy="54" rx="5" ry="7.5" fill="var(--color-eat)" opacity="0.85" transform="rotate(34 76 54)" />
+      <ellipse cx="48" cy="56" rx="5" ry="7" fill="var(--color-window)" opacity="0.8" transform="rotate(-12 48 56)" />
+    </svg>
   );
 }
 

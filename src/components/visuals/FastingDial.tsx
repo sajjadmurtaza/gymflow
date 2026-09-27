@@ -1,5 +1,31 @@
 "use client";
 
+const RADIUS = 44;
+const CENTER = 60;
+
+export function dialTurn(progress: number, fastingShare: number, phase: "fasting" | "eating" = "fasting"): number {
+  const share = Number.isFinite(fastingShare) ? fastingShare : 0.5;
+  const fast = Math.min(0.95, Math.max(0.05, share));
+  const raw = Number.isFinite(progress) ? progress : 0;
+  const amount = Math.min(1, Math.max(0, raw));
+  return phase === "eating" ? fast + amount * (1 - fast) : amount * fast;
+}
+
+export function ringPoint(turn: number, radius = RADIUS): { x: number; y: number } {
+  const angle = turn * Math.PI * 2;
+  return {
+    x: Math.round((CENTER + radius * Math.sin(angle)) * 100) / 100,
+    y: Math.round((CENTER - radius * Math.cos(angle)) * 100) / 100,
+  };
+}
+
+export function zoneColor(alongFast: number, fastHours: number): "early" | "mid" | "deep" {
+  const hours = Math.max(1, fastHours);
+  if (alongFast <= Math.min(1, 4 / hours)) return "early";
+  if (alongFast <= Math.min(1, 12 / hours)) return "mid";
+  return "deep";
+}
+
 export function FastingKey({ fasting, eating }: { fasting: string; eating: string }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
@@ -28,15 +54,14 @@ export function FastingDial({
   percent?: number;
   className?: string;
 }) {
-  const radius = 44;
+  const radius = RADIUS;
   const width = 12;
   const circumference = 2 * Math.PI * radius;
-  const fast = Math.min(0.95, Math.max(0.05, fastingShare));
-  const amount = Math.min(1, Math.max(0, progress));
-  const turn = phase === "eating" ? fast + amount * (1 - fast) : amount * fast;
-  const hours = Math.max(1, fastingShare * 24);
-  const earlyAt = Math.min(1, 4 / hours);
-  const midAt = Math.min(1, 12 / hours);
+  const placed = (value: number) => Math.round(value * 100) / 100;
+  const fast = Math.min(0.95, Math.max(0.05, Number.isFinite(fastingShare) ? fastingShare : 0.5));
+  const amount = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
+  const turn = dialTurn(progress, fastingShare, phase);
+  const hours = Math.max(1, (Number.isFinite(fastingShare) ? fastingShare : 0.5) * 24);
   const steps = Math.max(10, Math.round(fast * 32));
   const inner = 36;
   const zones = Array.from({ length: steps }, (_, index) => {
@@ -44,17 +69,18 @@ export function FastingDial({
     const place = alongFast * fast;
     const angle = place * Math.PI * 2;
     const passed = phase === "eating" || alongFast <= amount;
-    const color = alongFast <= earlyAt ? "var(--color-ok)" : alongFast <= midAt ? "var(--color-warn)" : "var(--color-muscle)";
+    const stage = zoneColor(alongFast, hours);
+    const color = stage === "early" ? "var(--color-ok)" : stage === "mid" ? "var(--color-warn)" : "var(--color-muscle)";
     return {
-      x: 60 + inner * Math.sin(angle),
-      y: 60 - inner * Math.cos(angle),
+      x: placed(60 + inner * Math.sin(angle)),
+      y: placed(60 - inner * Math.cos(angle)),
       color,
       passed,
     };
   });
 
-  const head = 20;
-  const ahead = 48;
+  const head = 12;
+  const ahead = 24;
   const along = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     return { x: 60 + radius * Math.sin(a), y: 60 - radius * Math.cos(a) };
@@ -76,8 +102,8 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-window)"
         strokeWidth={width}
-        strokeDasharray={`${circumference * (1 - fast)} ${circumference * fast}`}
-        strokeDashoffset={-(circumference * fast)}
+        strokeDasharray={`${placed(circumference * (1 - fast))} ${placed(circumference * fast)}`}
+        strokeDashoffset={-placed(circumference * fast)}
         transform="rotate(-90 60 60)"
       />
       <circle
@@ -87,19 +113,19 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-lime)"
         strokeWidth={width}
-        strokeDasharray={`${circumference * fast} ${circumference * (1 - fast)}`}
+        strokeDasharray={`${placed(circumference * fast)} ${placed(circumference * (1 - fast))}`}
         transform="rotate(-90 60 60)"
       />
       {zones.map((dot) => (
         <circle key={`${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.passed ? 1.35 : 1.05} fill={dot.color} opacity={dot.passed ? 1 : 0.38} />
       ))}
-      <g className="fast-head" style={{ transform: `rotate(${turn * 360}deg)` }}>
+      <g className="fast-head" style={{ transform: `rotate(${placed(turn * 360)}deg)` }}>
         <path
-          d={`M${base.x + px * wing} ${base.y + py * wing} L${tip.x} ${tip.y} L${base.x - px * wing} ${base.y - py * wing} Z`}
+          d={`M${placed(base.x + px * wing)} ${placed(base.y + py * wing)} L${placed(tip.x)} ${placed(tip.y)} L${placed(base.x - px * wing)} ${placed(base.y - py * wing)} Z`}
           fill="#f7f8fa"
         />
-        <g style={{ transform: `rotate(${-turn * 360}deg)`, transformOrigin: "60px 16px", transformBox: "view-box" }}>
-          <g transform="translate(60 14) scale(1.22) translate(-12 -14)">
+        <g style={{ transform: `rotate(${placed(-turn * 360)}deg)`, transformOrigin: "60px 16px", transformBox: "view-box" }}>
+          <g transform="translate(60 16) scale(0.78) translate(-12 -13.5)">
             <path
               fill="#ff3b1f"
               d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"

@@ -16,6 +16,16 @@ export function elapsedSeconds(startedAt: number, now: number): number {
   return Math.floor(elapsedMs(startedAt, now) / 1000);
 }
 
+/** Elapsed time with a pause held still. While paused, `pausedAt` is the clock. */
+export function heldElapsedMs(
+  startedAt: number,
+  now: number,
+  hold?: { pausedAt?: number; totalPausedMs?: number },
+): number {
+  const cursor = hold?.pausedAt ?? now;
+  return Math.max(0, cursor - startedAt - (hold?.totalPausedMs ?? 0));
+}
+
 /** Time already passed. The caller supplies Date.now(); this function does not create it. */
 export function elapsedMs(startedAt: number, now: number): number {
   return Math.max(0, now - startedAt);

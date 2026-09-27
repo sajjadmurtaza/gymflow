@@ -371,22 +371,22 @@ export default function HomePage() {
               </div>
             </div>
           )}
-          <div className="px-5 pb-5">
+          <div className={`px-5 ${active ? "pb-5" : ""}`}>
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-2 text-[28px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
             <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
             <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
             <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
-            {!active && (
-              <button
-                type="button"
-                onClick={() => void openRecommended()}
-                className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-              >
-                {flow.openSession}
-              </button>
-            )}
           </div>
+          {!active && (
+            <button
+              type="button"
+              onClick={() => void openRecommended()}
+              className="mb-5 mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+            >
+              {flow.openSession}
+            </button>
+          )}
         </section>
       ) : equipmentCount === 0 ? (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
@@ -409,7 +409,7 @@ export default function HomePage() {
               </div>
             </div>
           )}
-          <div className="px-5 pb-5">
+          <div className="px-5">
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-1 text-[28px] font-semibold">
               {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
@@ -422,14 +422,14 @@ export default function HomePage() {
                   ? muscleLine(upcoming, locale)
                   : ""}
             </p>
-            <button
-              type="button"
-              onClick={openRecommended}
-              className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-            >
-              {flow.openSession}
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={openRecommended}
+            className="mb-5 mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          >
+            {flow.openSession}
+          </button>
         </section>
       )}
 

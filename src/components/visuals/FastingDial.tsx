@@ -34,6 +34,37 @@ export function FastingDial({
   const fast = Math.min(0.95, Math.max(0.05, fastingShare));
   const amount = Math.min(1, Math.max(0, progress));
   const turn = phase === "eating" ? fast + amount * (1 - fast) : amount * fast;
+  const hours = Math.max(1, fastingShare * 24);
+  const earlyAt = Math.min(1, 4 / hours);
+  const midAt = Math.min(1, 12 / hours);
+  const steps = Math.max(10, Math.round(fast * 32));
+  const inner = 36;
+  const zones = Array.from({ length: steps }, (_, index) => {
+    const alongFast = (index + 0.5) / steps;
+    const place = alongFast * fast;
+    const angle = place * Math.PI * 2;
+    const passed = phase === "eating" || alongFast <= amount;
+    const color = alongFast <= earlyAt ? "var(--color-ok)" : alongFast <= midAt ? "var(--color-warn)" : "var(--color-muscle)";
+    return {
+      x: 60 + inner * Math.sin(angle),
+      y: 60 - inner * Math.cos(angle),
+      color,
+      passed,
+    };
+  });
+
+  const head = 20;
+  const ahead = 48;
+  const along = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: 60 + radius * Math.sin(a), y: 60 - radius * Math.cos(a) };
+  };
+  const tip = along(ahead);
+  const base = along(head);
+  const side = (head * Math.PI) / 180;
+  const px = -Math.sin(side);
+  const py = Math.cos(side);
+  const wing = 2.6;
 
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
@@ -45,9 +76,8 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-window)"
         strokeWidth={width}
-        strokeLinecap="round"
-        strokeDasharray={`${circumference * (1 - fast) - 8} ${circumference}`}
-        strokeDashoffset={-(circumference * fast + 4)}
+        strokeDasharray={`${circumference * (1 - fast)} ${circumference * fast}`}
+        strokeDashoffset={-(circumference * fast)}
         transform="rotate(-90 60 60)"
       />
       <circle
@@ -57,15 +87,27 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-lime)"
         strokeWidth={width}
-        strokeLinecap="round"
-        strokeDasharray={`${circumference * fast - 8} ${circumference}`}
-        strokeDashoffset={4}
+        strokeDasharray={`${circumference * fast} ${circumference * (1 - fast)}`}
         transform="rotate(-90 60 60)"
       />
-      <path d="M48 9.2 68 16 48 22.8Z" fill="#f7f8fa" />
+      {zones.map((dot) => (
+        <circle key={`${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.passed ? 1.35 : 1.05} fill={dot.color} opacity={dot.passed ? 1 : 0.38} />
+      ))}
       <g className="fast-head" style={{ transform: `rotate(${turn * 360}deg)` }}>
-        <circle cx="60" cy="16" r="11" fill="#f7f8fa" stroke="#09090b" strokeWidth="1.5" />
-        <path d="M60 23.2c.9-2.4 3.4-3.8 3.4-6.4 0-2.1-1.6-3.4-2.4-5.8-.8 2.4-2.4 3.7-2.4 5.8 0 2.6 2.5 4 2.4 6.4Z" fill="var(--color-eat)" />
+        <path
+          d={`M${base.x + px * wing} ${base.y + py * wing} L${tip.x} ${tip.y} L${base.x - px * wing} ${base.y - py * wing} Z`}
+          fill="#f7f8fa"
+        />
+        <g style={{ transform: `rotate(${-turn * 360}deg)`, transformOrigin: "60px 16px", transformBox: "view-box" }}>
+          <g transform="translate(60 14) scale(1.22) translate(-12 -14)">
+            <path
+              fill="#ff3b1f"
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+            />
+            <path fill="#ffb25a" d="M12 10.4c.9 2 2.4 2.7 2.7 4.8.3 1.6-1 3.1-2.7 3.6-1.7-.5-3-2-2.7-3.6.3-2.1 1.8-2.8 2.7-4.8z" />
+            <path fill="#3eb0ff" d="M9.5 16c.45 2.5 1.5 4 2.5 4.4 1-.4 2.05-1.9 2.5-4.4-.65 1.35-1.45 2-2.5 2s-1.85-.65-2.5-2z" />
+          </g>
+        </g>
       </g>
       {percent !== undefined ? (
         <text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="650">

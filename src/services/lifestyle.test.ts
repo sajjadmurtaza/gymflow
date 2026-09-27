@@ -7,6 +7,10 @@ import {
   addWater,
   bottleRatio,
   consumedToday,
+  dayChecks,
+  dayStart,
+  dayWaterRatios,
+  goalDaysReached,
   endFast,
   fastingClock,
   formatAmount,
@@ -21,6 +25,7 @@ import {
   loadMovePrefs,
   loadSleepCheckin,
   meetsSleepBenchmark,
+  nightsAtSleepBenchmark,
   mindMode,
   nudgeSleep,
   pauseMind,
@@ -88,6 +93,23 @@ describe("lifestyle visuals", () => {
     ).toBe(750);
   });
 
+  it("starts the bottle again at local midnight and counts days that reached the goal", () => {
+    const morning = new Date(2026, 8, 27, 0, 30).getTime();
+    const yesterday = new Date(2026, 8, 26, 23, 0).getTime();
+    const partial = [
+      { id: "late", timestamp: yesterday, amountMl: 2500 },
+      { id: "now", timestamp: morning, amountMl: 500 },
+    ];
+    expect(dayStart(morning)).toBe(new Date(2026, 8, 27).getTime());
+    expect(consumedToday(partial, morning)).toBe(500);
+    expect(goalDaysReached(partial)).toBe(1);
+    expect(goalDaysReached(partial, 0)).toBe(0);
+    expect(dayWaterRatios(partial, ["2026-09-25", "2026-09-26", "2026-09-27"])).toEqual([0, 1, 0.2]);
+    expect(dayWaterRatios(partial, ["2026-09-27"], 0)).toEqual([0]);
+    const full = [...partial, { id: "more", timestamp: morning + 1000, amountMl: 2000 }];
+    expect(goalDaysReached(full)).toBe(2);
+  });
+
   it("keeps the fasting clock on timestamps", () => {
     const startedAt = Date.parse("2026-09-26T20:00:00");
     const session: FastingSession = { id: "fast", startedAt, ...planFast(startedAt, "16:8") };
@@ -149,14 +171,19 @@ describe("lifestyle visuals", () => {
     const meal = await saveMeal({ id: day, day, fruit: true, protein: false, goal: true });
     await saveMeal({ id: "2020-01-02", day: "2020-01-02", fruit: false, protein: false, goal: false });
     expect(await loadMeal(day)).toEqual(meal);
-    expect(await lifestyleMarks(["2020-01-01"])).toEqual({ move: [], mind: [], meals: [] });
+    expect(await lifestyleMarks(["2020-01-01"])).toEqual({ move: [], mind: [], meals: [], sleep: [], sleepMet: [], benchmarkNights: 0 });
     expect(await windMarked(day)).toBe(false);
     await markWind(day);
     expect(await windMarked(day)).toBe(true);
+    await saveSleepCheckin({ id: day, date: day, durationMinutes: 420, loggedAt: now });
+    await saveSleepCheckin({ id: "2020-01-01", date: "2020-01-01", durationMinutes: 300, loggedAt: now });
     const marks = await lifestyleMarks([day, "2020-01-01"]);
     expect(marks.move).toEqual([day]);
     expect(marks.mind).toEqual([day]);
     expect(marks.meals).toEqual([day]);
+    expect(marks.sleep.sort()).toEqual(["2020-01-01", day].sort());
+    expect(marks.sleepMet).toEqual([day]);
+    expect(marks.benchmarkNights).toBe(1);
     const openMoveSession = await beginMove("stretch", 180, now + 1000);
     const withOpen = await lifestyleMarks([day]);
     expect(withOpen.move).toEqual([day]);
@@ -165,6 +192,7 @@ describe("lifestyle visuals", () => {
     expect(mindMode({ mode: "belly_breathing" })).toBe("belly_breathing");
     expect(meetsSleepBenchmark(419)).toBe(false);
     expect(meetsSleepBenchmark(420)).toBe(true);
+    expect(nightsAtSleepBenchmark([{ durationMinutes: 419 }, { durationMinutes: 420 }])).toBe(1);
     expect(formatSleepMinutes(450)).toBe("7h 30m");
     expect(formatSleepMinutes(-4)).toBe("0h 00m");
     expect(nudgeSleep(0, -15)).toBe(0);
@@ -192,5 +220,21 @@ describe("lifestyle visuals", () => {
     await resumeMove(plank.id, now + 12_000);
     await db.mindfulnessSessions.put({ id: "bare-mind", startedAt: now + 20_000, durationSeconds: 180, pausedAt: now + 21_000 });
     await resumeMind("bare-mind", now + 22_000);
+  });
+
+  it("counts a local day from the saved checks", async () => {
+    const now = new Date(2031, 0, 2, 10, 0).getTime();
+    const day = dayKey(new Date(now));
+    expect(await dayChecks(false, now)).toEqual({ done: 0, total: 6 });
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: false });
+    expect(await dayChecks(true, now)).toEqual({ done: 1, total: 6 });
+    await saveMeal({ id: day, day, fruit: false, protein: true, goal: false });
+    expect((await dayChecks(false, now)).done).toBe(1);
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: true });
+    expect((await dayChecks(false, now)).done).toBe(1);
+    await saveMeal({ id: day, day, fruit: true, protein: false, goal: false });
+    await saveSleepCheckin({ id: day, date: day, durationMinutes: 420, loggedAt: now });
+    await addWater(WATER_GOAL_ML, now);
+    expect((await dayChecks(false, now)).done).toBe(3);
   });
 });

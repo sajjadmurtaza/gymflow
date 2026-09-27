@@ -103,40 +103,42 @@ export function AdviceCards({
         const label = item.id === "week" ? copy.viewPlan : item.id === "first" || item.id === "sets" ? copy.gotIt : copy.start;
 
         return (
-          <section key={item.id} className="overflow-hidden rounded-[20px] bg-surface">
-            <div className="flex h-36 items-center justify-center bg-elevated text-ink">
-              {item.id === "week" ? (
-                <div className="flex items-end gap-4">
-                  {marks.map((mark) => (
-                    <div key={mark.dayOfWeek} className="flex flex-col items-center gap-2">
-                      <span className={`h-3.5 w-3.5 rounded-full ${mark.done ? "bg-lime" : "bg-line"}`} />
-                      <span className="text-[12px] text-muted">{dayLabel(locale, mark.dayOfWeek)}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <AdviceArt kind={visual === "week" ? "calm" : visual} />
-              )}
+          <section key={item.id} className="rounded-[20px] bg-surface p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-elevated text-ink">
+                {item.id === "week" ? (
+                  <div className="flex flex-wrap justify-center gap-1 px-1">
+                    {marks.map((mark) => (
+                      <span key={mark.dayOfWeek} className="flex flex-col items-center gap-1">
+                        <span className={`h-2 w-2 rounded-full ${mark.done ? "bg-lime" : "bg-line"}`} />
+                        <span className="text-[9px] text-muted">{dayLabel(locale, mark.dayOfWeek)}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <AdviceArt kind={visual === "week" ? "calm" : visual} />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium tracking-[0.14em] text-lime">{eyebrow}</p>
+                <h3 className="mt-1 text-[18px] font-semibold leading-tight">{title}</h3>
+                {minutes !== undefined && <p className="mt-1 text-[14px] text-muted">{format(copy.minutes, { count: minutes })}</p>}
+              </div>
             </div>
-            <div className="p-5">
-              <p className="text-[13px] font-medium tracking-[0.14em] text-lime">{eyebrow}</p>
-              <h3 className="mt-2 text-[22px] font-semibold leading-tight">{title}</h3>
-              {minutes !== undefined && <p className="mt-2 text-[15px] text-muted">{format(copy.minutes, { count: minutes })}</p>}
-              <p className="mt-2 text-[15px] text-muted">{body}</p>
-              {why && (
-                <p className="mt-3 text-[14px]">
-                  <span className="text-muted">{item.id === "recovery" ? "" : `${copy.why} `}</span>
-                  {why}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={action}
-                className="mt-5 flex h-12 w-full items-center justify-center rounded-[16px] bg-lime text-[16px] font-semibold text-graphite"
-              >
-                {label}
-              </button>
-            </div>
+            <p className="mt-3 text-[15px] text-muted">{body}</p>
+            {why && (
+              <p className="mt-2 text-[14px]">
+                <span className="text-muted">{item.id === "recovery" ? "" : `${copy.why} `}</span>
+                {why}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={action}
+              className="mt-4 flex h-11 w-full items-center justify-center rounded-[14px] bg-elevated text-[15px] font-semibold text-lime"
+            >
+              {label}
+            </button>
           </section>
         );
       })}

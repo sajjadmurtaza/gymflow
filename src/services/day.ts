@@ -128,6 +128,77 @@ export function completedChecks(flags: CheckFlags): number {
   return [flags.training, flags.water, flags.movement, flags.mind, flags.meals, flags.sleep].filter(Boolean).length;
 }
 
+export type DayPart = "morning" | "afternoon" | "evening" | "night";
+
+/** Local hour on the device. 05:00 morning, 12:00 afternoon, 18:00 evening, 21:00 night. */
+export function dayPart(hour: number): DayPart {
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 18) return "afternoon";
+  if (hour >= 18 && hour < 21) return "evening";
+  return "night";
+}
+
+export type SolarClock = { sunrise: number; sunset: number };
+export type GreetTone = "ready" | "count" | "start" | "light" | "recover";
+
+function wrapDegrees(value: number): number {
+  const turns = value % 360;
+  return turns < 0 ? turns + 360 : turns;
+}
+
+function wrapHours(value: number): number {
+  const turns = value % 24;
+  return turns < 0 ? turns + 24 : turns;
+}
+
+/**
+ * Sunrise and sunset as minutes from local midnight.
+ * offsetMinutes is the device zone east of UTC. Callers pass a location only after permission.
+ */
+export function solarMinutes(latitude: number, longitude: number, date: Date, offsetMinutes = -date.getTimezoneOffset()): SolarClock | null {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude > 90 || latitude < -90 || longitude > 180 || longitude < -180) {
+    return null;
+  }
+  const start = new Date(date.getFullYear(), 0, 0);
+  const day = Math.floor((date.getTime() - start.getTime()) / 86_400_000);
+  const side = (rising: boolean): number | null => {
+    const approx = day + ((rising ? 6 : 18) - longitude / 15) / 24;
+    const anomaly = 0.9856 * approx - 3.289;
+    const ecliptic = wrapDegrees(anomaly + 1.916 * Math.sin((anomaly * Math.PI) / 180) + 0.02 * Math.sin((2 * anomaly * Math.PI) / 180) + 282.634);
+    let right = (Math.atan(0.91764 * Math.tan((ecliptic * Math.PI) / 180)) * 180) / Math.PI;
+    right = wrapDegrees(right);
+    right = right + (Math.floor(ecliptic / 90) * 90 - Math.floor(right / 90) * 90);
+    right /= 15;
+    const sinDec = 0.39782 * Math.sin((ecliptic * Math.PI) / 180);
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const lat = (latitude * Math.PI) / 180;
+    const cosHour = (Math.cos((90.833 * Math.PI) / 180) - sinDec * Math.sin(lat)) / (cosDec * Math.cos(lat));
+    if (cosHour > 1 || cosHour < -1) return null;
+    const hourAngle = ((rising ? 360 - (Math.acos(cosHour) * 180) / Math.PI : (Math.acos(cosHour) * 180) / Math.PI) / 15);
+    const universal = wrapHours(hourAngle + right - 0.06571 * approx - 6.622 - longitude / 15);
+    return Math.round(wrapHours(universal + offsetMinutes / 60) * 60);
+  };
+  const sunrise = side(true);
+  const sunset = side(false);
+  if (sunrise === null || sunset === null || sunrise >= sunset) return null;
+  return { sunrise, sunset };
+}
+
+export function greetPart(part: DayPart, minutes: number, solar: SolarClock | null): DayPart {
+  if (part === "night" || !solar) return part;
+  if (minutes >= solar.sunset - 45 && minutes < 21 * 60) return "evening";
+  return part;
+}
+
+export function greetTone(part: DayPart, minutes: number, solar: SolarClock | null): GreetTone {
+  const shown = greetPart(part, minutes, solar);
+  if (shown === "night") return "recover";
+  if (shown === "evening") return "light";
+  if (shown === "afternoon") return "start";
+  if (solar && minutes >= solar.sunrise) return "count";
+  return "ready";
+}
+
 export function dayKey(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");

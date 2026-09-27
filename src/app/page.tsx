@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { applyFeel, SettingsGear } from "@/components/shell/AppShell";
+import { useWallClock } from "@/components/shell/useWallClock";
+import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
+import { DayArc, DaySky } from "@/components/visuals/DaySky";
+import { EnergyCard } from "@/components/visuals/EnergyCard";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
@@ -13,7 +17,11 @@ import type { ActiveWorkoutRecord } from "@/services/storage";
 import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { goalLabel } from "@/i18n/guide";
+import { lifeCopy } from "@/i18n/lifestyle";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
+import { dayPart, greetPart, greetTone, solarMinutes, type DayPart, type SolarClock } from "@/services/day";
+import { energyPlan } from "@/services/energy";
+import { dayChecks } from "@/services/lifestyle";
 import { daysAgo, summarizeSessions } from "@/services/stats";
 import {
   completedToday,
@@ -38,7 +46,10 @@ import {
 export default function HomePage() {
   const router = useRouter();
   const { copy, guide, flow, href, locale } = useCopy();
+  const now = useWallClock(true);
   const [profile, setProfile] = useState<UserProfile | null | undefined>(undefined);
+  const [solar, setSolar] = useState<SolarClock | null>(null);
+  const [checks, setChecks] = useState({ done: 0, total: 6 });
   const [program, setProgram] = useState<Program | null>(null);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [active, setActive] = useState<ActiveWorkoutRecord | null>(null);
@@ -47,6 +58,7 @@ export default function HomePage() {
   const [days, setDays] = useState(3);
   const [feel, setFeel] = useState<"woman" | "man" | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const [dismissed, setDismissed] = useState<string[]>([]);
 
   useEffect(() => {
@@ -65,12 +77,40 @@ export default function HomePage() {
         setActive(nextActive ?? null);
         setEquipment(gym?.availableEquipment ?? []);
         setDismissed(dismissedIds);
+        setChecks(await dayChecks(completedToday(nextHistory)));
       },
     );
     return () => {
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
+    let live = true;
+    void navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (!live || status.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition((position) => {
+          if (!live) return;
+          setSolar(solarMinutes(position.coords.latitude, position.coords.longitude, new Date()));
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const clock = new Date(now);
+  const minutes = clock.getHours() * 60 + clock.getMinutes();
+  const shown = greetPart(dayPart(clock.getHours()), minutes, solar);
+  const tone = greetTone(dayPart(clock.getHours()), minutes, solar);
+  const greet =
+    shown === "morning" ? copy.homeMorning : shown === "afternoon" ? copy.homeAfternoon : shown === "evening" ? copy.homeEvening : copy.homeNight;
+  const line =
+    tone === "ready" ? copy.homeReady : tone === "count" ? copy.homeCount : tone === "start" ? copy.homeLets : tone === "light" ? copy.homeLight : copy.homeRecover;
 
   if (profile === undefined) {
     return (
@@ -85,7 +125,10 @@ export default function HomePage() {
     return (
       <main className="px-5 pb-10 pt-8">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] tracking-[0.14em] text-muted">{copy.homeGreeting}</p>
+          <div className="flex items-center gap-2">
+            <DaySky part={shown} />
+            <p className="text-[15px] text-muted">{greet}</p>
+          </div>
           <SettingsGear />
         </div>
         <h1 className="mt-2 text-[32px] font-semibold leading-tight">{guide.onboardTitle}</h1>
@@ -120,6 +163,7 @@ export default function HomePage() {
             onClick={() => {
               setFeel("woman");
               applyFeel("woman");
+              setBody((current) => (current.sex ? current : { ...current, sex: "woman" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${feel === "woman" ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
           >
@@ -130,6 +174,7 @@ export default function HomePage() {
             onClick={() => {
               setFeel("man");
               applyFeel("man");
+              setBody((current) => (current.sex ? current : { ...current, sex: "man" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${feel === "man" ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
           >
@@ -151,9 +196,17 @@ export default function HomePage() {
             </button>
           ))}
         </div>
+        <BodyForm draft={body} onChange={setBody} />
         <button
           type="button"
-          disabled={!name.trim() || !feel || !goal}
+          disabled={!name.trim() || !feel || !goal || !energyPlan({
+            age: Number(body.age),
+            sex: body.sex ?? undefined,
+            heightCm: Number(body.heightCm),
+            weightKg: Number(body.weightKg),
+            activity: body.activity ?? undefined,
+            goal: goal ?? undefined,
+          })}
           className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40"
           onClick={() => {
             const now = new Date();
@@ -169,6 +222,11 @@ export default function HomePage() {
               excludedExercises: [],
               limitations: [],
               feel: feel ?? "man",
+              age: Number(body.age),
+              sex: body.sex ?? undefined,
+              heightCm: Number(body.heightCm),
+              weightKg: Number(body.weightKg),
+              activity: body.activity ?? undefined,
               createdAt: now,
               updatedAt: now,
             };
@@ -231,11 +289,22 @@ export default function HomePage() {
 
   return (
     <main className="px-5 pb-8 pt-8">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] text-muted">{copy.homeGreeting}</p>
-        <SettingsGear />
-      </div>
-      <h1 className="mt-1 text-[32px] font-semibold leading-tight">{profile.name || copy.homeToday}</h1>
+      <header className="rounded-[28px] px-1 pb-1" style={{ background: skyWash(shown) }}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-[26px] font-semibold leading-tight">
+                {profile.name ? (locale === "ar" ? `${greet}\u060C ${profile.name}` : `${greet}, ${profile.name}`) : greet}
+              </h1>
+              <DaySky part={shown} />
+            </div>
+            <p className="mt-1 text-[15px] text-muted">{line}</p>
+          </div>
+          <SettingsGear />
+        </div>
+        <DayArc ratio={checks.done / checks.total} night={shown === "night"} />
+        <p className="text-center text-[13px] text-muted">{format(lifeCopy(locale).checkIns, { done: checks.done, total: checks.total })}</p>
+      </header>
 
       {active && (
         <button
@@ -247,26 +316,29 @@ export default function HomePage() {
         </button>
       )}
 
-      <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{flow.forYouToday}</p>
+      <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">{flow.forYouToday}</p>
       {today && equipmentCount > 0 ? (
-        <section className="mt-3 rounded-[20px] bg-surface p-5">
-          <p className="text-[13px] text-lime">{guide.recommended}</p>
-          <h2 className="mt-1 text-[24px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
-          <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
-          <p className="mt-4 text-[15px] text-muted">
-            {today.exercises.length} · {format(guide.workingSets, { count: planned })} ·{" "}
-            {format(guide.aboutMinutes, { count: sessionMinutes(today.exercises) })}
-          </p>
-          <p className="mt-3 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
-          {!active && (
-            <button
-              type="button"
-              onClick={() => void openRecommended()}
-              className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-            >
-              {flow.openSession}
-            </button>
-          )}
+        <section className="mt-3 overflow-hidden rounded-[24px] bg-surface">
+          {firstExercise && <ExerciseScene id={firstExercise.exerciseId} className="h-40 w-full object-cover" />}
+          <div className="p-5">
+            <p className="text-[13px] text-lime">{guide.recommended}</p>
+            <h2 className="mt-1 text-[28px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
+            <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
+            <p className="mt-3 text-[15px] text-muted">
+              {today.exercises.length} · {format(guide.workingSets, { count: planned })} ·{" "}
+              {format(guide.aboutMinutes, { count: sessionMinutes(today.exercises) })}
+            </p>
+            <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
+            {!active && (
+              <button
+                type="button"
+                onClick={() => void openRecommended()}
+                className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+              >
+                {flow.openSession}
+              </button>
+            )}
+          </div>
         </section>
       ) : equipmentCount === 0 ? (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
@@ -280,25 +352,30 @@ export default function HomePage() {
           </Link>
         </section>
       ) : (
-        <section className="mt-3 rounded-[20px] bg-surface p-5">
-          <p className="text-[13px] text-lime">{guide.recommended}</p>
-          <h2 className="mt-1 text-[24px] font-semibold">
-            {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
-          </h2>
-          <p className="mt-2 text-[15px] text-muted">
-            {recovery.length > 0
-              ? recovery.map((exercise) => exerciseName(locale, exercise.id)).join(" · ")
-              : upcoming
-                ? muscleLine(upcoming, locale)
-                : ""}
-          </p>
-          <button
-            type="button"
-            onClick={openRecommended}
-            className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-          >
-            {flow.openSession}
-          </button>
+        <section className="mt-3 overflow-hidden rounded-[24px] bg-surface">
+          {upcoming?.exercises[0] && recovery.length === 0 && (
+            <ExerciseScene id={upcoming.exercises[0].exerciseId} className="h-40 w-full object-cover" />
+          )}
+          <div className="p-5">
+            <p className="text-[13px] text-lime">{guide.recommended}</p>
+            <h2 className="mt-1 text-[28px] font-semibold">
+              {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
+            </h2>
+            <p className="mt-2 text-[15px] text-muted">
+              {recovery.length > 0
+                ? recovery.map((exercise) => exerciseName(locale, exercise.id)).join(" · ")
+                : upcoming
+                  ? muscleLine(upcoming, locale)
+                  : ""}
+            </p>
+            <button
+              type="button"
+              onClick={openRecommended}
+              className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+            >
+              {flow.openSession}
+            </button>
+          </div>
         </section>
       )}
 
@@ -328,6 +405,10 @@ export default function HomePage() {
         </>
       )}
 
+      {(() => {
+        const plan = energyPlan(profile);
+        return plan ? <EnergyCard plan={plan} /> : null;
+      })()}
       {profile && (
         <TodayLifestyle
           trainingDone={completedToday(history)}
@@ -339,7 +420,7 @@ export default function HomePage() {
       )}
 
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.yourActivity}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-[24px] bg-surface">
         <Stat value={String(stats.total)} label={guide.totalWorkouts} />
         <Stat value={`${stats.thisWeek} / ${profile.daysPerWeek}`} label={guide.thisWeek} />
         <Stat value={String(stats.thisMonth)} label={guide.thisMonth} />
@@ -364,6 +445,12 @@ export default function HomePage() {
   );
 }
 
+function skyWash(part: DayPart): string {
+  if (part === "night") return "linear-gradient(180deg, rgba(90,110,150,0.28), transparent 78%)";
+  if (part === "evening") return "linear-gradient(180deg, rgba(196,98,42,0.22), transparent 78%)";
+  return "linear-gradient(180deg, rgba(246,201,69,0.16), transparent 78%)";
+}
+
 function nextPlannedDay(program: Program | null, todayIndex: number): WorkoutDay | null {
   const days = [...(program?.days ?? [])].sort((a, b) => (a.dayOfWeek ?? 0) - (b.dayOfWeek ?? 0));
   return days.find((day) => (day.dayOfWeek ?? 0) > todayIndex) ?? days[0] ?? null;
@@ -386,7 +473,7 @@ function headline(name: string, upper: string, lower: string): string {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-[16px] bg-surface p-4">
+    <div className="p-4 odd:border-r odd:border-line [&:nth-child(-n+2)]:border-b [&:nth-child(-n+2)]:border-line">
       <p className="text-[28px] font-semibold tabular-nums">{value}</p>
       <p className="mt-1 text-[13px] text-muted">{label}</p>
     </div>

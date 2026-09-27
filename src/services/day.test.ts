@@ -5,6 +5,10 @@ import {
   bedtimeMinutes,
   completedChecks,
   dayKey,
+  dayPart,
+  greetPart,
+  greetTone,
+  solarMinutes,
   daySignal,
   moveCopyKey,
   moveForTraining,
@@ -38,6 +42,40 @@ describe("daily layer", () => {
     expect(planByKind("plank").seconds).toBe(180);
     for (const plan of MOVE_PLAN) expect(moveCopyKey(plan.kind).length).toBeGreaterThan(0);
     expect(sessionLeft(1_000, 30, 1_000)).toBe(30_000);
+    expect(dayPart(5)).toBe("morning");
+    expect(dayPart(11)).toBe("morning");
+    expect(dayPart(12)).toBe("afternoon");
+    expect(dayPart(16)).toBe("afternoon");
+    expect(dayPart(17)).toBe("afternoon");
+    expect(dayPart(18)).toBe("evening");
+    expect(dayPart(20)).toBe("evening");
+    expect(dayPart(21)).toBe("night");
+    expect(dayPart(0)).toBe("night");
+    expect(dayPart(4)).toBe("night");
+    const tokyo = new Date(2026, 8, 27, 12, 0);
+    const solar = solarMinutes(35.68, 139.69, tokyo, 9 * 60);
+    expect(solar).not.toBeNull();
+    expect(solar!.sunrise).toBeGreaterThan(4 * 60);
+    expect(solar!.sunrise).toBeLessThan(7 * 60);
+    expect(solar!.sunset).toBeGreaterThan(16 * 60);
+    expect(solar!.sunset).toBeLessThan(19 * 60);
+    expect(solarMinutes(35.68, 139.69, tokyo)?.sunrise).toBeGreaterThan(0);
+    expect(solarMinutes(91, 0, tokyo, 0)).toBeNull();
+    expect(solarMinutes(Number.NaN, 0, tokyo, 0)).toBeNull();
+    expect(solarMinutes(89, 0, new Date(2026, 11, 21), 0)).toBeNull();
+    expect(solarMinutes(89, 0, new Date(2026, 5, 21), 0)).toBeNull();
+    expect(solarMinutes(0, 181, tokyo, 0)).toBeNull();
+    expect(solarMinutes(-91, 0, tokyo, 0)).toBeNull();
+    expect(greetPart("night", 22 * 60, solar)).toBe("night");
+    expect(greetPart("afternoon", 12 * 60, null)).toBe("afternoon");
+    expect(greetPart("afternoon", solar!.sunset - 20, solar)).toBe("evening");
+    expect(greetPart("morning", 8 * 60, solar)).toBe("morning");
+    expect(greetTone("night", 22 * 60, null)).toBe("recover");
+    expect(greetTone("evening", 18 * 60, null)).toBe("light");
+    expect(greetTone("afternoon", 13 * 60, null)).toBe("start");
+    expect(greetTone("afternoon", solar!.sunset - 10, solar)).toBe("light");
+    expect(greetTone("morning", solar!.sunrise + 30, solar)).toBe("count");
+    expect(greetTone("morning", solar!.sunrise - 30, solar)).toBe("ready");
     expect(sessionLeft(1_000, 30, 40_000)).toBe(0);
   });
 

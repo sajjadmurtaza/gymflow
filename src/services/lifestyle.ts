@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { dayKey, type MoveKind } from "@/services/day";
+import { completedChecks, dayKey, type MoveKind } from "@/services/day";
 import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
 import { elapsedMs, remainingMs } from "@/services/timing";
 
@@ -29,6 +29,7 @@ export function fastHours(type: FastSchedule): number {
   return 16;
 }
 
+/** Local midnight for the device timezone. Yesterday's water stays in history and leaves today's bottle. */
 export function dayStart(now = Date.now()): number {
   const date = new Date(now);
   date.setHours(0, 0, 0, 0);
@@ -38,6 +39,29 @@ export function dayStart(now = Date.now()): number {
 export function consumedToday(entries: WaterEntry[], now = Date.now()): number {
   const start = dayStart(now);
   return entries.filter((entry) => entry.timestamp >= start).reduce((sum, entry) => sum + entry.amountMl, 0);
+}
+
+export function waterTotalsByDay(entries: WaterEntry[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const entry of entries) {
+    const key = dayKey(new Date(entry.timestamp));
+    totals.set(key, (totals.get(key) ?? 0) + entry.amountMl);
+  }
+  return totals;
+}
+
+export function goalDaysReached(entries: WaterEntry[], goalMl = WATER_GOAL_ML): number {
+  if (goalMl <= 0) return 0;
+  let count = 0;
+  for (const total of waterTotalsByDay(entries).values()) {
+    if (total >= goalMl) count += 1;
+  }
+  return count;
+}
+
+export function dayWaterRatios(entries: WaterEntry[], days: string[], goalMl = WATER_GOAL_ML): number[] {
+  const totals = waterTotalsByDay(entries);
+  return days.map((day) => bottleRatio(totals.get(day) ?? 0, goalMl));
 }
 
 export function bottleRatio(consumedMl: number, goalMl = WATER_GOAL_ML): number {
@@ -235,6 +259,10 @@ export function meetsSleepBenchmark(minutes: number): boolean {
   return minutes >= SLEEP_BENCHMARK_MINUTES;
 }
 
+export function nightsAtSleepBenchmark(entries: Pick<SleepCheckin, "durationMinutes">[]): number {
+  return entries.filter((row) => meetsSleepBenchmark(row.durationMinutes)).length;
+}
+
 export function formatSleepMinutes(minutes: number): string {
   const total = Math.max(0, Math.round(minutes));
   const hours = Math.floor(total / 60);
@@ -375,20 +403,53 @@ export async function saveSleepCheckin(entry: SleepCheckin): Promise<SleepChecki
   return entry;
 }
 
+export async function dayChecks(trainingDone: boolean, now = Date.now()): Promise<{ done: number; total: number }> {
+  const day = dayKey(new Date(now));
+  const [water, movement, mind, meal, sleep] = await Promise.all([
+    loadWater(),
+    finishedToday("move", now),
+    finishedToday("mind", now),
+    loadMeal(day),
+    loadSleepCheckin(day),
+  ]);
+  return {
+    total: 6,
+    done: completedChecks({
+      training: trainingDone,
+      water: consumedToday(water, now) >= WATER_GOAL_ML,
+      movement,
+      mind,
+      meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
+      sleep: Boolean(sleep),
+    }),
+  };
+}
+
 export async function finishedToday(kind: "move" | "mind", now = Date.now()): Promise<boolean> {
   const start = dayStart(now);
   const rows = kind === "move" ? await db.movementSessions.toArray() : await db.mindfulnessSessions.toArray();
   return rows.some((row) => row.startedAt >= start && row.endedAt !== undefined);
 }
 
-export async function lifestyleMarks(days: string[]): Promise<{ move: string[]; mind: string[]; meals: string[] }> {
+export async function lifestyleMarks(days: string[]): Promise<{
+  move: string[];
+  mind: string[];
+  meals: string[];
+  sleep: string[];
+  sleepMet: string[];
+  benchmarkNights: number;
+}> {
   const wanted = new Set(days);
   const moves = await db.movementSessions.toArray();
   const minds = await db.mindfulnessSessions.toArray();
   const meals = await db.mealCheckins.toArray();
+  const sleep = await db.sleepCheckins.toArray();
   return {
     move: [...new Set(moves.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
     mind: [...new Set(minds.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
     meals: meals.filter((row) => wanted.has(row.day)).map((row) => row.day),
+    sleep: sleep.filter((row) => wanted.has(row.id)).map((row) => row.id),
+    sleepMet: sleep.filter((row) => wanted.has(row.id) && meetsSleepBenchmark(row.durationMinutes)).map((row) => row.id),
+    benchmarkNights: nightsAtSleepBenchmark(sleep),
   };
 }

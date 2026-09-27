@@ -14,6 +14,7 @@ import { equipmentName, exerciseName, format, matchLabel, muscleName, progressio
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
 import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
+import { formatHoursMinutes } from "@/services/lifestyle";
 import { summarizeSessions } from "@/services/stats";
 import {
   elapsedSeconds,
@@ -154,21 +155,37 @@ function WorkoutScreen() {
       1,
       Math.round((new Date(record.session.completedAt ?? now).getTime() - new Date(record.session.startedAt).getTime()) / 60000),
     );
+    const sets = record.session.exercises.reduce((sum, log) => sum + log.sets.length, 0);
+    const timeLabel = minutes >= 60 ? formatHoursMinutes(minutes * 60_000) : String(minutes);
+    const firstId = record.session.exercises[0]?.performedExerciseId ?? record.slots[0]?.exerciseId;
     return (
-      <main className="flex min-h-screen flex-col px-5 pb-10 pt-16">
-        <p className="text-[13px] tracking-[0.14em] text-ok">{copy.workoutDoneTitle}</p>
+      <main className="flex min-h-screen flex-col px-5 pb-8 pt-8">
+        <p className="text-[13px] font-medium tracking-[0.14em] text-ok">{copy.workoutDoneTitle}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{title(record, guide)}</h1>
-        <p className="mt-6 text-5xl font-semibold tabular-nums">{minutes}</p>
-        <p className="text-muted">{copy.workoutMinutes}</p>
-        <p className="mt-4 text-muted">
-          {format(copy.workoutSummary, {
-            sets: record.session.exercises.reduce((sum, log) => sum + log.sets.length, 0),
-            exercises: record.slots.length,
-          })}
-        </p>
-        <p className="mt-6 text-[15px]">
-          {guide.totalWorkouts}: {doneStats.total}
-        </p>
+        <section className="mt-5 overflow-hidden rounded-[24px] bg-surface">
+          {firstId && <ExerciseScene id={firstId} className="h-40 w-full object-cover" />}
+          <div className="p-5">
+            <p className="text-[40px] font-semibold leading-none tabular-nums">{timeLabel}</p>
+            {minutes < 60 && <p className="mt-1 text-[14px] text-muted">{copy.workoutMinutes}</p>}
+            <p className="mt-4 text-[15px] text-muted">
+              {format(copy.workoutSummary, { sets, exercises: record.slots.length })}
+            </p>
+            <p className="mt-1 text-[15px]">
+              {guide.totalWorkouts} · {doneStats.total}
+            </p>
+          </div>
+        </section>
+        <ul className="mt-3 space-y-2">
+          {record.session.exercises.map((log) => (
+            <li key={log.performedExerciseId} className="flex items-center gap-3 rounded-[16px] bg-surface p-3">
+              <ExerciseScene id={log.performedExerciseId} className="h-14 w-20 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[16px] font-semibold">{exerciseName(locale, log.performedExerciseId)}</p>
+                <p className="text-[13px] text-muted">{log.sets.map((set) => set.reps).join(" · ")}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
         <button type="button" className="mt-auto h-14 rounded-[20px] bg-lime font-semibold text-graphite" onClick={() => router.push(href("/"))}>
           {copy.workoutDone}
         </button>

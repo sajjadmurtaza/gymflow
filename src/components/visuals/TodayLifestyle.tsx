@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { FastingDial } from "@/components/visuals/FastingDial";
+import { MealBowl, SleepMoon, StillMind, WalkShoe } from "@/components/visuals/DayPictures";
 import { PlankFigure } from "@/components/visuals/PlankFigure";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
-import { completedChecks, dayKey, daySignal, moveCopyKey, moveForTraining, trainingFocus } from "@/services/day";
+import { dayKey, daySignal, moveCopyKey, moveForTraining, trainingFocus } from "@/services/day";
 import { PLANK_HOLD_MS, PLANK_ROUNDS } from "@/services/phases";
 import {
   DEFAULT_MOVE,
@@ -119,23 +120,6 @@ export function TodayLifestyle({
           bedtime: sleep.bedtime,
           windDown: sleep.windDown && !flags.wind,
         });
-  const checks = [
-    trainingDone,
-    drank >= WATER_GOAL_ML,
-    flags.movement,
-    flags.mind,
-    flags.meals,
-    Boolean(sleepLog),
-  ];
-  const done = completedChecks({
-    training: trainingDone,
-    water: drank >= WATER_GOAL_ML,
-    movement: flags.movement,
-    mind: flags.mind,
-    meals: flags.meals,
-    sleep: Boolean(sleepLog),
-  });
-
   async function log(amountMl: number) {
     await addWater(amountMl);
     setEntries(await loadWater());
@@ -171,19 +155,7 @@ export function TodayLifestyle({
         </Link>
       )}
 
-      {!compact && (
-        <section>
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.yourDay}</p>
-          <div className="mt-3 flex gap-2">
-            {checks.map((on, index) => (
-              <span key={index} className={`h-2.5 w-2.5 rounded-full ${on ? "bg-lime" : "bg-line"}`} />
-            ))}
-          </div>
-          <p className="mt-2 text-[14px] text-muted">{format(copy.checkIns, { done, total: checks.length })}</p>
-        </section>
-      )}
-
-      <div className={compact ? "" : "grid grid-cols-2 gap-2"}>
+      <div className="mt-4 flex flex-col gap-2">
         <section className="rounded-[20px] bg-surface p-4">
           <Link href={href("/hydration")} className="flex items-center gap-3 text-ink">
             <WaterBottle ratio={bottleRatio(drank)} className="h-16 w-10 shrink-0" />
@@ -206,80 +178,84 @@ export function TodayLifestyle({
           {left === 0 && <p className="mt-2 text-[13px] text-muted">{copy.goalReached}</p>}
         </section>
 
-        {!compact && (
-        <>
+        <div className="grid grid-cols-2 gap-2">
         {movePrefs.dailyMove && (
         <Link href={href("/move")} className="rounded-[20px] bg-surface p-4">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
-          {movePrefs.dailyPlank ? (
-            <>
-              <PlankFigure className="mt-2 h-14 w-full text-ink" />
-              <p className="mt-2 text-[18px] font-semibold">{copy.plankTitle}</p>
-              <p className="mt-1 text-[14px] text-muted">{format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 })}</p>
-            </>
-          ) : (
-            <>
-              <p className="mt-2 text-[18px] font-semibold">{copy[moveCopyKey(plan.kind)]}</p>
-              <p className="mt-1 text-[14px] text-muted">{format(copy.minutesShort, { count: Math.round(plan.seconds / 60) })}</p>
-            </>
-          )}
-          <p className="mt-4 text-[15px] font-semibold text-lime">{copy.start}</p>
+          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
+            {movePrefs.dailyPlank ? <PlankFigure className="h-14 w-24 text-ink" /> : <WalkShoe />}
+          </div>
+          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.move}</p>
+          <p className="mt-1 text-[16px] font-semibold leading-tight">{movePrefs.dailyPlank ? copy.plankTitle : copy[moveCopyKey(plan.kind)]}</p>
+          <p className="mt-1 text-[13px] text-muted">
+            {movePrefs.dailyPlank
+              ? format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 })
+              : format(copy.minutesShort, { count: Math.round(plan.seconds / 60) })}
+          </p>
         </Link>
         )}
 
         <Link href={href("/breathe")} className="rounded-[20px] bg-surface p-4">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
-          <div className="mx-auto mt-3 h-14 w-14 rounded-full bg-lime/25" />
-          <p className="mt-3 text-[14px] text-muted">{format(copy.minutesShort, { count: MIND_SECONDS / 60 })}</p>
+          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
+            <StillMind />
+          </div>
+          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.mind}</p>
+          <p className="mt-1 text-[16px] font-semibold">{format(copy.minutesShort, { count: MIND_SECONDS / 60 })}</p>
         </Link>
 
         <Link href={href("/meals")} className="rounded-[20px] bg-surface p-4">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.meals}</p>
-          <p className="mt-3 text-[16px] font-semibold">{copy.mealsAsk}</p>
+          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
+            <MealBowl />
+          </div>
+          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.meals}</p>
+          <p className="mt-1 text-[16px] font-semibold leading-tight">{copy.mealsAsk}</p>
         </Link>
 
         <Link href={href("/sleep")} className="rounded-[20px] bg-surface p-4">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.sleep}</p>
+          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
+            <SleepMoon />
+          </div>
+          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.sleep}</p>
           {sleepLog ? (
             <>
-              <p className="mt-3 text-[22px] font-semibold">{formatSleepMinutes(sleepLog.durationMinutes)}</p>
-              <p className="mt-1 text-[14px] text-muted">{meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder}</p>
+              <p className="mt-1 text-[16px] font-semibold">{formatSleepMinutes(sleepLog.durationMinutes)}</p>
+              <p className="mt-1 text-[13px] text-muted">{meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder}</p>
             </>
           ) : (
-            <p className="mt-3 text-[16px] font-semibold">{copy.sleepAsk}</p>
+            <p className="mt-1 text-[16px] font-semibold leading-tight">{copy.sleepAsk}</p>
           )}
         </Link>
+        </div>
 
         <section className="rounded-[20px] bg-surface p-4">
           {current && clock && clock.phase !== "done" ? (
-            <Link href={href("/fasting")} className="block">
-              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">
-                {clock.phase === "fasting" ? copy.fasting : copy.eating}
-              </p>
-              <div className="relative mx-auto mt-2 h-16 w-16">
-                <FastingDial
-                  progress={clock.progress}
-                  fastingShare={fastHours(current.type) / 24}
-                  phase={clock.phase === "eating" ? "eating" : "fasting"}
-                  className="h-full w-full"
-                />
+            <Link href={href("/fasting")} className="flex items-center gap-4">
+              <FastingDial
+                progress={clock.progress}
+                fastingShare={fastHours(current.type) / 24}
+                phase={clock.phase === "eating" ? "eating" : "fasting"}
+                className="h-16 w-16 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium tracking-[0.14em] text-muted">
+                  {clock.phase === "fasting" ? copy.fasting : copy.eating}
+                </p>
+                <p className="mt-1 text-[18px] font-semibold">{formatDuration(clock.remainingMs)}</p>
+                <p className="mt-1 text-[13px] text-muted">
+                  {clock.phase === "fasting" ? copy.ends : copy.closes}{" "}
+                  {clockLabel(locale, clock.phase === "fasting" ? current.plannedEndAt : clock.eatingEndsAt)}
+                </p>
               </div>
-              <p className="mt-2 text-[16px] font-semibold">{formatDuration(clock.remainingMs)}</p>
-              <p className="mt-1 text-[13px] text-muted">
-                {clock.phase === "fasting" ? copy.ends : copy.closes}{" "}
-                {clockLabel(locale, clock.phase === "fasting" ? current.plannedEndAt : clock.eatingEndsAt)}
-              </p>
             </Link>
           ) : (
-            <Link href={href("/fasting")} className="block">
-              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.fasting}</p>
-              <FastingDial progress={0} fastingShare={16 / 24} className="mt-3 h-16 w-16" />
-              <p className="mt-2 text-[16px] font-semibold">{copy.startFast}</p>
+            <Link href={href("/fasting")} className="flex items-center gap-4">
+              <FastingDial progress={0} fastingShare={16 / 24} className="h-16 w-16 shrink-0" />
+              <div>
+                <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.fasting}</p>
+                <p className="mt-1 text-[18px] font-semibold">{copy.startFast}</p>
+              </div>
             </Link>
           )}
         </section>
-        </>
-        )}
       </div>
     </div>
   );

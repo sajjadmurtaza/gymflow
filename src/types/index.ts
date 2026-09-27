@@ -76,6 +76,7 @@ export type MovementPattern =
 
 // ─── Exercise ────────────────────────────────────────────────────────────────
 
+export type ActivityLevel = "sedentary" | "light" | "moderate" | "very" | "extreme";
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 export type JointDemand = "low" | "medium" | "high";
 
@@ -136,6 +137,12 @@ export interface UserProfile {
   excludedExercises: string[]; // exercise IDs user dislikes
   limitations: string[]; // e.g. "no overhead pressing", "knee pain"
   feel?: "woman" | "man";
+  /** Optional body details for an estimated calorie range. Missing fields mean no estimate. */
+  age?: number;
+  sex?: "woman" | "man";
+  heightCm?: number;
+  weightKg?: number;
+  activity?: ActivityLevel;
   createdAt: Date;
   updatedAt: Date;
 }

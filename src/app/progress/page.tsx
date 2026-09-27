@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
+import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { exerciseName, format, muscleName } from "@/i18n";
 import { progressCopy } from "@/i18n/progress";
 import { stateCopy } from "@/i18n/states";
@@ -11,7 +12,7 @@ import { plannedWeek } from "@/services/recommendations";
 import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
 import { presence, recentDayKeys } from "@/services/day";
-import { lifestyleMarks } from "@/services/lifestyle";
+import { dayWaterRatios, goalDaysReached, lifestyleMarks, loadWater } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { loadHistory, loadProfile, loadProgram } from "@/services/storage";
 
@@ -27,22 +28,32 @@ export default function ProgressPage() {
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [program, setProgram] = useState<Program | null>(null);
   const [goal, setGoal] = useState<Goal>("muscle_gain");
-  const [wellbeing, setWellbeing] = useState<{ label: string; marks: boolean[] }[]>([]);
+  const [wellbeing, setWellbeing] = useState<{ label: string; marks: boolean[]; detail?: string }[]>([]);
+  const [waterDays, setWaterDays] = useState<string[]>([]);
+  const [waterRatios, setWaterRatios] = useState<number[]>([]);
+  const [goalDays, setGoalDays] = useState(0);
 
   useEffect(() => {
     const days = recentDayKeys(new Date());
-    void Promise.all([loadHistory(), loadProgram(), loadProfile(), lifestyleMarks(days)]).then(
-      ([sessions, saved, profile, marks]) => {
+    void Promise.all([loadHistory(), loadProgram(), loadProfile(), lifestyleMarks(days), loadWater()]).then(
+      ([sessions, saved, profile, marks, water]) => {
         setHistory(sessions);
         setProgram(saved ?? null);
         setGoal(profile?.goal ?? "muscle_gain");
         const life = lifeCopy(locale);
-        const rows = [
+        setWellbeing([
           { label: life.move, marks: presence(days, marks.move) },
           { label: life.mind, marks: presence(days, marks.mind) },
           { label: life.meals, marks: presence(days, marks.meals) },
-        ];
-        setWellbeing(rows.some((row) => row.marks.some(Boolean)) ? rows : []);
+          {
+            label: life.sleep,
+            marks: presence(days, marks.sleepMet),
+            detail: format(life.sleepBenchmarkNights, { count: marks.benchmarkNights }),
+          },
+        ]);
+        setWaterDays(days);
+        setWaterRatios(dayWaterRatios(water, days));
+        setGoalDays(goalDaysReached(water));
       },
     );
   }, [locale]);
@@ -178,30 +189,48 @@ export default function ProgressPage() {
             </p>
           </section>
 
-          {wellbeing.length > 0 && (
-            <section className="mt-3 rounded-[20px] bg-surface p-5">
-              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).wellbeing}</p>
-              <div className="mt-4 space-y-3">
-                {wellbeing.map((row) => (
-                  <div key={row.label}>
-                    <p className="text-[15px] font-semibold">{row.label}</p>
-                    <div className="mt-2 flex gap-2">
-                      {row.marks.map((on, index) => (
-                        <span key={index} className={`h-2.5 w-2.5 rounded-full ${on ? "bg-lime" : "bg-line"}`} />
-                      ))}
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted">
-                      {format(lifeCopy(locale).daysMarked, { count: row.marks.filter(Boolean).length })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </>
       )}
+
+      <section className="mt-3 rounded-[20px] bg-surface p-5">
+        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).water}</p>
+        <p className="mt-2 text-[20px] font-semibold">{format(lifeCopy(locale).waterGoalDays, { count: goalDays })}</p>
+        <div className="mt-4 flex justify-between">
+          {waterDays.map((day, index) => (
+            <div key={day} className="flex flex-col items-center gap-1">
+              <WaterBottle ratio={waterRatios[index] ?? 0} className="h-12 w-7" />
+              <span className="text-[11px] text-muted">{weekdayNarrow(locale, day)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-3 rounded-[20px] bg-surface p-5">
+        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).wellbeing}</p>
+        <div className="mt-4 space-y-3">
+          {wellbeing.map((row) => (
+            <div key={row.label}>
+              <p className="text-[15px] font-semibold">{row.label}</p>
+              <div className="mt-2 flex gap-2">
+                {row.marks.map((on, index) => (
+                  <span key={index} className={`h-2.5 w-2.5 rounded-full ${on ? "bg-lime" : "bg-line"}`} />
+                ))}
+              </div>
+              <p className="mt-1 text-[13px] text-muted">
+                {row.detail ?? format(lifeCopy(locale).daysMarked, { count: row.marks.filter(Boolean).length })}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
+}
+
+function weekdayNarrow(locale: string, key: string): string {
+  const [year, month, day] = key.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(year, month - 1, day));
 }
 
 function Trend({ points }: { points: number[] }) {

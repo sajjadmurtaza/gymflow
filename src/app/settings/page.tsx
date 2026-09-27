@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
 import { applyFeel } from "@/components/shell/AppShell";
 import { format } from "@/i18n";
 import { useCopy, prefixedPath } from "@/i18n/client";
 import { isLocale, locales } from "@/i18n/locales";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { DEFAULT_MOVE, loadMovePrefs, saveMovePrefs, type MovePreferences } from "@/services/lifestyle";
+import { energyPlan } from "@/services/energy";
 import { loadProfile, resetApplication, saveProfile } from "@/services/storage";
 import type { UserProfile } from "@/types";
 
@@ -19,6 +21,7 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [feel, setFeel] = useState<UserProfile["feel"]>(undefined);
   const [moves, setMoves] = useState<MovePreferences>(DEFAULT_MOVE);
+  const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const life = lifeCopy(locale);
   const confirmed = typed.trim() === flow.resetWord;
 
@@ -26,6 +29,14 @@ export default function SettingsPage() {
     void loadProfile().then((saved) => {
       setProfile(saved ?? null);
       setFeel(saved?.feel);
+      if (!saved) return;
+      setBody({
+        age: saved.age ? String(saved.age) : "",
+        sex: saved.sex ?? saved.feel ?? null,
+        heightCm: saved.heightCm ? String(saved.heightCm) : "",
+        weightKg: saved.weightKg ? String(saved.weightKg) : "",
+        activity: saved.activity ?? null,
+      });
     });
     void loadMovePrefs().then(setMoves);
   }, []);
@@ -35,6 +46,29 @@ export default function SettingsPage() {
     setFeel(next);
     if (!profile) return;
     const saved = await saveProfile({ ...profile, feel: next });
+    setProfile(saved);
+  }
+
+  async function changeBody(next: BodyDraft) {
+    setBody(next);
+    if (!profile || !next.sex || !next.activity) return;
+    const plan = energyPlan({
+      age: Number(next.age),
+      sex: next.sex,
+      heightCm: Number(next.heightCm),
+      weightKg: Number(next.weightKg),
+      activity: next.activity,
+      goal: profile.goal,
+    });
+    if (!plan) return;
+    const saved = await saveProfile({
+      ...profile,
+      age: Number(next.age),
+      sex: next.sex,
+      heightCm: Number(next.heightCm),
+      weightKg: Number(next.weightKg),
+      activity: next.activity,
+    });
     setProfile(saved);
   }
 
@@ -69,6 +103,7 @@ export default function SettingsPage() {
           ))}
         </select>
       </label>
+      <BodyForm draft={body} onChange={(next) => void changeBody(next)} />
       <p className="mt-8 text-[13px] text-muted">{flow.feelAsk}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {(["woman", "man"] as const).map((option) => (

@@ -11,7 +11,7 @@ import { PlankFigure } from "@/components/visuals/PlankFigure";
 import { beginMove, finishMove, formatDuration, loadMovePrefs, openMove, pauseMove, resumeMove, type MovementSession } from "@/services/lifestyle";
 import { phaseClock, phaseColorToken, phaseFrame, phaseListDuration, phaseSeconds, plankPhases, plankRound, PLANK_ROUNDS } from "@/services/phases";
 import { completedToday } from "@/services/recommendations";
-import { loadHistory, loadProgram, mondayIndex } from "@/services/storage";
+import { loadHistory, loadProfile, loadProgram, mondayIndex } from "@/services/storage";
 import { formatClock } from "@/services/timing";
 
 export default function MovePage() {
@@ -26,11 +26,11 @@ export default function MovePage() {
   const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now) : (activePlan?.seconds ?? 0) * 1000;
 
   useEffect(() => {
-    void Promise.all([openMove(), loadProgram(), loadHistory(), loadMovePrefs()]).then(async ([open, program, history, prefs]) => {
+    void Promise.all([openMove(), loadProgram(), loadHistory(), loadMovePrefs(), loadProfile()]).then(async ([open, program, history, prefs, saved]) => {
       setDailyPlank(prefs.dailyPlank);
       const today = program?.days.find((day) => day.dayOfWeek === mondayIndex()) ?? null;
       const muscles = today?.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []) ?? [];
-      const nextPlan = moveForTraining(trainingFocus(muscles, completedToday(history), Boolean(today)));
+      const nextPlan = moveForTraining(trainingFocus(muscles, completedToday(history), Boolean(today)), new Date(), saved?.activity);
       setPlan(open ? planByKind(open.kind) : nextPlan);
       const timedOut = open?.rounds
         ? phaseFrame(phaseClock(open), plankPhases(open.rounds), Date.now(), false)?.done === true

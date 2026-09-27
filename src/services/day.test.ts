@@ -39,6 +39,12 @@ describe("daily layer", () => {
     expect(["walk10", "stretch"]).toContain(moveForTraining("recovery", sunday).kind);
     expect(moveForTraining("done", sunday).kind).toBe("stretch");
     expect(moveForTraining("done", monday).kind).toBe("stretch");
+    expect(moveForTraining("upper", sunday, "sedentary").kind).toBe("walk10");
+    expect(moveForTraining("lower", sunday, "light").kind).toBe("walk5");
+    expect(moveForTraining("recovery", sunday, "extreme").kind).toBe("stretch");
+    expect(moveForTraining("upper", sunday, "very").kind).toBe("hip");
+    expect(moveForTraining("recovery", sunday, "very").kind).toBe("stretch");
+    expect(moveForTraining("lower", sunday, "moderate").kind).toBe(lower.kind);
     expect(planByKind("plank").seconds).toBe(180);
     for (const plan of MOVE_PLAN) expect(moveCopyKey(plan.kind).length).toBeGreaterThan(0);
     expect(sessionLeft(1_000, 30, 1_000)).toBe(30_000);

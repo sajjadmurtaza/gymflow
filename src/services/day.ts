@@ -1,3 +1,5 @@
+import type { ActivityLevel } from "@/types";
+
 export const MOVE_PLAN = [
   { kind: "plank", seconds: 180 },
   { kind: "side", seconds: 180 },
@@ -82,7 +84,15 @@ export function trainingFocus(muscles: string[], completed: boolean, hasWorkout:
   return "recovery";
 }
 
-export function moveForTraining(focus: TrainingFocus, now = new Date()): MovePlan {
+export function moveForTraining(focus: TrainingFocus, now = new Date(), activity?: ActivityLevel): MovePlan {
+  if (activity === "sedentary") return PLAN_BY_KIND.walk10;
+  if (activity === "light") return PLAN_BY_KIND.walk5;
+  if (activity === "extreme") return PLAN_BY_KIND.stretch;
+  if (activity === "very") {
+    const choices = MOVE_CHOICES[focus];
+    const mobility = choices[0] === "walk10" ? choices[1] : choices[0];
+    return PLAN_BY_KIND[mobility];
+  }
   const choices = MOVE_CHOICES[focus];
   const kind = choices[Math.abs(dayNumber(now)) % 2]!;
   return PLAN_BY_KIND[kind];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyStats, energyPlan, maintenanceCalories, restingCalories } from "@/services/energy";
+import { bodyStats, energyPlan, maintenanceCalories, restingCalories, wholeMeasure } from "@/services/energy";
 
 const man = {
   age: 30,
@@ -27,6 +27,7 @@ describe("energy estimates", () => {
     expect(plan.aim).toBe("lose");
     expect(plan.reason).toBe("high");
     expect(plan.weeklyKg).toBe(0.5);
+    expect(plan.activity).toBe("moderate");
     expect(plan.start).toBe(2150);
     expect(plan.low).toBe(2150);
     expect(plan.high).toBe(2450);
@@ -59,11 +60,34 @@ describe("energy estimates", () => {
     expect(energyPlan({ age: 30, sex: "man", heightCm: 175, weightKg: 80 })).toBeNull();
     expect(energyPlan({ age: 30, sex: "man", heightCm: 175, weightKg: 80, activity: "moderate" })).toBeNull();
     expect(energyPlan({ ...man, age: 14 })).toBeNull();
-    expect(energyPlan({ ...man, age: 101 })).toBeNull();
+    expect(energyPlan({ ...man, age: 15 })).not.toBeNull();
+    expect(energyPlan({ ...man, age: 70 })).not.toBeNull();
+    expect(energyPlan({ ...man, age: 71 })).toBeNull();
+    expect(energyPlan({ ...man, age: 30.5 })).toBeNull();
+    expect(energyPlan({ ...man, age: Number.NaN })).toBeNull();
     expect(energyPlan({ ...man, heightCm: 119 })).toBeNull();
-    expect(energyPlan({ ...man, heightCm: 231 })).toBeNull();
-    expect(energyPlan({ ...man, weightKg: 29 })).toBeNull();
-    expect(energyPlan({ ...man, weightKg: 251 })).toBeNull();
+    expect(energyPlan({ ...man, heightCm: 120 })).not.toBeNull();
+    expect(energyPlan({ ...man, heightCm: 250 })).not.toBeNull();
+    expect(energyPlan({ ...man, heightCm: 251 })).toBeNull();
+    expect(energyPlan({ ...man, heightCm: 175.5 })).toBeNull();
+    expect(energyPlan({ ...man, weightKg: 39 })).toBeNull();
+    expect(energyPlan({ ...man, weightKg: 40 })).not.toBeNull();
+    expect(energyPlan({ ...man, weightKg: 150 })).not.toBeNull();
+    expect(energyPlan({ ...man, weightKg: 151 })).toBeNull();
+    expect(energyPlan({ ...man, weightKg: 80.5 })).toBeNull();
+    expect(wholeMeasure("", 120, 250)).toBe("");
+    expect(wholeMeasure("345555555555555", 120, 250)).toBeNull();
+    expect(wholeMeasure("12", 120, 250)).toBe("12");
+    expect(wholeMeasure("11", 120, 250)).toBeNull();
+    expect(wholeMeasure("175a", 120, 250)).toBe("175");
+    expect(wholeMeasure("250", 120, 250)).toBe("250");
+    expect(wholeMeasure("251", 120, 250)).toBeNull();
+    expect(wholeMeasure("4", 40, 150)).toBe("4");
+    expect(wholeMeasure("39", 40, 150)).toBeNull();
+    expect(wholeMeasure("40", 40, 150)).toBe("40");
+    expect(wholeMeasure("150", 40, 150)).toBe("150");
+    expect(wholeMeasure("151", 40, 150)).toBeNull();
+    expect(wholeMeasure("80.5", 40, 150)).toBeNull();
     const small = energyPlan({
       age: 60,
       sex: "woman",

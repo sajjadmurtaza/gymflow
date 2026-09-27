@@ -34,6 +34,17 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
       <p className="mt-1 text-[14px] text-muted">
         {copy.bmiLabel} · {plan.bmi}
       </p>
+      <p className="mt-3 text-[15px]">
+        {
+          {
+            sedentary: copy.actStepSit,
+            light: copy.actStepLight,
+            moderate: copy.actStepModerate,
+            very: copy.actStepVery,
+            extreme: copy.actStepExtreme,
+          }[plan.activity]
+        }
+      </p>
       <p className="mt-3 text-[13px] text-muted">{copy.energyNote}</p>
     </section>
   );

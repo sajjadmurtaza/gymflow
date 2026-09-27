@@ -21,6 +21,7 @@ export type EnergyPlan = {
   start: number;
   aim: WeightAim;
   reason: BmiReason;
+  activity: ActivityLevel;
   /** Kilograms a week this target is built for. Zero when the target only holds weight. */
   weeklyKg: number;
 };
@@ -68,6 +69,26 @@ function round50(kcal: number): number {
   return Math.round(kcal / 50) * 50;
 }
 
+/** Whole units only. Empty clears. Null means the keystroke is outside the range, so the field stays as it was. */
+export function wholeMeasure(raw: string, min: number, max: number): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits === "") return "";
+  return canReach(digits, min, max) ? digits : null;
+}
+
+function canReach(digits: string, min: number, max: number): boolean {
+  const maxLen = String(Math.trunc(max)).length;
+  if (digits.length > maxLen) return false;
+  const value = Number(digits);
+  if (value >= min && value <= max) return true;
+  for (let len = digits.length + 1; len <= maxLen; len += 1) {
+    const low = Number(digits.padEnd(len, "0"));
+    const high = Number(digits.padEnd(len, "9"));
+    if (high >= min && low <= max) return true;
+  }
+  return false;
+}
+
 export function bodyStats(input: Partial<BodyStats>): BodyStats | null {
   if (
     input.age === undefined ||
@@ -79,9 +100,9 @@ export function bodyStats(input: Partial<BodyStats>): BodyStats | null {
   ) {
     return null;
   }
-  if (input.age < 15 || input.age > 100 || input.heightCm < 120 || input.heightCm > 230 || input.weightKg < 30 || input.weightKg > 250) {
-    return null;
-  }
+  if (!Number.isInteger(input.age) || input.age < 15 || input.age > 70) return null;
+  if (!Number.isInteger(input.heightCm) || input.heightCm < 120 || input.heightCm > 250) return null;
+  if (!Number.isInteger(input.weightKg) || input.weightKg < 40 || input.weightKg > 150) return null;
   return {
     age: input.age,
     sex: input.sex,
@@ -131,6 +152,7 @@ export function energyPlan(input: Partial<BodyStats>): EnergyPlan | null {
     start,
     aim,
     reason,
+    activity: stats.activity,
     weeklyKg: aim === "keep" ? 0 : band.start,
   };
 }

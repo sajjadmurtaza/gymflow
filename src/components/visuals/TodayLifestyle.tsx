@@ -10,6 +10,7 @@ import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
+import type { ActivityLevel } from "@/types";
 import { dayKey, daySignal, moveCopyKey, moveForTraining, trainingFocus } from "@/services/day";
 import { PLANK_HOLD_MS, PLANK_ROUNDS } from "@/services/phases";
 import {
@@ -53,12 +54,14 @@ export function TodayLifestyle({
   adviceCount,
   hasWorkout,
   muscles,
+  activity,
 }: {
   trainingDone: boolean;
   compact: boolean;
   adviceCount: number;
   hasWorkout: boolean;
   muscles: string[];
+  activity?: ActivityLevel;
 }) {
   const { href, locale } = useCopy();
   const copy = lifeCopy(locale);
@@ -70,7 +73,7 @@ export function TodayLifestyle({
   const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false });
   const [note, setNote] = useState("");
   const now = useWallClock(true);
-  const plan = moveForTraining(trainingFocus(muscles, trainingDone, hasWorkout), new Date(now));
+  const plan = moveForTraining(trainingFocus(muscles, trainingDone, hasWorkout), new Date(now), activity);
 
   useEffect(() => {
     const load = () => {

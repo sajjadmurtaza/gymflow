@@ -2,6 +2,7 @@
 
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
+import { wholeMeasure } from "@/services/energy";
 import type { ActivityLevel } from "@/types";
 
 const LEVELS: ActivityLevel[] = ["sedentary", "light", "moderate", "very", "extreme"];
@@ -39,7 +40,11 @@ export function BodyForm({
         <input
           inputMode="numeric"
           value={draft.age}
-          onChange={(event) => onChange({ ...draft, age: event.target.value })}
+          onChange={(event) => {
+            const next = wholeMeasure(event.target.value, 15, 70);
+            if (next === null) return;
+            onChange({ ...draft, age: next });
+          }}
           className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink outline-none"
         />
       </label>
@@ -59,18 +64,26 @@ export function BodyForm({
       <label className="mt-4 block text-[13px] text-muted">
         {copy.heightCm}
         <input
-          inputMode="decimal"
+          inputMode="numeric"
           value={draft.heightCm}
-          onChange={(event) => onChange({ ...draft, heightCm: event.target.value })}
+          onChange={(event) => {
+            const next = wholeMeasure(event.target.value, 120, 250);
+            if (next === null) return;
+            onChange({ ...draft, heightCm: next });
+          }}
           className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink outline-none"
         />
       </label>
       <label className="mt-4 block text-[13px] text-muted">
         {copy.weightKg}
         <input
-          inputMode="decimal"
+          inputMode="numeric"
           value={draft.weightKg}
-          onChange={(event) => onChange({ ...draft, weightKg: event.target.value })}
+          onChange={(event) => {
+            const next = wholeMeasure(event.target.value, 40, 150);
+            if (next === null) return;
+            onChange({ ...draft, weightKg: next });
+          }}
           className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink outline-none"
         />
       </label>
@@ -89,6 +102,19 @@ export function BodyForm({
           </button>
         ))}
       </div>
+      {draft.activity && (
+        <p className="mt-3 text-[14px] text-ink">
+          {
+            {
+              sedentary: copy.actStepSit,
+              light: copy.actStepLight,
+              moderate: copy.actStepModerate,
+              very: copy.actStepVery,
+              extreme: copy.actStepExtreme,
+            }[draft.activity]
+          }
+        </p>
+      )}
     </section>
   );
 }

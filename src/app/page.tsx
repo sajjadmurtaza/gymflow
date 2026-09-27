@@ -416,6 +416,7 @@ export default function HomePage() {
           adviceCount={advice.length}
           hasWorkout={Boolean(today)}
           muscles={today ? today.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []) : []}
+          activity={profile.activity}
         />
       )}
 

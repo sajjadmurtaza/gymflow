@@ -22,7 +22,7 @@ import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSessio
 import { dayPart, greetPart, greetTone, solarMinutes, type DayPart, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
 import { dayChecks } from "@/services/lifestyle";
-import { daysAgo, summarizeSessions } from "@/services/stats";
+import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
   completedToday,
   plannedWeek,
@@ -257,7 +257,7 @@ export default function HomePage() {
     workoutInProgress: Boolean(active),
     hasWorkoutToday: Boolean(today),
     weekDone: stats.thisWeek,
-    weekPlanned: profile.daysPerWeek,
+    weekPlanned: program?.days.length || profile.daysPerWeek,
     dismissed,
     sets: firstExercise?.sets ?? 4,
     reps: firstExercise ? `${firstExercise.repRange.min}–${firstExercise.repRange.max}` : "8–12",
@@ -317,7 +317,7 @@ export default function HomePage() {
       )}
 
       <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">{flow.forYouToday}</p>
-      {today && equipmentCount > 0 ? (
+      {today && equipmentCount > 0 && today.exercises.length > 0 ? (
         <section className="mt-3 overflow-hidden rounded-[24px] bg-surface">
           {firstExercise && <ExerciseScene id={firstExercise.exerciseId} className="h-40 w-full object-cover" />}
           <div className="p-5">
@@ -423,7 +423,7 @@ export default function HomePage() {
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.yourActivity}</p>
       <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-[24px] bg-surface">
         <Stat value={String(stats.total)} label={guide.totalWorkouts} />
-        <Stat value={`${stats.thisWeek} / ${profile.daysPerWeek}`} label={guide.thisWeek} />
+        <Stat value={`${stats.thisWeek} / ${program?.days.length || profile.daysPerWeek}`} label={guide.thisWeek} />
         <Stat value={String(stats.thisMonth)} label={guide.thisMonth} />
         <Stat value={String(stats.weeksActive)} label={guide.weeksActive} />
       </div>
@@ -435,9 +435,7 @@ export default function HomePage() {
             {daysAgo(stats.last.completedAt) === 1 ? guide.dayAgo : format(guide.daysAgo, { count: daysAgo(stats.last.completedAt) })}
           </p>
           <p className="mt-1 text-[14px] text-muted">
-            {format(guide.minutes, {
-              count: Math.max(1, Math.round((new Date(stats.last.completedAt).getTime() - new Date(stats.last.startedAt).getTime()) / 60000)),
-            })}
+            {format(guide.minutes, { count: trainedMinutes(stats.last) })}
           </p>
         </section>
       )}

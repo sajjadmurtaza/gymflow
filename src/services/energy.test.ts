@@ -31,7 +31,7 @@ describe("energy estimates", () => {
     expect(plan.start).toBe(2150);
     expect(plan.low).toBe(2150);
     expect(plan.high).toBe(2450);
-    expect(energyPlan({ ...man, goal: "muscle_gain" })?.aim).toBe("lose");
+    expect(energyPlan({ ...man, goal: "muscle_gain" })?.aim).toBe("gain");
     const fit = { ...man, weightKg: 70, goal: "strength" as const };
     expect(energyPlan(fit)?.aim).toBe("keep");
     expect(energyPlan(fit)?.weeklyKg).toBe(0);
@@ -47,9 +47,10 @@ describe("energy estimates", () => {
     expect(thin?.aim).toBe("gain");
     expect(thin?.reason).toBe("low");
     expect(thin?.weeklyKg).toBe(0.5);
-    const heavy = energyPlan({ ...man, weightKg: 110, goal: "strength" });
+    const heavy = energyPlan({ ...man, weightKg: 110, goal: "fat_loss" });
     expect(heavy?.aim).toBe("lose");
     expect(heavy?.weeklyKg).toBe(0.75);
+    expect(energyPlan({ ...man, weightKg: 110, goal: "strength" })?.aim).toBe("keep");
   });
 
   it("refuses incomplete bodies and keeps a small person above the floor", () => {

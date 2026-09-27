@@ -15,7 +15,7 @@ import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
 import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
-import { summarizeSessions } from "@/services/stats";
+import { summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
   elapsedSeconds,
   formatClock,
@@ -151,10 +151,7 @@ function WorkoutScreen() {
   }
 
   if (doneStats) {
-    const minutes = Math.max(
-      1,
-      Math.round((new Date(record.session.completedAt ?? now).getTime() - new Date(record.session.startedAt).getTime()) / 60000),
-    );
+    const minutes = trainedMinutes(record.session);
     const sets = record.session.exercises.reduce((sum, log) => sum + log.sets.length, 0);
     const timeLabel = minutes >= 60 ? formatHoursMinutes(minutes * 60_000) : String(minutes);
     const firstId = record.session.exercises[0]?.performedExerciseId ?? record.slots[0]?.exerciseId;

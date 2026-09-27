@@ -73,9 +73,15 @@ export default function ExercisesPage() {
           </li>
         ))}
       </ul>
-      <Link href={href(workoutPathForFocus(focus === "all" ? "full" : focus))} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
-        {guide.startThis}
-      </Link>
+      {owned && owned.length > 0 && list.length > 0 ? (
+        <Link href={href(workoutPathForFocus(focus === "all" ? "full" : focus))} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+          {guide.startThis}
+        </Link>
+      ) : owned ? (
+        <Link href={href("/gym")} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+          {guide.openGym}
+        </Link>
+      ) : null}
     </main>
   );
 }

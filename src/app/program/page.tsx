@@ -18,6 +18,7 @@ export default function ProgramPage() {
   const [equipmentCount, setEquipmentCount] = useState(0);
   const [daysPerWeek, setDaysPerWeek] = useState(0);
   const [minutes, setMinutes] = useState(0);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     Promise.all([loadProgram(), loadGym(), loadProfile()]).then(async ([nextProgram, gym, profile]) => {
@@ -30,6 +31,7 @@ export default function ProgramPage() {
       setEquipmentCount(gym?.availableEquipment.length ?? 0);
       setDaysPerWeek(profile?.daysPerWeek ?? 0);
       setMinutes(profile?.sessionDurationMinutes ?? 0);
+      setReady(true);
     });
   }, []);
 
@@ -57,6 +59,16 @@ export default function ProgramPage() {
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.programEyebrow}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.programTitle}</h1>
       <p className="mt-2 text-[15px] text-muted">{guide.planLead}</p>
+      {!ready ? null : !profile || equipmentCount === 0 || daysPerWeek === 0 || (program?.days.length ?? 0) === 0 ? (
+        <section className="mt-6 rounded-[20px] bg-surface p-5">
+          <h2 className="text-[22px] font-semibold">{guide.emptyGym}</h2>
+          <p className="mt-2 text-[15px] text-muted">{guide.openGym}</p>
+          <Link href={href("/gym")} className="mt-5 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+            {guide.openGym}
+          </Link>
+        </section>
+      ) : (
+      <>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Info label={guide.goalLabel} value={profile ? goalLabel(guide, profile.goal) : ""} />
         <Info label={flow.trainingDays} value={format(guide.daysPerWeek, { count: daysPerWeek })} />
@@ -107,6 +119,8 @@ export default function ProgramPage() {
             focus: trainedMuscles(program.days[0]).slice(0, 3).map((id) => muscleName(locale, id)).join(" · "),
           })}
         </p>
+      )}
+      </>
       )}
     </main>
   );

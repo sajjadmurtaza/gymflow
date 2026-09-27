@@ -16,7 +16,7 @@ import {
   workoutPathForDay,
   workoutPathForFocus,
 } from "@/services/session-plan";
-import { daysAgo, summarizeSessions } from "@/services/stats";
+import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
 import { elapsedMs, elapsedSeconds, formatClock, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
 import {
   adviceDay,
@@ -94,6 +94,23 @@ describe("timing and history math", () => {
     const stats = summarizeSessions([done, open], new Date("2026-09-26T12:00:00Z"));
     expect(stats.total).toBe(1);
     expect(stats.hours).toBe(1);
+    expect(trainedMinutes({ ...done, completedAt: new Date("2026-09-21T10:00:00Z") })).toBe(0);
+    const worked = new Date("2026-09-20T10:08:00Z");
+    expect(
+      trainedMinutes({
+        ...done,
+        completedAt: new Date("2026-09-20T22:00:00Z"),
+        exercises: [
+          {
+            exerciseId: "leg_press",
+            performedExerciseId: "leg_press",
+            wasSwapped: false,
+            sets: [{ setNumber: 1, weightKg: 40, reps: 10, completedAt: worked }],
+          },
+        ],
+      }),
+    ).toBe(8);
+    expect(trainedMinutes({ ...done, exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ setNumber: 1, weightKg: 40, reps: 10, completedAt: new Date("2026-09-20T10:50:00Z") }] }] })).toBe(60);
     expect(stats.last?.id).toBe("done");
     const weekday: WorkoutSession = {
       ...done,

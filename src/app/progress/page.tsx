@@ -32,6 +32,7 @@ export default function ProgressPage() {
   const [waterDays, setWaterDays] = useState<string[]>([]);
   const [waterRatios, setWaterRatios] = useState<number[]>([]);
   const [goalDays, setGoalDays] = useState(0);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const days = recentDayKeys(new Date());
@@ -54,6 +55,7 @@ export default function ProgressPage() {
         setWaterDays(days);
         setWaterRatios(dayWaterRatios(water, days));
         setGoalDays(goalDaysReached(water));
+        setReady(true);
       },
     );
   }, [locale]);
@@ -72,7 +74,7 @@ export default function ProgressPage() {
   return (
     <main className="px-5 pb-8 pt-12">
       <h1 className="text-[32px] font-semibold">{copy.progressTitle}</h1>
-      {stats.total === 0 ? (
+      {!ready ? null : stats.total === 0 ? (
         <section className="mt-8">
           <h2 className="text-[24px] font-semibold">{stateCopy(locale).progressEmptyTitle}</h2>
           <p className="mt-2 text-[16px] text-muted">{stateCopy(locale).progressEmptyBody}</p>

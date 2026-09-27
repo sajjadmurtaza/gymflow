@@ -43,13 +43,8 @@ export function summarizeSessions(sessions: WorkoutSession[], now = new Date()):
     return date.getMonth() === month && date.getFullYear() === year;
   });
   const weeks = new Set(done.map((session) => weekKey(at(session.completedAt))));
-  const minutes = done.reduce((sum, session) => {
-    const start = at(session.startedAt);
-    const end = at(session.completedAt);
-    if (!start || !end) return sum;
-    return sum + Math.max(1, Math.round((end - start) / 60000));
-  }, 0);
   const last = [...done].sort((a, b) => at(b.completedAt) - at(a.completedAt))[0] ?? null;
+  const minutes = done.reduce((sum, session) => sum + trainedMinutes(session), 0);
   return {
     total: done.length,
     thisWeek: thisWeek.length,
@@ -59,6 +54,20 @@ export function summarizeSessions(sessions: WorkoutSession[], now = new Date()):
     minutes,
     last,
   };
+}
+
+export function trainedMinutes(session: WorkoutSession): number {
+  const start = at(session.startedAt);
+  const closed = at(session.completedAt);
+  if (!start || !closed || closed <= start) return 0;
+  const sets = session.exercises.flatMap((log) => log.sets.map((set) => at(set.completedAt))).filter((time) => time >= start && time <= closed);
+  if (sets.length === 0) {
+    if (closed - start > 3 * 60 * 60_000) return 0;
+    return Math.max(1, Math.round((closed - start) / 60000));
+  }
+  const last = Math.max(...sets);
+  const end = closed - last > 30 * 60_000 ? last : closed;
+  return Math.max(1, Math.round((end - start) / 60000));
 }
 
 export function daysAgo(from: Date | string | number, now = new Date()): number {

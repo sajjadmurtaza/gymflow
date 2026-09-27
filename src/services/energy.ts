@@ -22,7 +22,7 @@ export type EnergyPlan = {
   aim: WeightAim;
   reason: BmiReason;
   activity: ActivityLevel;
-  /** Kilograms a week this target is built for. Zero when the target only holds weight. */
+  goal: Goal;
   weeklyKg: number;
 };
 
@@ -40,8 +40,7 @@ const FLOOR = { woman: 1200, man: 1500 } as const;
 
 function aimFor(bmi: number, goal: Goal): { aim: WeightAim; reason: BmiReason } {
   if (bmi < 18.5) return { aim: "gain", reason: "low" };
-  if (bmi >= 25) return { aim: "lose", reason: "high" };
-  if (goal === "fat_loss") return { aim: "lose", reason: "fit-lose" };
+  if (goal === "fat_loss") return { aim: "lose", reason: bmi >= 25 ? "high" : "fit-lose" };
   if (goal === "muscle_gain") return { aim: "gain", reason: "fit-gain" };
   return { aim: "keep", reason: "keep" };
 }
@@ -153,6 +152,7 @@ export function energyPlan(input: Partial<BodyStats>): EnergyPlan | null {
     aim,
     reason,
     activity: stats.activity,
+    goal: stats.goal,
     weeklyKg: aim === "keep" ? 0 : band.start,
   };
 }

@@ -4,6 +4,23 @@ GymFlow is a gym coach that runs in the browser. You pick a goal, name the equip
 
 There is no account and no server. Workouts and check-ins stay in this browser.
 
+## Screens
+
+These are one sample phone. The name, gym, and session are local data. The graphite page, lime action, and bottom tabs are the product.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/visuals/today.png" width="240" alt="Today: night greeting, Resume, and the next session"><br>Today</td>
+    <td align="center"><img src="docs/visuals/session.png" width="240" alt="Next session opened to exercise names and set ranges"><br>Session list</td>
+    <td align="center"><img src="docs/visuals/progress.png" width="240" alt="The week, companion and water cards, and training still empty"><br>Progress</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/visuals/plan.png" width="240" alt="Plan built for the saved gym, with the current goal selected"><br>Plan</td>
+    <td align="center"><img src="docs/visuals/food.png" width="240" alt="Food calorie guide after choosing the Japanese category"><br>Food calorie guide</td>
+    <td align="center"><img src="docs/visuals/privacy.png" width="240" alt="Settings privacy lock, with the warning that the passphrase cannot be recovered"><br>Privacy lock</td>
+  </tr>
+</table>
+
 ## What you can do
 
 - **Start.** Choose a goal, mark the gym's equipment, and open a generated plan. A woman or man feel only changes the shell accent.
@@ -21,14 +38,15 @@ Selecting and copying page text is blocked outside text fields. The browser's ow
 
 ## How data is stored
 
-Database name: `GymFlowDB` (IndexedDB via Dexie, schema version 10). Screens write through services. Details are in [docs/storage.md](docs/storage.md) and [docs/architecture.md](docs/architecture.md).
+Database name: `GymFlowDB` (IndexedDB via Dexie, schema version 11). Screens write through services. Details are in [docs/storage.md](docs/storage.md) and [docs/architecture.md](docs/architecture.md).
 
 - One companion day is one row: a numeric date (`20260927`) plus two integers for which modules were on and which were finished. Percentages, charts, and bests are calculated from those rows and from finished workouts.
 - A finished workout is one session: exercise ids, set counts, weight, and reps. Names, photos, and instructions stay in the exercise catalog, not in the session.
 - Water additions stay as individual entries so a glass can be removed. Fasting, meals, sleep, movement, and breathing stay as their own records because you can still edit them.
 - The exercise catalog, food catalog, and images are app files. The food plate is not written to the database.
+- Settings can turn on a privacy lock. The passphrase derives an AES-GCM key that stays in memory. IndexedDB then keeps the record id and date in the clear and stores the health details as ciphertext. GymFlow cannot recover a forgotten passphrase. Erase still deletes the local database.
 - After a workout is finished, the app asks the browser to keep site data. The browser can still refuse, and clearing site data for this address deletes the gym, workouts, and check-ins. A different address starts empty.
-- Export and import are not built.
+- Export and import are not built. There is no account and no third-party analytics script. Local storage is not a legal compliance certificate.
 
 ## Setup
 
@@ -59,7 +77,7 @@ Stack: Next.js App Router, React, TypeScript (`strict`), Tailwind CSS, Dexie.
 - `src/data` — exercise and food catalogs
 - `src/db` — Dexie schema
 - `src/i18n` — all ten locales
-- `docs` — architecture and storage
+- `docs` — architecture, storage, and the screen images in `docs/visuals`
 
 ## Changing the app
 

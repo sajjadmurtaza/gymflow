@@ -20,6 +20,7 @@ import {
 import { adviceCopy } from "@/i18n/advice";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { progressCopy } from "@/i18n/progress";
+import { privacyCopy } from "@/i18n/privacy";
 import { routineCopy } from "@/i18n/routine";
 import { stateCopy } from "@/i18n/states";
 import { localeFlag, negotiateLocale, locales, type Locale } from "@/i18n/locales";
@@ -116,6 +117,7 @@ describe("every locale has its own copy", () => {
         ["advice", adviceCopy(locale)],
         ["life", lifeCopy(locale)],
         ["progress", progressCopy(locale)],
+        ["privacy", privacyCopy[locale]],
         ["food", foodCopy(locale)],
         ["states", stateCopy(locale)],
         ["routine", routineCopy[locale]],
@@ -127,6 +129,8 @@ describe("every locale has its own copy", () => {
               ? lifeCopy("en")
               : name === "progress"
                 ? progressCopy("en")
+                : name === "privacy"
+                  ? privacyCopy.en
                 : name === "food"
                   ? foodCopy("en")
                   : name === "routine"

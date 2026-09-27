@@ -2,6 +2,7 @@ import { generateProgram } from "@/engines/generator";
 import type { EquipmentId, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
 import { anchorSavedWork } from "@/services/durable";
+import { clearPrivacyKey } from "@/services/privacy-lock";
 
 export type { ActiveWorkoutRecord };
 
@@ -131,6 +132,7 @@ export async function adviceTimerStart(key: string, now = Date.now()): Promise<n
 }
 
 export async function resetApplication(): Promise<void> {
+  clearPrivacyKey();
   await db.delete();
   await db.open();
 }

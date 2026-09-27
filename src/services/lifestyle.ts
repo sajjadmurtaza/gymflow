@@ -213,7 +213,9 @@ export async function startFastHours(hours: number, now = Date.now()): Promise<F
 }
 
 export async function endFast(id: string, now = Date.now()): Promise<void> {
-  await db.fastingSessions.update(id, { endedAt: now });
+  const row = await db.fastingSessions.get(id);
+  if (!row) return;
+  await db.fastingSessions.put({ ...row, endedAt: now });
 }
 
 export function activeFast(sessions: FastingSession[], now = Date.now()): FastingSession | null {
@@ -391,7 +393,7 @@ export async function beginMind(mode: BreathMode = "relax_breathe", now = Date.n
 export async function pauseMind(id: string, now = Date.now()): Promise<void> {
   const row = await db.mindfulnessSessions.get(id);
   if (!row || row.endedAt || row.pausedAt !== undefined) return;
-  await db.mindfulnessSessions.update(id, { pausedAt: now });
+  await db.mindfulnessSessions.put({ ...row, pausedAt: now });
 }
 
 export async function resumeMind(id: string, now = Date.now()): Promise<void> {
@@ -407,7 +409,7 @@ export async function resumeMind(id: string, now = Date.now()): Promise<void> {
 export async function pauseMove(id: string, now = Date.now()): Promise<void> {
   const row = await db.movementSessions.get(id);
   if (!row || row.endedAt || row.pausedAt !== undefined) return;
-  await db.movementSessions.update(id, { pausedAt: now });
+  await db.movementSessions.put({ ...row, pausedAt: now });
 }
 
 export async function resumeMove(id: string, now = Date.now()): Promise<void> {

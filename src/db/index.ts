@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { encodeDay } from "@/services/daily-facts";
+import { installVault } from "@/services/privacy-crypto";
 import { watchSavedTables } from "@/services/saved";
 import type {
   UserProfile,
@@ -58,6 +59,7 @@ export class GymFlowDB extends Dexie {
   dailySummaries!: Table<import("@/services/companion").DailySummary, string>;
   companionAggregate!: Table<import("@/services/companion").CompanionAggregate, string>;
   days!: Table<import("@/services/daily-facts").DailyFacts, number>;
+  privacy!: Table<import("@/services/privacy-lock").PrivacyMeta, string>;
   routineDays!: Table<import("@/services/routine").RoutineDay, string>;
   routineAggregate!: Table<import("@/services/routine").RoutineAggregate, string>;
 
@@ -121,6 +123,9 @@ export class GymFlowDB extends Dexie {
         const previous = await transaction.table("dailySummaries").toArray();
         await transaction.table("days").bulkPut(previous.map((row) => encodeDay(row.date, row)));
       });
+
+    this.version(11).stores({ privacy: "id" });
+    installVault(this);
   }
 }
 

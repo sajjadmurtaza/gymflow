@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
+import { PrivacySettings } from "@/components/shell/PrivacyLock";
 import { applyFeel } from "@/components/shell/AppShell";
 import { Icon, PageHeader, Toggle, choiceClass } from "@/components/ui/chrome";
 import { format } from "@/i18n";
@@ -190,6 +191,7 @@ export default function SettingsPage() {
         <span>{routineCopy[locale].title}</span>
         <Toggle on={routineOn.enabled} />
       </button>
+      <PrivacySettings />
       <h2 className="mt-10 text-[22px] font-semibold">{flow.resetTitle}</h2>
       <p className="mt-2 text-[15px] text-muted">{flow.resetBody}</p>
       <label className="mt-6 block text-[13px] text-muted">

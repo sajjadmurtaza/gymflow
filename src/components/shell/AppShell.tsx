@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { localeFromPath, useCopy } from "@/i18n/client";
+import { PrivacyLockScreen } from "@/components/shell/PrivacyLock";
+import { privacyStatus } from "@/services/privacy-lock";
 import { loadProfile } from "@/services/storage";
 import { Icon } from "@/components/ui/chrome";
 
@@ -163,9 +165,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
   const hideNav = bare.startsWith("/workout");
   const topLevel = TOP_LEVEL.has(bare);
+  const [gate, setGate] = useState<"checking" | "open" | "locked">("checking");
 
   useEffect(() => {
-    void loadProfile().then((profile) => applyFeel(profile?.feel));
+    void privacyStatus().then((status) => {
+      if (status === "locked") {
+        setGate("locked");
+        return;
+      }
+      setGate("open");
+      void loadProfile().then((profile) => applyFeel(profile?.feel));
+    });
   }, []);
 
   useEffect(() => {
@@ -202,18 +212,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const showChrome = gate === "open" && !hideNav;
   return (
     <div className={`relative mx-auto min-h-screen bg-graphite ${hideNav ? "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]" : `${frameClass} lg:flex`}`}>
-      {!hideNav && <SideNav />}
+      {showChrome && <SideNav />}
       <div className="min-w-0 flex-1">
-        {!hideNav && (
+        {showChrome && (
           <div className={`sticky top-0 z-20 flex min-h-12 items-center bg-graphite px-3 pt-[env(safe-area-inset-top)] ${topLevel ? "justify-end" : "justify-start"}`}>
             {topLevel ? <SettingsGear /> : <BackControl />}
           </div>
         )}
-        <div className={hideNav ? "pb-8" : "pb-36 lg:pb-12"}>{children}</div>
+        <div className={hideNav ? "pb-8" : "pb-36 lg:pb-12"}>
+          {gate === "locked" ? (
+            <PrivacyLockScreen
+              onOpen={() => {
+                setGate("open");
+                void loadProfile().then((profile) => applyFeel(profile?.feel));
+              }}
+            />
+          ) : gate === "open" ? (
+            children
+          ) : null}
+        </div>
       </div>
-      {!hideNav && <BottomNav />}
+      {showChrome && <BottomNav />}
     </div>
   );
 }

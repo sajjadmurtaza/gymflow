@@ -1,6 +1,6 @@
 # Storage
 
-Database name: `GymFlowDB`. Current Dexie schema version: **10**.
+Database name: `GymFlowDB`. Current Dexie schema version: **11**.
 
 | Version | Stores added |
 | --- | --- |
@@ -14,12 +14,15 @@ Database name: `GymFlowDB`. Current Dexie schema version: **10**.
 | 8 | `companionPreferences`, `dailySummaries`, `companionAggregate`, `routineDays`, `routineAggregate` |
 | 9 | No new stores |
 | 10 | `days` (`day` primary key). Opening copies each previous `dailySummaries` row into `days` |
+| 11 | `privacy` (`id`). Stores the salt, KDF parameters, and a verifier ciphertext. The passphrase and the AES key are not stored |
 
 Each upgrade declares only the new or changed stores. Dexie keeps the earlier stores. `src/db/migration.test.ts` writes rows at an older version and reads them after the current schema opens.
 
 ## What is saved
 
 `days` is the companion day. The key is a local calendar number such as `20260927`. `enabledMask` and `completedMask` are the six modules (water, move, mind, meals, sleep, fast). Week, month, year, and all-time views sum the rows in that date range. Those views are not stored.
+
+When Privacy Lock is on, each user row keeps its index fields (such as `day` or `id`) and stores the rest in an AES-GCM payload. Reports read those rows and decrypt them in memory. The catalogs in `src/data` stay ordinary files.
 
 A finished workout is one `workoutSessions` row: exercise ids, sets, weight, and reps. `activeWorkout` holds the single open session (`id` `current`). Exercise names and photos come from `src/data/exercises`. Food names come from `src/data/foods`. The food plate on the calorie guide is React state and is not written.
 

@@ -175,6 +175,7 @@ describe("lifestyle visuals", () => {
     expect(activeFast([], before)).toBeNull();
     expect(activeFast([{ ...session, startedAt: before - 25 * 3600_000, plannedEndAt: before }], before)).toBeNull();
     await endFast(session.id, before + 1000);
+    await endFast("missing-fast", before + 1000);
     expect(activeFast(await loadFasts(), before + 1000)).toBeNull();
   });
 

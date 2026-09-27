@@ -19,9 +19,13 @@ export type BodyDraft = {
 export function BodyForm({
   draft,
   onChange,
+  hideSex = false,
+  showActivityNote = true,
 }: {
   draft: BodyDraft;
   onChange: (next: BodyDraft) => void;
+  hideSex?: boolean;
+  showActivityNote?: boolean;
 }) {
   const { flow, locale } = useCopy();
   const copy = lifeCopy(locale);
@@ -49,19 +53,23 @@ export function BodyForm({
           className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink outline-none"
         />
       </label>
-      <p className="mt-4 text-[13px] text-muted">{copy.sex}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {(["woman", "man"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onChange({ ...draft, sex: option })}
-            className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(draft.sex === option)}`}
-          >
-            {option === "woman" ? flow.feelWoman : flow.feelMan}
-          </button>
-        ))}
-      </div>
+      {hideSex ? null : (
+        <>
+          <p className="mt-4 text-[13px] text-muted">{copy.sex}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(["woman", "man"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onChange({ ...draft, sex: option })}
+                className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(draft.sex === option)}`}
+              >
+                {option === "woman" ? flow.feelWoman : flow.feelMan}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <label className="mt-4 block text-[13px] text-muted">
         {copy.heightCm}
         <input
@@ -101,7 +109,7 @@ export function BodyForm({
           </button>
         ))}
       </div>
-      {draft.activity && (
+      {draft.activity && showActivityNote ? (
         <p className="mt-3 text-[14px] text-ink">
           {
             {
@@ -113,7 +121,7 @@ export function BodyForm({
             }[draft.activity]
           }
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

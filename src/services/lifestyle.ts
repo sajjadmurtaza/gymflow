@@ -5,11 +5,12 @@ import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases"
 import { elapsedMs, heldElapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
-export const FAST_SCHEDULES = ["16:8", "14:10", "12:12"] as const;
+export const FAST_SCHEDULES = ["6:18", "8:16", "10:14", "12:12", "14:10", "16:8"] as const;
 export type FastPreset = (typeof FAST_SCHEDULES)[number];
 export type FastSchedule = FastPreset | "custom";
 export const FAST_HOUR_MIN = 1;
 export const FAST_HOUR_MAX = 23;
+export const DEFAULT_FAST_HOURS = 6;
 
 export type WaterEntry = {
   id: string;
@@ -28,13 +29,11 @@ export type FastingSession = {
 export type FastPhase = "fasting" | "eating" | "done";
 
 export function fastHours(type: FastPreset): number {
-  if (type === "12:12") return 12;
-  if (type === "14:10") return 14;
-  return 16;
+  return clampFastHours(Number(type.slice(0, type.indexOf(":"))));
 }
 
 export function clampFastHours(hours: number): number {
-  if (!Number.isFinite(hours)) return 16;
+  if (!Number.isFinite(hours)) return DEFAULT_FAST_HOURS;
   return Math.min(FAST_HOUR_MAX, Math.max(FAST_HOUR_MIN, Math.round(hours)));
 }
 
@@ -274,8 +273,8 @@ export const DEFAULT_SLEEP: SleepPreferences = {
   id: "local",
   bedtime: "22:30",
   windDown: true,
-  lateMeal: false,
-  prepareWorkout: false,
+  lateMeal: true,
+  prepareWorkout: true,
 };
 
 export const MIND_SECONDS = 180;
@@ -373,7 +372,7 @@ export async function openMind(now = Date.now()): Promise<MindSession | undefine
   return openToday(await db.mindfulnessSessions.orderBy("startedAt").reverse().toArray(), now);
 }
 
-export async function beginMind(mode: BreathMode = "relax_breathe", now = Date.now()): Promise<MindSession> {
+export async function beginMind(mode: BreathMode = "relax_breathe", now = Date.now(), durationSeconds?: number): Promise<MindSession> {
   const existing = await openMind(now);
   if (existing) return existing;
   const pattern = breathPattern(mode);
@@ -381,7 +380,7 @@ export async function beginMind(mode: BreathMode = "relax_breathe", now = Date.n
     id: crypto.randomUUID(),
     mode,
     startedAt: now,
-    durationSeconds: Math.round(pattern.durationMs / 1000),
+    durationSeconds: durationSeconds ?? Math.round(pattern.durationMs / 1000),
     totalPausedMs: 0,
   };
   await db.mindfulnessSessions.add(session);

@@ -10,6 +10,7 @@ import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import {
+  DEFAULT_FAST_HOURS,
   FAST_SCHEDULES,
   activeFast,
   clampFastHours,
@@ -20,6 +21,7 @@ import {
   fastSpanHours,
   formatHoursMinutes,
   loadFasts,
+  presetForHours,
   startFastHours,
   type FastingSession,
 } from "@/services/lifestyle";
@@ -36,7 +38,7 @@ export default function FastingPage() {
   const { copy: app, href, locale } = useCopy();
   const copy = lifeCopy(locale);
   const [sessions, setSessions] = useState<FastingSession[]>([]);
-  const [hours, setHours] = useState(16);
+  const [hours, setHours] = useState(DEFAULT_FAST_HOURS);
   const now = useWallClock(true);
 
   async function refresh() {
@@ -181,9 +183,7 @@ export default function FastingPage() {
               {copy.longerFast}
             </button>
           </div>
-          {hours !== 16 && hours !== 14 && hours !== 12 ? (
-            <p className="mt-2 self-start text-[13px] text-muted">{copy.customFast}</p>
-          ) : null}
+          {presetForHours(hours) ? null : <p className="mt-2 self-start text-[13px] text-muted">{copy.customFast}</p>}
           <p className="mt-4 w-full text-[15px]">
             {format(copy.fromTo, {
               start: clockLabel(locale, now, now, copy.today, copy.yesterday),

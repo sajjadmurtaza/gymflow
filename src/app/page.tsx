@@ -220,7 +220,22 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-        <BodyForm draft={body} onChange={setBody} />
+        <BodyForm hideSex showActivityNote={false} draft={body} onChange={setBody} />
+        {(!name.trim() || !feel || !goal || !body.age || !body.heightCm || !body.weightKg || !body.activity) && (
+          <p className="mt-6 text-[15px] text-muted">
+            {`${flow.stillNeeded}: ${[
+              !name.trim() ? flow.yourName : "",
+              !goal ? flow.yourGoal : "",
+              !feel ? flow.feelAsk : "",
+              !body.age ? lifeCopy(locale).age : "",
+              !body.heightCm ? lifeCopy(locale).heightCm : "",
+              !body.weightKg ? lifeCopy(locale).weightKg : "",
+              !body.activity ? lifeCopy(locale).activity : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}`}
+          </p>
+        )}
         <button
           type="button"
           disabled={!name.trim() || !feel || !goal || !energyPlan({
@@ -359,9 +374,11 @@ export default function HomePage() {
         </button>
       )}
 
-      <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">{flow.forYouToday}</p>
+      <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">
+        {today || equipmentCount === 0 ? flow.forYouToday : flow.nextUp}
+      </p>
       {today && equipmentCount > 0 && today.exercises.length > 0 ? (
-        <section className="mt-3 overflow-hidden rounded-[24px] bg-surface">
+        <section className={`mt-3 overflow-hidden rounded-[24px] ${trainedToday ? "done-soft" : "bg-surface"}`}>
           {firstExercise && (
             <div className="relative">
               <ExerciseScene id={firstExercise.exerciseId} className="h-48 w-full object-cover md:h-64" flush />
@@ -400,7 +417,7 @@ export default function HomePage() {
           </Link>
         </section>
       ) : (
-        <section className="mt-3 overflow-hidden rounded-[24px] bg-surface">
+        <section className={`mt-3 overflow-hidden rounded-[24px] ${trainedToday ? "done-soft" : "bg-surface"}`}>
           {upcoming?.exercises[0] && recovery.length === 0 && (
             <div className="relative">
               <ExerciseScene id={upcoming.exercises[0].exerciseId} className="h-48 w-full object-cover md:h-64" flush />

@@ -99,6 +99,15 @@ export default function GymPage() {
         <p className="mt-2 text-[22px] font-semibold">{copy.gymHomeUse}</p>
         <p className="mt-2 text-[15px] text-muted">{copy.gymHomeLead}</p>
       </button>
+      {profile && selected.length > 0 && (
+        <button
+          type="button"
+          onClick={() => router.push(href("/"))}
+          className="fixed bottom-24 left-1/2 z-20 h-14 w-[min(calc(100%-2.5rem),390px)] -translate-x-1/2 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite lg:static lg:mt-5 lg:w-full lg:translate-x-0"
+        >
+          {guide.onboardStart}
+        </button>
+      )}
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -136,15 +145,6 @@ export default function GymPage() {
           </section>
         ))}
       </div>
-      {profile && selected.length > 0 && (
-        <button
-          type="button"
-          onClick={() => router.push(href("/"))}
-          className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-        >
-          {guide.onboardStart}
-        </button>
-      )}
       {detail && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
           <section className={`max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>

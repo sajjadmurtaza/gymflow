@@ -129,9 +129,7 @@ export function RoutineCard() {
                   onClick={() => setPicked((current) => current.map((on, item) => (item === index ? !on : on)))}
                   className="flex min-h-11 w-full items-center gap-2 text-start text-[16px]"
                 >
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full ${picked[index] ? "bg-lime text-graphite" : "ring-1 ring-line"}`}>
-                    {picked[index] ? <Icon name="check" className="h-3.5 w-3.5" /> : null}
-                  </span>
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full ${picked[index] ? "ring-2 ring-lime" : "ring-1 ring-line"}`} />
                   {idea}
                 </button>
               </li>
@@ -161,7 +159,7 @@ export function RoutineCard() {
         <div className="mt-2">
           <ul>
             {shown.map((row) => (
-              <li key={row.task.id} className="flex items-center">
+              <li key={row.task.id} className={`flex items-center rounded-[14px] ${row.done ? "done-soft" : ""}`}>
                 <RoutineMark done={row.done} label={row.task.title} onToggle={() => void toggle(row.task)} />
                 <span className={`min-w-0 flex-1 truncate text-[16px] ${row.done ? "text-muted" : ""}`}>{row.task.title}</span>
               </li>

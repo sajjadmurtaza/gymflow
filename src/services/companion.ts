@@ -20,10 +20,10 @@ export const DEFAULT_COMPANION: CompanionPreferences = {
   id: "local",
   water: true,
   move: true,
-  mind: false,
-  meals: false,
+  mind: true,
+  meals: true,
   sleep: true,
-  fast: false,
+  fast: true,
 };
 
 export type CompanionFlags = Record<CompanionModule, boolean>;

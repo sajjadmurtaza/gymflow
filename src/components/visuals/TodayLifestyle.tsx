@@ -19,6 +19,7 @@ import { DEFAULT_COMPANION, loadCompanionPrefs, type CompanionPreferences } from
 import {
   DEFAULT_MOVE,
   DEFAULT_SLEEP,
+  DEFAULT_FAST_HOURS,
   MIND_SECONDS,
   WATER_GOAL_ML,
   activeFast,
@@ -139,6 +140,7 @@ export function TodayLifestyle({
     mealLogged: flags.meals,
   });
   const left = Math.max(0, WATER_GOAL_ML - drank);
+  const movePercent = plan.kind === "walk5" || plan.kind === "walk10" ? points.walk : activityPoint(moves, now, [plan.kind]);
   const clock = current ? fastingClock(current, now) : null;
   const clockLine =
     clock && clock.phase !== "done"
@@ -191,7 +193,7 @@ export function TodayLifestyle({
 
       <div className="mt-4 flex flex-col gap-2">
         {companion.water ? (
-        <section className="rounded-[20px] bg-surface p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6">
+        <section className={`rounded-[20px] p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6 ${points.water >= 100 ? "done-soft" : "bg-surface"}`}>
           <Link href={href("/hydration")} className="flex items-center gap-3 text-ink">
             <WaterBottle ratio={bottleRatio(drank)} className="h-20 w-14 shrink-0" />
             <div>
@@ -226,28 +228,31 @@ export function TodayLifestyle({
                   kicker: copy.move,
                   title: copy[moveCopyKey(plan.kind)],
                   detail: format(copy.minutesShort, { count: Math.round(plan.seconds / 60) }),
-                  percent: plan.kind === "walk5" || plan.kind === "walk10" ? points.walk : activityPoint(moves, now, [plan.kind]),
+                  percent: movePercent,
+                  done: movePercent >= 100,
                 }
-              : null,
-            companion.move && movePrefs.dailyPlank
-              ? {
-                  id: "plank",
-                  href: href("/move/plank"),
-                  picture: "plank",
-                  kicker: copy.plank,
-                  title: copy.plankTitle,
-                  detail: format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 }),
-                  percent: points.plank,
-                }
-              : null,
+              : companion.move && movePrefs.dailyPlank
+                ? {
+                    id: "move",
+                    href: href("/move/plank"),
+                    picture: "plank",
+                    kicker: copy.move,
+                    title: copy.plankTitle,
+                    detail: format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 }),
+                    percent: points.plank,
+                    done: points.plank >= 100,
+                  }
+                : null,
             companion.mind
               ? {
               id: "mind",
               href: href("/breathe"),
               picture: "mind",
               kicker: copy.mind,
-              title: format(copy.minutesShort, { count: MIND_SECONDS / 60 }),
+              title: copy.relaxTitle,
+              detail: format(copy.minutesShort, { count: MIND_SECONDS / 60 }),
               percent: points.mind,
+              done: points.mind >= 100,
             }
               : null,
             companion.meals
@@ -257,7 +262,9 @@ export function TodayLifestyle({
               picture: "meals",
               kicker: copy.meals,
               title: flags.meals ? copy.mealDone : copy.notLogged,
+              detail: flags.meals ? undefined : copy.checkIn,
               percent: points.meals,
+              done: flags.meals,
             }
               : null,
             companion.sleep
@@ -266,16 +273,31 @@ export function TodayLifestyle({
               href: href("/sleep"),
               picture: "sleep",
               kicker: copy.sleep,
-              title: sleepLog ? formatSleepMinutes(sleepLog.durationMinutes) : copy.checkIn,
-              detail: sleepLog ? (meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder) : undefined,
+              title: sleepLog ? formatSleepMinutes(sleepLog.durationMinutes) : copy.sleepIdle,
+              detail: sleepLog ? (meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder) : copy.checkIn,
               percent: points.sleep,
+              done: Boolean(sleepLog),
             }
               : null,
           ])}
         />
 
+        {companion.move && movePrefs.dailyMove && movePrefs.dailyPlank ? (
+          <Link
+            href={href("/move/plank")}
+            className={`flex min-h-16 items-center gap-3 rounded-[20px] px-3 py-2 ${points.plank >= 100 ? "done-soft" : "bg-surface"}`}
+          >
+            <DayPicture id="plank" className="h-12 w-12 shrink-0 rounded-[14px]" />
+            <span className="min-w-0">
+              <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{copy.optionalExtra}</span>
+              <span className="mt-1 block truncate text-[14px] font-semibold leading-tight">{copy.plankTitle}</span>
+              <span className="mt-1 block truncate text-[13px] text-muted">{format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 })}</span>
+            </span>
+          </Link>
+        ) : null}
+
         {companion.fast ? (
-        <section className="rounded-[24px] bg-surface p-5">
+        <section className={`rounded-[24px] p-5 ${points.fast >= 100 ? "done-soft" : "bg-surface"}`}>
           {current && clock && clock.phase !== "done" ? (
             <Link href={href("/fasting")} className="flex items-center gap-5">
               <FastingDial
@@ -289,7 +311,8 @@ export function TodayLifestyle({
                 <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
                   {format(copy.fastChoice, { hours: fastSpanHours(current) })}
                 </p>
-                <p className="mt-2 text-[28px] font-semibold leading-none">{formatDuration(clock.remainingMs)}</p>
+                <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.12em] text-muted">{copy.elapsed}</p>
+                <p className="mt-1 text-[28px] font-semibold leading-none">{formatDuration(clock.elapsedMs)}</p>
                 <p className="mt-2 text-[14px] text-lime">{clockLine}</p>
                 <div className="mt-3">
                   <FastingKey fasting={copy.fasting} eating={copy.eating} />
@@ -298,10 +321,11 @@ export function TodayLifestyle({
             </Link>
           ) : (
             <Link href={href("/fasting")} className="flex items-center gap-5">
-              <FastingDial progress={0} fastingShare={16 / 24} percent={0} className="h-32 w-32 shrink-0" />
+              <FastingDial progress={0} fastingShare={DEFAULT_FAST_HOURS / 24} percent={0} className="h-32 w-32 shrink-0" />
               <div>
                 <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{copy.fasting}</p>
                 <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>
+                <p className="mt-2 text-[14px] text-muted">{format(copy.fastChoice, { hours: DEFAULT_FAST_HOURS })}</p>
                 <div className="mt-3">
                   <FastingKey fasting={copy.fasting} eating={copy.eating} />
                 </div>
@@ -324,6 +348,7 @@ type DayCard = {
   title: string;
   detail?: string;
   percent?: number;
+  done?: boolean;
 };
 
 function enabledCards(cards: Array<DayCard | null>): DayCard[] {
@@ -348,13 +373,14 @@ function DayTile({
   title,
   detail,
   percent,
+  done,
   layout,
 }: DayCard & { layout: "tile" | "wide" }) {
   const wide = layout === "wide";
   return (
     <Link
       href={href}
-      className={`flex min-h-20 min-w-0 items-center gap-2.5 rounded-[20px] bg-surface p-2 pr-3 ${wide ? "col-span-2 max-[360px]:col-span-1 md:col-span-1" : "col-span-1"}`}
+      className={`flex min-h-20 min-w-0 items-center gap-2.5 rounded-[20px] p-2 pr-3 ${done ? "done-soft" : "bg-surface"} ${wide ? "col-span-2 max-[360px]:col-span-1 md:col-span-1" : "col-span-1"}`}
     >
       {gear ? (
         <EquipmentIcon id={gear} className="h-14 w-14 shrink-0 rounded-[14px]" />

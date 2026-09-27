@@ -44,6 +44,7 @@ export type LifeCopy = {
   sessionReady: string;
   sessionDone: string;
   notLogged: string;
+  sleepIdle: string;
   mealDone: string;
   checkIn: string;
   viewDetails: string;
@@ -178,6 +179,7 @@ export type LifeCopy = {
   dailyMove: string;
   dailyPlank: string;
   plankTitle: string;
+  optionalExtra: string;
   plankLine: string;
   setOf: string;
   holdTime: string;
@@ -231,6 +233,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} is ready",
     sessionDone: "{name} is done",
     notLogged: "Not logged",
+    sleepIdle: "Last night",
     mealDone: "Logged",
     checkIn: "Check in",
     viewDetails: "View details",
@@ -365,6 +368,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "Daily movement",
     dailyPlank: "Daily plank",
     plankTitle: "Forearm plank",
+    optionalExtra: "Optional extra",
     plankLine: "Keep your body in a straight line. Elbows under shoulders.",
     setOf: "Set {round} of {total}",
     holdTime: "Hold time",
@@ -416,6 +420,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} está listo",
     sessionDone: "{name} ya está hecho",
     notLogged: "Sin registrar",
+    sleepIdle: "Anoche",
     mealDone: "Registrado",
     checkIn: "Registrar",
     viewDetails: "Ver detalles",
@@ -550,6 +555,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "Movimiento diario",
     dailyPlank: "Plancha diaria",
     plankTitle: "Plancha de antebrazos",
+    optionalExtra: "Extra opcional",
     plankLine: "Cuerpo en línea recta. Codos bajo los hombros.",
     setOf: "Serie {round} de {total}",
     holdTime: "Tiempo de sostén",
@@ -601,6 +607,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} est prêt",
     sessionDone: "{name} est terminé",
     notLogged: "Pas encore noté",
+    sleepIdle: "Nuit dernière",
     mealDone: "Noté",
     checkIn: "À noter",
     viewDetails: "Voir le détail",
@@ -735,6 +742,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "Mouvement quotidien",
     dailyPlank: "Gainage quotidien",
     plankTitle: "Gainage sur les avant-bras",
+    optionalExtra: "En plus, si vous voulez",
     plankLine: "Corps aligné. Coudes sous les épaules.",
     setOf: "Série {round} sur {total}",
     holdTime: "Temps de maintien",
@@ -786,6 +794,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} ist bereit",
     sessionDone: "{name} ist erledigt",
     notLogged: "Noch offen",
+    sleepIdle: "Letzte Nacht",
     mealDone: "Eingetragen",
     checkIn: "Eintragen",
     viewDetails: "Details ansehen",
@@ -920,6 +929,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "Tägliche Bewegung",
     dailyPlank: "Tägliche Planke",
     plankTitle: "Unterarmstütz",
+    optionalExtra: "Zusätzlich, wenn du magst",
     plankLine: "Körper in einer Linie. Ellbogen unter den Schultern.",
     setOf: "Satz {round} von {total}",
     holdTime: "Haltezeit",
@@ -971,6 +981,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} está pronto",
     sessionDone: "{name} está feito",
     notLogged: "Ainda sem registo",
+    sleepIdle: "Ontem à noite",
     mealDone: "Registado",
     checkIn: "Registar",
     viewDetails: "Ver detalhes",
@@ -1105,6 +1116,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "Movimento diário",
     dailyPlank: "Prancha diária",
     plankTitle: "Prancha de antebraço",
+    optionalExtra: "Extra, se quiser",
     plankLine: "Corpo numa linha reta. Cotovelos sob os ombros.",
     setOf: "Série {round} de {total}",
     holdTime: "Tempo de sustentação",
@@ -1156,6 +1168,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name}の準備ができています",
     sessionDone: "{name}は終わりました",
     notLogged: "まだ未記録",
+    sleepIdle: "昨夜",
     mealDone: "記録済み",
     checkIn: "記録する",
     viewDetails: "詳細を見る",
@@ -1290,6 +1303,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "毎日の動作",
     dailyPlank: "毎日のプランク",
     plankTitle: "前腕プランク",
+    optionalExtra: "余裕があれば",
     plankLine: "頭からかかとまで一直線。ひじは肩の下。",
     setOf: "{total} セット中 {round}",
     holdTime: "キープ時間",
@@ -1341,6 +1355,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} 준비가 되었습니다",
     sessionDone: "{name}을 마쳤습니다",
     notLogged: "아직 없음",
+    sleepIdle: "어젯밤",
     mealDone: "기록됨",
     checkIn: "기록",
     viewDetails: "자세히",
@@ -1475,6 +1490,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "매일 움직임",
     dailyPlank: "매일 플랭크",
     plankTitle: "팔꿈치 플랭크",
+    optionalExtra: "하면 좋은 추가",
     plankLine: "머리부터 발뒤꿈치까지 일직선. 팔꿈치는 어깨 아래.",
     setOf: "{total}세트 중 {round}",
     holdTime: "버티는 시간",
@@ -1526,6 +1542,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name}已准备好",
     sessionDone: "{name}已完成",
     notLogged: "尚未记录",
+    sleepIdle: "昨晚",
     mealDone: "已记录",
     checkIn: "去记录",
     viewDetails: "查看详情",
@@ -1660,6 +1677,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "每天活动",
     dailyPlank: "每天平板",
     plankTitle: "前臂平板",
+    optionalExtra: "可选加练",
     plankLine: "头到脚跟大致成一条直线。肘在肩下。",
     setOf: "第 {round} 组，共 {total} 组",
     holdTime: "保持时间",
@@ -1711,6 +1729,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} جاهز",
     sessionDone: "{name} اكتمل",
     notLogged: "غير مسجّل",
+    sleepIdle: "ليلة أمس",
     mealDone: "تم التسجيل",
     checkIn: "سجّل",
     viewDetails: "عرض التفاصيل",
@@ -1845,6 +1864,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "حركة يومية",
     dailyPlank: "بلانك يومي",
     plankTitle: "بلانك الساعد",
+    optionalExtra: "إضافة اختيارية",
     plankLine: "الجسم بخط مستقيم. المرفقان تحت الكتفين.",
     setOf: "مجموعة {round} من {total}",
     holdTime: "مدة التثبيت",
@@ -1896,6 +1916,7 @@ const copy: Record<Locale, LifeCopy> = {
     sessionReady: "{name} तैयार है",
     sessionDone: "{name} पूरा हो गया",
     notLogged: "अभी दर्ज नहीं",
+    sleepIdle: "कल रात",
     mealDone: "दर्ज हो गया",
     checkIn: "दर्ज करें",
     viewDetails: "विवरण देखें",
@@ -2030,6 +2051,7 @@ const copy: Record<Locale, LifeCopy> = {
     dailyMove: "रोज़ की गति",
     dailyPlank: "रोज़ प्लैंक",
     plankTitle: "फोरआर्म प्लैंक",
+    optionalExtra: "चाहें तो अतिरिक्त",
     plankLine: "सिर से एड़ी तक सीधी रेखा। कोहनी कंधे के नीचे।",
     setOf: "सेट {round} / {total}",
     holdTime: "रोक का समय",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui/chrome";
 import { useWallClock } from "@/components/shell/useWallClock";
@@ -27,7 +28,7 @@ function dayLabel(locale: string, dayOfWeek: number): string {
 }
 
 export default function ProgressPage() {
-  const { copy, guide, locale } = useCopy();
+  const { copy, guide, flow, href, locale } = useCopy();
   const labels = progressCopy(locale);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [program, setProgram] = useState<Program | null>(null);
@@ -42,8 +43,9 @@ export default function ProgressPage() {
   const [exercisePercent, setExercisePercent] = useState(0);
   const [showWalk, setShowWalk] = useState(true);
   const [showPlank, setShowPlank] = useState(true);
-  const [shown, setShown] = useState({ water: true, mind: false, meals: false, sleep: true, fast: false });
+  const [shown, setShown] = useState({ water: true, mind: true, meals: true, sleep: true, fast: true });
   const [ready, setReady] = useState(false);
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const now = useWallClock(true);
 
   useEffect(() => {
@@ -57,6 +59,7 @@ export default function ProgressPage() {
         setHistory(sessions);
         setProgram(saved ?? null);
         setGoal(profile?.goal ?? "muscle_gain");
+        setHasProfile(Boolean(profile));
         setCompanionRows(weekShares(summaries));
         setCompanionTotal(share(aggregate.completed, aggregate.eligible));
         setWaterOn(prefs.water);
@@ -106,7 +109,15 @@ export default function ProgressPage() {
   return (
     <main className="px-5 pb-8 pt-2">
       <PageHeader title={copy.progressTitle} />
-      {ready && points ? (
+      {ready && hasProfile === false ? (
+        <section className="mt-6 rounded-[20px] bg-surface p-5">
+          <h2 className="text-[22px] font-semibold">{guide.onboardTitle}</h2>
+          <p className="mt-2 text-[15px] text-muted">{guide.onboardBody}</p>
+          <Link href={href("/")} className="mt-5 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+            {flow.continue}
+          </Link>
+        </section>
+      ) : ready && points ? (
         <section className="mt-6 rounded-[20px] bg-surface p-5">
           <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).today}</p>
           <ul className="mt-4 space-y-3">
@@ -116,7 +127,7 @@ export default function ProgressPage() {
               plank: showPlank,
               fast: shown.fast || points.fast > 0,
             }).map((row) => (
-              <li key={row.label} className="flex items-center justify-between gap-3">
+              <li key={row.label} className={`flex items-center justify-between gap-3 rounded-[12px] ${row.percent >= 100 ? "done-soft px-3 py-2" : ""}`}>
                 <p className="text-[15px] font-semibold">{row.label}</p>
                 <p className="text-[15px] font-semibold tabular-nums text-lime">{row.percent}%</p>
               </li>

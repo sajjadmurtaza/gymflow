@@ -31,6 +31,10 @@ body {
   color: #f7f8fa;
 }
 
+.done-soft {
+  background: color-mix(in srgb, color-mix(in srgb, white 62%, var(--color-ok)) 55%, var(--color-surface));
+}
+
 html[data-feel="woman"] {
   --color-graphite: #100e0c;
   --color-surface: #181512;

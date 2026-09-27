@@ -13,7 +13,7 @@ import { findSubstitutions } from "@/engines/substitution";
 import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import type { EquipmentId, ExerciseLog, WorkoutSession } from "@/types";
+import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
 import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
@@ -63,8 +63,10 @@ function WorkoutScreen() {
   const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
   const [coach, setCoach] = useState(false);
   const writes = useRef(Promise.resolve());
-  const [seat, setSeat] = useState("");
-  const [backrest, setBackrest] = useState("");
+  const [seatDraft, setSeatDraft] = useState("");
+  const [backrestDraft, setBackrestDraft] = useState("");
+  const [draftExerciseId, setDraftExerciseId] = useState<string | null>(null);
+  const [setups, setSetups] = useState<MachineSetup[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -74,6 +76,7 @@ function WorkoutScreen() {
         setCoach(!(await loadCoachDismissed()));
         setHistory(past);
         setEquipment(gym?.availableEquipment ?? []);
+        setSetups(gym?.machineSetups ?? []);
         if (!route.known) {
           if (live) setRecord(null);
           return;
@@ -197,6 +200,20 @@ function WorkoutScreen() {
   const log = record.session.exercises[index];
   const exerciseId = log?.performedExerciseId ?? slot.exerciseId;
   const exercise = getExercise(exerciseId);
+  const savedSetup = setups.find((item) => item.exerciseId === exerciseId);
+  const editingSetup = draftExerciseId === exerciseId;
+  const seat = editingSetup ? seatDraft : (savedSetup?.seatPosition ?? "");
+  const backrest = editingSetup ? backrestDraft : (savedSetup?.backPadPosition ?? "");
+  function editSeat(value: string) {
+    if (!editingSetup) setBackrestDraft(savedSetup?.backPadPosition ?? "");
+    setDraftExerciseId(exerciseId);
+    setSeatDraft(value);
+  }
+  function editBackrest(value: string) {
+    if (!editingSetup) setSeatDraft(savedSetup?.seatPosition ?? "");
+    setDraftExerciseId(exerciseId);
+    setBackrestDraft(value);
+  }
   const timed = exercise?.movementPattern === "cardio";
   const completed = log?.sets.length ?? 0;
   const clockNow = record.pausedAt ?? now;
@@ -206,6 +223,8 @@ function WorkoutScreen() {
   const life = lifeCopy(locale);
   const left = remainingMinutes(record.slots, index, completed, resting ?? 0);
   const prior = lastLog(history, exerciseId);
+  const loggedSets = log?.sets ?? [];
+  const previousSession = lastSession(history);
   const suggestion = prior
     ? recommendProgression(exerciseId, prior, slot.repRange, prior.sets[0] ? "prev" : "prev")
     : null;
@@ -328,6 +347,34 @@ function WorkoutScreen() {
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
         <div className="h-full bg-lime" style={{ width: `${((index + completed / slot.sets) / record.slots.length) * 100}%` }} />
       </div>
+      {loggedSets.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {loggedSets.map((set) => (
+            <li key={set.setNumber} className="flex items-center justify-between rounded-[14px] bg-surface px-4 py-3">
+              <span className="text-[14px] text-muted">{format(guide.setOf, { current: set.setNumber, total: slot.sets })}</span>
+              <span className="text-[16px] font-semibold tabular-nums">
+                {timed ? format(guide.minutes, { count: set.reps }) : `${set.weightKg} ${copy.workoutUnit} · ${set.reps}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {previousSession && (
+        <section className="mt-3 rounded-[16px] bg-surface p-4">
+          <p className="text-[13px] text-muted">{guide.lastWorkout}</p>
+          <ul className="mt-2 space-y-2">
+            {previousSession.exercises.filter((item) => item.sets.length > 0).map((item) => (
+              <li key={item.performedExerciseId} className="flex items-center justify-between gap-3 text-[15px]">
+                <span className="min-w-0 truncate">{exerciseName(locale, item.performedExerciseId)}</span>
+                <span className="shrink-0 tabular-nums text-muted">
+                  {item.sets[0]?.weightKg ? `${item.sets[0].weightKg} ${copy.workoutUnit} · ` : ""}
+                  {item.sets.map((set) => set.reps).join("·")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mt-3 flex gap-2">
         <button
           type="button"
@@ -388,17 +435,45 @@ function WorkoutScreen() {
       )}
       {tab === "setup" && (
         <div className="mt-4 space-y-3 text-[15px]">
-          <p className="text-[13px] text-muted">{flow.savedSetup}</p>
-          <label className="block text-[13px] text-muted">
-            {flow.seat}
-            <input value={seat} onChange={(event) => setSeat(event.target.value)} onBlur={() => void remember(exerciseId, seat, backrest)} className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink" />
-          </label>
-          <label className="block text-[13px] text-muted">
-            {flow.backrest}
-            <input value={backrest} onChange={(event) => setBackrest(event.target.value)} onBlur={() => void remember(exerciseId, seat, backrest)} className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink" />
-          </label>
-          {steps.map((line) => (
-            <p key={line}>{line}</p>
+          {exercise?.equipment.every((id) => id === "bodyweight") ? (
+            <p>{flow.noMachineSetup}</p>
+          ) : (
+            <>
+              <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-muted">
+                {seat.trim() || backrest.trim() ? flow.lastSetupTitle : flow.machineSetup}
+              </p>
+              <p className="text-muted">
+                {seat.trim() || backrest.trim() ? flow.lastSetupWhy : flow.setupFirst}
+              </p>
+              <label className="block">
+                {flow.seatPosition}
+                <input
+                  value={seat}
+                  placeholder={flow.addPosition}
+                  onChange={(event) => editSeat(event.target.value)}
+                  onBlur={() => void remember(exerciseId, seat, backrest)}
+                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+                />
+              </label>
+              <label className="block">
+                {flow.backrestPosition}
+                <input
+                  value={backrest}
+                  placeholder={flow.addPosition}
+                  onChange={(event) => editBackrest(event.target.value)}
+                  onBlur={() => void remember(exerciseId, seat, backrest)}
+                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+                />
+              </label>
+              <p className="text-[14px] text-muted">{flow.setupMark}</p>
+              {seat.trim() || backrest.trim() ? null : <p className="text-[14px] text-muted">{flow.setupOptional}</p>}
+            </>
+          )}
+          {steps.map((line, index) => (
+            <p key={line}>
+              <span className="me-2 text-lime">{index + 1}</span>
+              {line}
+            </p>
           ))}
         </div>
       )}
@@ -522,12 +597,14 @@ function WorkoutScreen() {
   async function remember(id: string, nextSeat: string, nextBack: string) {
     const gym = await loadGym();
     if (!gym) return;
+    const seatPosition = nextSeat.trim();
+    const backPadPosition = nextBack.trim();
     const others = gym.machineSetups.filter((item) => item.exerciseId !== id);
-    await saveGym({
-      ...gym,
-      machineSetups: [...others, { exerciseId: id, seatPosition: nextSeat, backPadPosition: nextBack, savedAt: new Date() }],
-      updatedAt: new Date(),
-    });
+    const machineSetups = seatPosition || backPadPosition
+      ? [...others, { exerciseId: id, seatPosition: seatPosition || undefined, backPadPosition: backPadPosition || undefined, savedAt: new Date() }]
+      : others;
+    await saveGym({ ...gym, machineSetups, updatedAt: new Date() });
+    setSetups(machineSetups);
   }
 }
 
@@ -555,6 +632,14 @@ function lastLog(history: WorkoutSession[], exerciseId: string): ExerciseLog | n
     if (log) return log;
   }
   return null;
+}
+
+function lastSession(history: WorkoutSession[]): WorkoutSession | null {
+  return (
+    [...history]
+      .filter((session) => session.completedAt && session.exercises.some((item) => item.sets.length > 0))
+      .sort((a, b) => new Date(b.completedAt ?? 0).getTime() - new Date(a.completedAt ?? 0).getTime())[0] ?? null
+  );
 }
 
 function Adjuster({

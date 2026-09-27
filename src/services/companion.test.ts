@@ -17,14 +17,15 @@ import {
 } from "@/services/companion";
 
 const flags = { water: true, move: false, mind: true, meals: false, sleep: true, fast: false };
+const savedChoice = { ...DEFAULT_COMPANION, mind: false, meals: false, fast: false };
 
 describe("companion progress", () => {
-  it("starts with water, move, and sleep, and leaves mind, meals, and fasting off", async () => {
+  it("starts with every companion preference on", async () => {
     await db.delete();
     await db.open();
     expect(await loadCompanionAggregate()).toEqual({ id: "local", eligible: 0, completed: 0 });
     expect(await loadCompanionPrefs()).toEqual(DEFAULT_COMPANION);
-    expect(DEFAULT_COMPANION).toMatchObject({ water: true, move: true, mind: false, meals: false, sleep: true, fast: false });
+    expect(DEFAULT_COMPANION).toMatchObject({ water: true, move: true, mind: true, meals: true, sleep: true, fast: true });
     const saved = await saveCompanionPrefs({ ...DEFAULT_COMPANION, mind: false, fast: false });
     expect(await loadCompanionPrefs()).toEqual(saved);
     expect(moduleMark(false, true)).toBe("off");
@@ -35,15 +36,15 @@ describe("companion progress", () => {
   it("counts only enabled modules and keeps a past day when today changes", async () => {
     await db.delete();
     await db.open();
-    const monday = summaryFrom("2032-01-05", DEFAULT_COMPANION, flags);
+    const monday = summaryFrom("2032-01-05", savedChoice, flags);
     expect(monday.enabledCount).toBe(3);
     expect(monday.completedCount).toBe(2);
     expect(monday.mind).toBe("off");
     expect(await commitCompanionDay(monday)).toEqual({ id: "local", eligible: 3, completed: 2 });
 
-    const tuesday = summaryFrom("2032-01-06", DEFAULT_COMPANION, { ...flags, meals: true, water: false });
+    const tuesday = summaryFrom("2032-01-06", savedChoice, { ...flags, meals: true, water: false });
     expect(await commitCompanionDay(tuesday)).toEqual({ id: "local", eligible: 6, completed: 3 });
-    const revised = summaryFrom("2032-01-06", { ...DEFAULT_COMPANION, water: false }, { ...flags, water: false });
+    const revised = summaryFrom("2032-01-06", { ...savedChoice, water: false }, { ...flags, water: false });
     expect(await commitCompanionDay(revised)).toEqual({ id: "local", eligible: 5, completed: 3 });
     expect(await loadDailySummaries(["2032-01-05", "2032-01-06", "missing"])).toEqual([monday, revised]);
     expect(await loadCompanionAggregate()).toEqual({ id: "local", eligible: 5, completed: 3 });
@@ -52,8 +53,8 @@ describe("companion progress", () => {
 
   it("derives week and all-time percentages without storing them", () => {
     const rows = [
-      summaryFrom("2032-01-05", DEFAULT_COMPANION, flags),
-      summaryFrom("2032-01-06", DEFAULT_COMPANION, { ...flags, water: false, sleep: false }),
+      summaryFrom("2032-01-05", savedChoice, flags),
+      summaryFrom("2032-01-06", savedChoice, { ...flags, water: false, sleep: false }),
     ];
     expect(weekShares(rows).overall).toBe(33);
     expect(weekShares(rows).modules).toEqual({ water: 50, move: 0, mind: null, meals: null, sleep: 50, fast: null });

@@ -79,8 +79,8 @@ export function FastingDial({
     };
   });
 
-  const head = 12;
-  const ahead = 24;
+  const head = 8;
+  const ahead = 16;
   const along = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     return { x: 60 + radius * Math.sin(a), y: 60 - radius * Math.cos(a) };
@@ -125,7 +125,7 @@ export function FastingDial({
           fill="#f7f8fa"
         />
         <g style={{ transform: `rotate(${placed(-turn * 360)}deg)`, transformOrigin: "60px 16px", transformBox: "view-box" }}>
-          <g transform="translate(60 16) scale(0.78) translate(-12 -13.5)">
+          <g transform="translate(60 16) scale(0.5) translate(-12 -13.5)">
             <path
               fill="#ff3b1f"
               d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"

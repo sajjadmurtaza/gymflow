@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useWallClock } from "@/components/shell/useWallClock";
+import { format } from "@/i18n";
+import { useCopy } from "@/i18n/client";
+import { lifeCopy } from "@/i18n/lifestyle";
+import { moveCopyKey, moveForTraining, planByKind, sessionLeft, trainingFocus, type MovePlan } from "@/services/day";
+import { getExercise } from "@/data/exercises/catalog";
+import { PlankFigure } from "@/components/visuals/PlankFigure";
+import { beginMove, finishMove, formatDuration, loadMovePrefs, openMove, pauseMove, resumeMove, type MovementSession } from "@/services/lifestyle";
+import { phaseClock, phaseColorToken, phaseFrame, phaseListDuration, phaseSeconds, plankPhases, plankRound, PLANK_ROUNDS } from "@/services/phases";
+import { completedToday } from "@/services/recommendations";
+import { loadHistory, loadProgram, mondayIndex } from "@/services/storage";
+import { formatClock } from "@/services/timing";
+
+export default function MovePage() {
+  const { locale } = useCopy();
+  const copy = lifeCopy(locale);
+  const [session, setSession] = useState<MovementSession | null>(null);
+  const [plan, setPlan] = useState<MovePlan | null>(null);
+  const [dailyPlank, setDailyPlank] = useState(false);
+  const live = Boolean(session && session.endedAt === undefined);
+  const now = useWallClock(live, session?.rounds ? 100 : 1000);
+  const activePlan = session ? planByKind(session.kind) : plan;
+  const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now) : (activePlan?.seconds ?? 0) * 1000;
+
+  useEffect(() => {
+    void Promise.all([openMove(), loadProgram(), loadHistory(), loadMovePrefs()]).then(async ([open, program, history, prefs]) => {
+      setDailyPlank(prefs.dailyPlank);
+      const today = program?.days.find((day) => day.dayOfWeek === mondayIndex()) ?? null;
+      const muscles = today?.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []) ?? [];
+      const nextPlan = moveForTraining(trainingFocus(muscles, completedToday(history), Boolean(today)));
+      setPlan(open ? planByKind(open.kind) : nextPlan);
+      const timedOut = open?.rounds
+        ? phaseFrame(phaseClock(open), plankPhases(open.rounds), Date.now(), false)?.done === true
+        : Boolean(open && sessionLeft(open.startedAt, open.durationSeconds, Date.now()) === 0);
+      if (open && open.endedAt === undefined && timedOut) {
+        const endedAt = open.startedAt + open.durationSeconds * 1000 + (open.totalPausedMs ?? 0);
+        await finishMove(open.id, endedAt);
+        setSession({ ...open, endedAt });
+        return;
+      }
+      setSession(open ?? null);
+    });
+  }, []);
+
+  const done = Boolean(session?.endedAt) || (session !== null && !session.rounds && left === 0);
+  const showPlank = dailyPlank && (!session || Boolean(session.rounds));
+  const phases = plankPhases(session?.rounds ?? PLANK_ROUNDS);
+  const plankFrame = session?.rounds ? phaseFrame(phaseClock(session), phases, now, false) : null;
+  const plankRoundNow = plankRound(phases, plankFrame?.phaseIndex ?? 0, session?.rounds ?? PLANK_ROUNDS);
+  const plankColor = phaseColorToken(plankFrame?.id ?? "active", Boolean(session?.pausedAt));
+
+  useEffect(() => {
+    if (!session?.rounds || session.endedAt || session.pausedAt || !plankFrame?.done) return;
+    const current = session;
+    void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+  }, [plankFrame?.done, session]);
+
+  if (showPlank) {
+    return (
+      <main className="px-5 pb-8 pt-12 text-center">
+        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
+        <h1 className="mt-2 text-[32px] font-semibold">{copy.plankTitle}</h1>
+        <p className="mt-2 text-[15px] text-muted">{format(copy.setOf, plankRoundNow)}</p>
+        <PlankFigure className="mx-auto mt-6 h-36 w-full text-ink" />
+        <p className="mt-4 text-[15px] text-muted">{copy.plankLine}</p>
+        <p className="mt-6 text-[40px] font-semibold tabular-nums" style={{ color: plankColor }}>
+          {session ? formatClock(phaseSeconds(plankFrame?.phaseRemainingMs ?? 0)) : format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: 30 })}
+        </p>
+        <p className="text-[13px] text-muted">{copy.holdTime}</p>
+        {plankFrame?.id === "rest" ? null : (
+          <p className="mt-3 text-[14px] text-muted">{format(copy.nextRest, { seconds: 30 })}</p>
+        )}
+        {!session?.endedAt && (
+          <div className="mt-8 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="h-14 rounded-[20px] bg-surface text-[17px] font-semibold"
+              onClick={() => {
+                if (!session) {
+                  const seconds = Math.round(phaseListDuration(plankPhases(PLANK_ROUNDS)) / 1000);
+                  void beginMove("plank", seconds, Date.now(), PLANK_ROUNDS).then(setSession);
+                  return;
+                }
+                const current = session;
+                if (current.pausedAt) {
+                  void resumeMove(current.id).then(() => openMove().then((open) => setSession(open ?? current)));
+                  return;
+                }
+                void pauseMove(current.id).then(() => setSession({ ...current, pausedAt: Date.now() }));
+              }}
+            >
+              {!session ? copy.start : session.pausedAt ? copy.resume : copy.pause}
+            </button>
+            <button
+              type="button"
+              className="h-14 rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+              onClick={() => {
+                if (!session || session.endedAt) return;
+                const current = session;
+                void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+              }}
+            >
+              {copy.endSession}
+            </button>
+          </div>
+        )}
+        {session?.endedAt && <p className="mt-8 text-[17px] font-semibold">{copy.doneToday}</p>}
+      </main>
+    );
+  }
+
+  return (
+    <main className="px-5 pb-8 pt-12 text-center">
+      <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
+      <h1 className="mt-2 text-[32px] font-semibold">{activePlan ? copy[moveCopyKey(activePlan.kind)] : copy.move}</h1>
+      <div className="relative mx-auto mt-8 h-52 w-52">
+        <svg viewBox="0 0 120 120" className="h-full w-full text-lime" aria-hidden="true">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="8" />
+          <circle
+            cx="60"
+            cy="60"
+            r="46"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="8"
+            strokeDasharray={`${Math.max(0, 1 - left / Math.max(1, (activePlan?.seconds ?? 1) * 1000)) * 289} 289`}
+            strokeLinecap="round"
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
+        <p className="absolute inset-0 flex items-center justify-center text-[28px] font-semibold tabular-nums">
+          {formatDuration(done ? 0 : left)}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+        onClick={() => {
+          if (!session && activePlan) {
+            void beginMove(activePlan.kind, activePlan.seconds).then(setSession);
+            return;
+          }
+          if (!session || session.endedAt) return;
+          const current = session;
+          void finishMove(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+        }}
+      >
+        {done ? copy.doneToday : session ? copy.endSession : copy.start}
+      </button>
+      <p className="mt-4 text-[15px] text-muted">
+        {format(copy.minutesShort, { count: Math.round((activePlan?.seconds ?? 0) / 60) })}
+      </p>
+    </main>
+  );
+}

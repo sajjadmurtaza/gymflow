@@ -1,4 +1,6 @@
 import { db } from "@/db";
+import { dayKey, type MoveKind } from "@/services/day";
+import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
 import { elapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
@@ -156,4 +158,237 @@ export async function endFast(id: string, now = Date.now()): Promise<void> {
 
 export function activeFast(sessions: FastingSession[], now = Date.now()): FastingSession | null {
   return sessions.find((session) => !session.endedAt && now < session.startedAt + 24 * 60 * 60 * 1000) ?? null;
+}
+
+export type MovementSession = {
+  id: string;
+  kind: MoveKind;
+  startedAt: number;
+  durationSeconds: number;
+  rounds?: number;
+  pausedAt?: number;
+  totalPausedMs?: number;
+  endedAt?: number;
+};
+
+export type MindSession = {
+  id: string;
+  mode?: BreathMode;
+  startedAt: number;
+  durationSeconds: number;
+  pausedAt?: number;
+  totalPausedMs?: number;
+  endedAt?: number;
+};
+
+export type MealCheckin = {
+  id: string;
+  day: string;
+  fruit: boolean;
+  protein: boolean;
+  goal: boolean;
+};
+
+export type SleepPreferences = {
+  id: "local";
+  bedtime: string;
+  windDown: boolean;
+  lateMeal: boolean;
+  prepareWorkout: boolean;
+};
+
+export const DEFAULT_SLEEP: SleepPreferences = {
+  id: "local",
+  bedtime: "22:30",
+  windDown: true,
+  lateMeal: false,
+  prepareWorkout: false,
+};
+
+export const MIND_SECONDS = 180;
+
+export const SLEEP_BENCHMARK_MINUTES = 7 * 60;
+export const SLEEP_PRESET_MINUTES = [300, 360, 420, 480, 540] as const;
+export type SleepQuality = "restless" | "okay" | "rested";
+
+export type SleepCheckin = {
+  id: string;
+  date: string;
+  durationMinutes: number;
+  quality?: SleepQuality;
+  loggedAt: number;
+};
+
+export type MovePreferences = {
+  id: "local";
+  dailyMove: boolean;
+  dailyPlank: boolean;
+};
+
+export const DEFAULT_MOVE: MovePreferences = {
+  id: "local",
+  dailyMove: true,
+  dailyPlank: false,
+};
+
+export function meetsSleepBenchmark(minutes: number): boolean {
+  return minutes >= SLEEP_BENCHMARK_MINUTES;
+}
+
+export function formatSleepMinutes(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${hours}h ${String(rest).padStart(2, "0")}m`;
+}
+
+export function nudgeSleep(minutes: number, delta: number): number {
+  return Math.min(16 * 60, Math.max(0, minutes + delta));
+}
+
+export function mindMode(session: Pick<MindSession, "mode">): BreathMode {
+  return isBreathMode(session.mode) ? session.mode : "relax_breathe";
+}
+
+async function openToday<T extends { startedAt: number; endedAt?: number }>(
+  rows: T[],
+  now: number,
+): Promise<T | undefined> {
+  const start = dayStart(now);
+  return rows.find((row) => row.startedAt >= start && row.endedAt === undefined);
+}
+
+export async function loadSleep(): Promise<SleepPreferences> {
+  return (await db.sleepPreferences.get("local")) ?? DEFAULT_SLEEP;
+}
+
+export async function saveSleep(next: SleepPreferences): Promise<SleepPreferences> {
+  const saved: SleepPreferences = { ...next, id: "local" };
+  await db.sleepPreferences.put(saved);
+  return saved;
+}
+
+export async function openMove(now = Date.now()): Promise<MovementSession | undefined> {
+  return openToday(await db.movementSessions.orderBy("startedAt").reverse().toArray(), now);
+}
+
+export async function beginMove(kind: MoveKind, seconds: number, now = Date.now(), rounds?: number): Promise<MovementSession> {
+  const existing = await openMove(now);
+  if (existing) return existing;
+  const session: MovementSession = { id: crypto.randomUUID(), kind, startedAt: now, durationSeconds: seconds, rounds };
+  await db.movementSessions.add(session);
+  return session;
+}
+
+export async function finishMove(id: string, now = Date.now()): Promise<void> {
+  await db.movementSessions.update(id, { endedAt: now });
+}
+
+export async function openMind(now = Date.now()): Promise<MindSession | undefined> {
+  return openToday(await db.mindfulnessSessions.orderBy("startedAt").reverse().toArray(), now);
+}
+
+export async function beginMind(mode: BreathMode = "relax_breathe", now = Date.now()): Promise<MindSession> {
+  const existing = await openMind(now);
+  if (existing) return existing;
+  const pattern = breathPattern(mode);
+  const session: MindSession = {
+    id: crypto.randomUUID(),
+    mode,
+    startedAt: now,
+    durationSeconds: Math.round(pattern.durationMs / 1000),
+    totalPausedMs: 0,
+  };
+  await db.mindfulnessSessions.add(session);
+  return session;
+}
+
+export async function pauseMind(id: string, now = Date.now()): Promise<void> {
+  const row = await db.mindfulnessSessions.get(id);
+  if (!row || row.endedAt || row.pausedAt !== undefined) return;
+  await db.mindfulnessSessions.update(id, { pausedAt: now });
+}
+
+export async function resumeMind(id: string, now = Date.now()): Promise<void> {
+  const row = await db.mindfulnessSessions.get(id);
+  if (!row?.pausedAt) return;
+  await db.mindfulnessSessions.put({
+    ...row,
+    pausedAt: undefined,
+    totalPausedMs: (row.totalPausedMs ?? 0) + Math.max(0, now - row.pausedAt),
+  });
+}
+
+export async function pauseMove(id: string, now = Date.now()): Promise<void> {
+  const row = await db.movementSessions.get(id);
+  if (!row || row.endedAt || row.pausedAt !== undefined) return;
+  await db.movementSessions.update(id, { pausedAt: now });
+}
+
+export async function resumeMove(id: string, now = Date.now()): Promise<void> {
+  const row = await db.movementSessions.get(id);
+  if (!row?.pausedAt) return;
+  await db.movementSessions.put({
+    ...row,
+    pausedAt: undefined,
+    totalPausedMs: (row.totalPausedMs ?? 0) + Math.max(0, now - row.pausedAt),
+  });
+}
+
+export async function finishMind(id: string, now = Date.now()): Promise<void> {
+  await db.mindfulnessSessions.update(id, { endedAt: now });
+}
+
+export async function loadMeal(day: string): Promise<MealCheckin | undefined> {
+  return db.mealCheckins.get(day);
+}
+
+export async function saveMeal(entry: MealCheckin): Promise<MealCheckin> {
+  await db.mealCheckins.put(entry);
+  return entry;
+}
+
+export async function windMarked(day: string): Promise<boolean> {
+  return Boolean(await db.windDownMarks.get(day));
+}
+
+export async function markWind(day: string): Promise<void> {
+  await db.windDownMarks.put({ id: day });
+}
+
+export async function loadMovePrefs(): Promise<MovePreferences> {
+  return (await db.movePreferences.get("local")) ?? DEFAULT_MOVE;
+}
+
+export async function saveMovePrefs(next: MovePreferences): Promise<MovePreferences> {
+  const saved: MovePreferences = { ...next, id: "local" };
+  await db.movePreferences.put(saved);
+  return saved;
+}
+
+export async function loadSleepCheckin(day: string): Promise<SleepCheckin | undefined> {
+  return db.sleepCheckins.get(day);
+}
+
+export async function saveSleepCheckin(entry: SleepCheckin): Promise<SleepCheckin> {
+  await db.sleepCheckins.put(entry);
+  return entry;
+}
+
+export async function finishedToday(kind: "move" | "mind", now = Date.now()): Promise<boolean> {
+  const start = dayStart(now);
+  const rows = kind === "move" ? await db.movementSessions.toArray() : await db.mindfulnessSessions.toArray();
+  return rows.some((row) => row.startedAt >= start && row.endedAt !== undefined);
+}
+
+export async function lifestyleMarks(days: string[]): Promise<{ move: string[]; mind: string[]; meals: string[] }> {
+  const wanted = new Set(days);
+  const moves = await db.movementSessions.toArray();
+  const minds = await db.mindfulnessSessions.toArray();
+  const meals = await db.mealCheckins.toArray();
+  return {
+    move: [...new Set(moves.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
+    mind: [...new Set(minds.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
+    meals: meals.filter((row) => wanted.has(row.day)).map((row) => row.day),
+  };
 }

@@ -1,0 +1,149 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useWallClock } from "@/components/shell/useWallClock";
+import { BreathingPhaseView } from "@/components/visuals/BreathingPhaseView";
+import { format } from "@/i18n";
+import { useCopy } from "@/i18n/client";
+import { lifeCopy, type LifeCopy } from "@/i18n/lifestyle";
+import { beginMind, finishMind, mindMode, openMind, pauseMind, resumeMind, type MindSession } from "@/services/lifestyle";
+import {
+  BREATH_MODES,
+  breathPattern,
+  phaseClock,
+  phaseColorToken,
+  phaseFrame,
+  phaseScale,
+  phaseSeconds,
+  type BreathMode,
+} from "@/services/phases";
+import { formatClock } from "@/services/timing";
+
+function phaseName(id: string, copy: LifeCopy): string {
+  if (id === "exhale") return copy.phaseExhale;
+  if (id === "hold") return copy.phaseHold;
+  return copy.phaseInhale;
+}
+
+function cueFor(mode: BreathMode, copy: LifeCopy): string {
+  if (mode === "box_breathing") return copy.boxCue;
+  if (mode === "belly_breathing") return copy.bellyCue;
+  return copy.relaxCue;
+}
+
+export default function BreathePage() {
+  const { locale } = useCopy();
+  const copy = lifeCopy(locale);
+  const [session, setSession] = useState<MindSession | null>(null);
+  const live = Boolean(session && session.endedAt === undefined);
+  const now = useWallClock(live, 100);
+  const mode = session ? mindMode(session) : "relax_breathe";
+  const pattern = breathPattern(mode);
+  const frame = session ? phaseFrame(phaseClock(session), pattern.phases, now, true) : null;
+  const paused = Boolean(session?.pausedAt);
+
+  useEffect(() => {
+    void openMind().then(async (open) => {
+      if (!open) {
+        setSession(null);
+        return;
+      }
+      const next = breathPattern(mindMode(open));
+      const picture = phaseFrame(phaseClock(open), next.phases, Date.now(), true);
+      if (picture?.done && open.endedAt === undefined) {
+        const endedAt = open.startedAt + open.durationSeconds * 1000 + (open.totalPausedMs ?? 0);
+        await finishMind(open.id, endedAt);
+        setSession({ ...open, endedAt });
+        return;
+      }
+      setSession(open);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!session || session.endedAt || session.pausedAt || !frame?.done) return;
+    const current = session;
+    void finishMind(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+  }, [frame?.done, session]);
+
+  const titles: Record<BreathMode, string> = {
+    relax_breathe: copy.relaxTitle,
+    box_breathing: copy.boxTitle,
+    belly_breathing: copy.bellyTitle,
+  };
+  const leads: Record<BreathMode, string> = {
+    relax_breathe: copy.relaxLead,
+    box_breathing: copy.boxLead,
+    belly_breathing: copy.bellyLead,
+  };
+
+  if (!session) {
+    return (
+      <main className="px-5 pb-8 pt-12">
+        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
+        <h1 className="mt-2 text-[32px] font-semibold">{copy.relaxTitle}</h1>
+        <p className="mt-2 text-[15px] text-muted">{copy.breathNote}</p>
+        <div className="mt-6 space-y-2">
+          {BREATH_MODES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              onClick={() => void beginMind(choice).then(setSession)}
+              className="block w-full rounded-[20px] bg-surface p-5 text-left"
+            >
+              <p className="text-[18px] font-semibold">{titles[choice]}</p>
+              <p className="mt-1 text-[15px] text-muted">{leads[choice]}</p>
+              <p className="mt-3 text-[14px] text-muted">
+                {format(copy.minutesShort, { count: Math.round(breathPattern(choice).durationMs / 60_000) })}
+              </p>
+            </button>
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  const color = phaseColorToken(frame?.id ?? "inhale", paused);
+  const scale = paused || !frame ? 1 : phaseScale(frame.motion, frame.phaseElapsedMs, frame.phaseDurationMs);
+  const hold = frame?.motion === "hold" && !paused;
+
+  return (
+    <BreathingPhaseView
+      kicker={copy.mind}
+      title={titles[mode]}
+      remaining={formatClock(Math.ceil((frame?.sessionRemainingMs ?? 0) / 1000))}
+      remainingLabel={copy.left}
+      phaseLabel={paused ? copy.pause : phaseName(frame?.id ?? "inhale", copy)}
+      phaseCountdown={String(phaseSeconds(frame?.phaseRemainingMs ?? 0)).padStart(2, "0")}
+      color={color}
+      ringProgress={(frame?.phaseElapsedMs ?? 0) / Math.max(1, frame?.phaseDurationMs ?? 1)}
+      scale={scale}
+      paused={paused}
+      pulsing={hold}
+      cue={cueFor(mode, copy)}
+      pauseLabel={session.endedAt ? undefined : paused ? copy.resume : copy.pause}
+      endLabel={session.endedAt ? undefined : copy.endSession}
+      doneLabel={session.endedAt ? copy.doneToday : undefined}
+      onPause={
+        session.endedAt
+          ? undefined
+          : () => {
+              const current = session;
+              if (current.pausedAt) {
+                void resumeMind(current.id).then(() => openMind().then((open) => setSession(open ?? current)));
+                return;
+              }
+              void pauseMind(current.id).then(() => setSession({ ...current, pausedAt: Date.now() }));
+            }
+      }
+      onEnd={
+        session.endedAt
+          ? undefined
+          : () => {
+              const current = session;
+              void finishMind(current.id).then(() => setSession({ ...current, endedAt: Date.now() }));
+            }
+      }
+    />
+  );
+}

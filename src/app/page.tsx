@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { applyFeel } from "@/components/shell/AppShell";
+import { applyFeel, SettingsGear } from "@/components/shell/AppShell";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
@@ -72,12 +72,22 @@ export default function HomePage() {
     };
   }, []);
 
-  if (profile === undefined) return <main className="px-5 pt-16 text-muted">{copy.homeToday}</main>;
+  if (profile === undefined) {
+    return (
+      <main className="flex items-center justify-between px-5 pt-8 text-muted">
+        <p>{copy.homeToday}</p>
+        <SettingsGear />
+      </main>
+    );
+  }
 
   if (!profile) {
     return (
-      <main className="px-5 pb-10 pt-16">
-        <p className="text-[13px] tracking-[0.14em] text-muted">{copy.homeGreeting}</p>
+      <main className="px-5 pb-10 pt-8">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] tracking-[0.14em] text-muted">{copy.homeGreeting}</p>
+          <SettingsGear />
+        </div>
         <h1 className="mt-2 text-[32px] font-semibold leading-tight">{guide.onboardTitle}</h1>
         <p className="mt-4 text-[15px] text-muted">{guide.onboardBody}</p>
         <label className="mt-8 block text-[13px] text-muted">
@@ -113,7 +123,7 @@ export default function HomePage() {
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${feel === "woman" ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
           >
-            {flow.feelGirl}
+            {flow.feelWoman}
           </button>
           <button
             type="button"
@@ -220,29 +230,12 @@ export default function HomePage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <p className="text-[15px] text-muted">{copy.homeGreeting}</p>
-      <h1 className="mt-1 text-[32px] font-semibold leading-tight">{profile.name || copy.homeToday}</h1>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        {(["woman", "man"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => {
-              const next = { ...profile, feel: option, updatedAt: new Date() };
-              void saveProfile(next).then((saved) => {
-                applyFeel(saved.feel);
-                setProfile(saved);
-              });
-            }}
-            className={`h-12 rounded-[14px] text-[16px] font-semibold ${
-              profile.feel === option ? "bg-lime text-graphite" : "bg-surface text-ink"
-            }`}
-          >
-            {option === "woman" ? flow.feelGirl : flow.feelMan}
-          </button>
-        ))}
+    <main className="px-5 pb-8 pt-8">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] text-muted">{copy.homeGreeting}</p>
+        <SettingsGear />
       </div>
+      <h1 className="mt-1 text-[32px] font-semibold leading-tight">{profile.name || copy.homeToday}</h1>
 
       {active && (
         <button
@@ -335,7 +328,15 @@ export default function HomePage() {
         </>
       )}
 
-      {profile && <TodayLifestyle />}
+      {profile && (
+        <TodayLifestyle
+          trainingDone={completedToday(history)}
+          compact={Boolean(active)}
+          adviceCount={advice.length}
+          hasWorkout={Boolean(today)}
+          muscles={today ? today.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []) : []}
+        />
+      )}
 
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.yourActivity}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">

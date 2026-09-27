@@ -40,6 +40,13 @@ export class GymFlowDB extends Dexie {
   waterEntries!: Table<import("@/services/lifestyle").WaterEntry, string>;
   fastingSessions!: Table<import("@/services/lifestyle").FastingSession, string>;
   preferences!: Table<AppPreferences, string>;
+  movementSessions!: Table<import("@/services/lifestyle").MovementSession, string>;
+  mindfulnessSessions!: Table<import("@/services/lifestyle").MindSession, string>;
+  mealCheckins!: Table<import("@/services/lifestyle").MealCheckin, string>;
+  sleepPreferences!: Table<import("@/services/lifestyle").SleepPreferences, string>;
+  windDownMarks!: Table<{ id: string }, string>;
+  sleepCheckins!: Table<import("@/services/lifestyle").SleepCheckin, string>;
+  movePreferences!: Table<import("@/services/lifestyle").MovePreferences, string>;
 
   constructor() {
     super("GymFlowDB");
@@ -64,6 +71,19 @@ export class GymFlowDB extends Dexie {
 
     this.version(4).stores({
       preferences: "id",
+    });
+
+    this.version(5).stores({
+      movementSessions: "id, startedAt",
+      mindfulnessSessions: "id, startedAt",
+      mealCheckins: "id, day",
+      sleepPreferences: "id",
+      windDownMarks: "id",
+    });
+
+    this.version(6).stores({
+      sleepCheckins: "id, date",
+      movePreferences: "id",
     });
   }
 }

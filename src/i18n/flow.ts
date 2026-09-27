@@ -8,7 +8,7 @@ export type Flow = {
   trainingDays: string;
   yourName: string;
   feelAsk: string;
-  feelGirl: string;
+  feelWoman: string;
   feelMan: string;
   continue: string;
   search: string;
@@ -45,6 +45,14 @@ export type Flow = {
   sameFamily: string;
   targetsReason: string;
   lowerDemand: string;
+  settings: string;
+  settingsTitle: string;
+  settingsLead: string;
+  resetTitle: string;
+  resetBody: string;
+  resetPrompt: string;
+  resetWord: string;
+  resetAction: string;
 };
 
 const en: Flow = {
@@ -55,7 +63,7 @@ const en: Flow = {
   trainingDays: "How many days can you train?",
   yourName: "What should we call you?",
   feelAsk: "Who is training?",
-  feelGirl: "Girl",
+  feelWoman: "Woman",
   feelMan: "Man",
   continue: "Continue",
   search: "Search machines",
@@ -92,6 +100,14 @@ const en: Flow = {
   sameFamily: "Same exercise family",
   targetsReason: "Same muscles",
   lowerDemand: "Easier on the joints",
+  settings: "Settings",
+  settingsTitle: "Settings",
+  settingsLead: "Language and everything saved on this phone.",
+  resetTitle: "Erase this phone",
+  resetBody: "This removes your name, machines, plan, and workouts from this phone. It cannot be undone.",
+  resetPrompt: "Type {word} to confirm.",
+  resetWord: "DELETE",
+  resetAction: "Erase everything",
 };
 
 export const flow: Record<Locale, Flow> = {
@@ -105,7 +121,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "¿Cuántos días puedes entrenar?",
     yourName: "¿Cómo te llamamos?",
     feelAsk: "¿Quién entrena?",
-    feelGirl: "Chica",
+    feelWoman: "Mujer",
     feelMan: "Hombre",
     continue: "Continuar",
     search: "Buscar máquinas",
@@ -142,6 +158,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Misma familia",
     targetsReason: "Mismos músculos",
     lowerDemand: "Más suave para las articulaciones",
+    settings: "Ajustes",
+    settingsTitle: "Ajustes",
+    settingsLead: "El idioma y todo lo guardado en este teléfono.",
+    resetTitle: "Borrar este teléfono",
+    resetBody: "Esto quita tu nombre, las máquinas, el plan y los entrenos de este teléfono. No se puede deshacer.",
+    resetPrompt: "Escribe {word} para confirmar.",
+    resetWord: "BORRAR",
+    resetAction: "Borrar todo",
   },
   fr: {
     ...en,
@@ -152,7 +176,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "Combien de jours pouvez-vous vous entraîner ?",
     yourName: "Comment vous appeler ?",
     feelAsk: "Qui s'entraîne ?",
-    feelGirl: "Fille",
+    feelWoman: "Femme",
     feelMan: "Homme",
     continue: "Continuer",
     search: "Chercher une machine",
@@ -189,6 +213,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Même famille",
     targetsReason: "Mêmes muscles",
     lowerDemand: "Plus doux pour les articulations",
+    settings: "Réglages",
+    settingsTitle: "Réglages",
+    settingsLead: "La langue et tout ce qui est enregistré sur ce téléphone.",
+    resetTitle: "Effacer ce téléphone",
+    resetBody: "Cela retire ton nom, les machines, le plan et les séances de ce téléphone. C’est définitif.",
+    resetPrompt: "Saisis {word} pour confirmer.",
+    resetWord: "EFFACER",
+    resetAction: "Tout effacer",
   },
   de: {
     ...en,
@@ -199,7 +231,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "An wie vielen Tagen kannst du trainieren?",
     yourName: "Wie sollen wir dich nennen?",
     feelAsk: "Wer trainiert?",
-    feelGirl: "Frau",
+    feelWoman: "Frau",
     feelMan: "Mann",
     continue: "Weiter",
     search: "Geräte suchen",
@@ -236,6 +268,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Gleiche Familie",
     targetsReason: "Gleiche Muskeln",
     lowerDemand: "Gelenkschonender",
+    settings: "Einstellungen",
+    settingsTitle: "Einstellungen",
+    settingsLead: "Sprache und alles, was auf diesem Telefon gespeichert ist.",
+    resetTitle: "Dieses Telefon leeren",
+    resetBody: "Das entfernt deinen Namen, die Geräte, den Plan und die Einheiten von diesem Telefon. Das lässt sich nicht rückgängig machen.",
+    resetPrompt: "Tippe {word}, um zu bestätigen.",
+    resetWord: "LÖSCHEN",
+    resetAction: "Alles löschen",
   },
   pt: {
     ...en,
@@ -246,7 +286,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "Quantos dias você pode treinar?",
     yourName: "Como devemos te chamar?",
     feelAsk: "Quem vai treinar?",
-    feelGirl: "Menina",
+    feelWoman: "Mulher",
     feelMan: "Homem",
     continue: "Continuar",
     search: "Buscar máquinas",
@@ -283,6 +323,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Mesma família",
     targetsReason: "Mesmos músculos",
     lowerDemand: "Mais leve para as articulações",
+    settings: "Ajustes",
+    settingsTitle: "Ajustes",
+    settingsLead: "O idioma e tudo o que está salvo neste telefone.",
+    resetTitle: "Apagar este telefone",
+    resetBody: "Isto tira seu nome, as máquinas, o plano e os treinos deste telefone. Não dá para desfazer.",
+    resetPrompt: "Digite {word} para confirmar.",
+    resetWord: "APAGAR",
+    resetAction: "Apagar tudo",
   },
   ja: {
     ...en,
@@ -293,7 +341,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "週に何日できますか？",
     yourName: "何と呼びますか？",
     feelAsk: "だれがトレーニングしますか？",
-    feelGirl: "女性",
+    feelWoman: "女性",
     feelMan: "男性",
     continue: "続ける",
     search: "マシンを探す",
@@ -330,6 +378,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "同じ種目グループ",
     targetsReason: "同じ筋肉",
     lowerDemand: "関節への負担が小さい",
+    settings: "設定",
+    settingsTitle: "設定",
+    settingsLead: "言語と、この端末に保存した内容です。",
+    resetTitle: "この端末を消す",
+    resetBody: "名前、マシン、プラン、ワークアウトをこの端末から消します。元に戻せません。",
+    resetPrompt: "確認のため {word} と入力してください。",
+    resetWord: "削除",
+    resetAction: "すべて消す",
   },
   ko: {
     ...en,
@@ -340,7 +396,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "며칠 운동할 수 있나요?",
     yourName: "어떻게 부를까요?",
     feelAsk: "누가 운동하나요?",
-    feelGirl: "여성",
+    feelWoman: "여성",
     feelMan: "남성",
     continue: "계속",
     search: "기구 검색",
@@ -377,6 +433,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "같은 동작 묶음",
     targetsReason: "같은 근육",
     lowerDemand: "관절에 더 편함",
+    settings: "설정",
+    settingsTitle: "설정",
+    settingsLead: "언어와 이 기기에 저장된 모든 내용입니다.",
+    resetTitle: "이 기기 지우기",
+    resetBody: "이름, 기구, 계획, 운동 기록을 이 기기에서 지웁니다. 되돌릴 수 없습니다.",
+    resetPrompt: "확인하려면 {word}를 입력하세요.",
+    resetWord: "삭제",
+    resetAction: "모두 지우기",
   },
   zh: {
     ...en,
@@ -387,8 +451,8 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "你一周能练几天？",
     yourName: "怎么称呼你？",
     feelAsk: "谁来训练？",
-    feelGirl: "女生",
-    feelMan: "男生",
+    feelWoman: "女性",
+    feelMan: "男性",
     continue: "继续",
     search: "搜索器械",
     whatIsThis: "这是什么？",
@@ -424,6 +488,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "同一类动作",
     targetsReason: "相同肌肉",
     lowerDemand: "对关节更省力",
+    settings: "设置",
+    settingsTitle: "设置",
+    settingsLead: "语言，以及保存在这台手机上的全部内容。",
+    resetTitle: "清空这台手机",
+    resetBody: "这会从这台手机上删除姓名、器械、计划和训练记录。无法恢复。",
+    resetPrompt: "输入 {word} 以确认。",
+    resetWord: "删除",
+    resetAction: "全部删除",
   },
   ar: {
     ...en,
@@ -434,7 +506,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "كم يوماً تستطيع أن تتدرب؟",
     yourName: "بماذا نناديك؟",
     feelAsk: "من يتدرب؟",
-    feelGirl: "بنت",
+    feelWoman: "امرأة",
     feelMan: "رجل",
     continue: "متابعة",
     search: "البحث عن جهاز",
@@ -471,6 +543,14 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "نفس المجموعة",
     targetsReason: "نفس العضلات",
     lowerDemand: "ألطف على المفاصل",
+    settings: "الإعدادات",
+    settingsTitle: "الإعدادات",
+    settingsLead: "اللغة وكل ما حُفظ على هذا الهاتف.",
+    resetTitle: "مسح هذا الهاتف",
+    resetBody: "هذا يحذف اسمك والآلات والخطة والتمارين من هذا الهاتف. لا يمكن التراجع.",
+    resetPrompt: "اكتب {word} للتأكيد.",
+    resetWord: "حذف",
+    resetAction: "مسح الكل",
   },
   hi: {
     ...en,
@@ -481,7 +561,7 @@ export const flow: Record<Locale, Flow> = {
     trainingDays: "आप कितने दिन ट्रेन कर सकते हैं?",
     yourName: "हम आपको क्या कहें?",
     feelAsk: "कौन ट्रेन कर रहा है?",
-    feelGirl: "लड़की",
+    feelWoman: "महिला",
     feelMan: "पुरुष",
     continue: "आगे",
     search: "मशीन खोजें",
@@ -518,5 +598,13 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "वही समूह",
     targetsReason: "वही मांसपेशियाँ",
     lowerDemand: "जोड़ों पर हल्का",
+    settings: "सेटिंग्स",
+    settingsTitle: "सेटिंग्स",
+    settingsLead: "भाषा और इस फ़ोन पर सहेजा सारा डेटा।",
+    resetTitle: "यह फ़ोन मिटाएँ",
+    resetBody: "इससे इस फ़ोन से आपका नाम, मशीनें, योजना और वर्कआउट हट जाते हैं। इसे वापस नहीं किया जा सकता।",
+    resetPrompt: "पुष्टि के लिए {word} लिखें।",
+    resetWord: "मिटाएँ",
+    resetAction: "सब मिटाएँ",
   },
 };

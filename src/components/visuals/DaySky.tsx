@@ -32,22 +32,26 @@ const PANEL: Record<DayPart, string> = {
   night: "from-[#0c1018] via-[#1a2438] to-[#2a3a5c]/55",
 };
 
-const SCENE: Record<DayPart, string> = {
-  morning: "object-[center_42%]",
-  afternoon: "object-[32%_28%]",
-  evening: "object-center",
-  night: "object-[38%_22%]",
-};
-
 export function greetingWash(part: DayPart): string {
   return PANEL[part];
 }
 
-export function TimeScene({ part }: { part: DayPart }) {
+/** One idea at a time: morning movement, the gym on a training afternoon, a walk on a rest afternoon, quiet at night. */
+export function headerScene(part: DayPart, training: boolean, gymPhoto?: string): string {
+  if (part === "night") return "/day/sleep.jpg";
+  if (part === "evening") return "/day/mind.jpg";
+  if (part === "morning") return training ? "/day/plank.jpg" : "/day/walk.jpg";
+  if (training && gymPhoto) return gymPhoto;
+  return "/day/time/afternoon.jpg";
+}
+
+const ZIGZAG =
+  "polygon(8% 0%, 22% 7%, 6% 14%, 24% 22%, 8% 30%, 26% 38%, 10% 46%, 28% 54%, 12% 62%, 30% 70%, 14% 78%, 32% 86%, 16% 93%, 28% 100%, 100% 100%, 100% 0%)";
+
+export function TimeScene({ src }: { src: string }) {
   return (
-    <div className="relative w-[42%] min-w-[7.25rem] max-w-[13.5rem] shrink-0 self-stretch md:max-w-[18rem]">
-      <Image src={`/day/time/${part}.jpg`} alt="" fill sizes="240px" className={`object-cover ${SCENE[part]}`} />
-      <div className="pointer-events-none absolute inset-y-0 start-0 w-12 bg-gradient-to-r from-black/70 to-transparent rtl:bg-gradient-to-l" />
+    <div className="relative -ms-5 w-[48%] min-w-[8rem] max-w-[15rem] shrink-0 self-stretch md:max-w-[18rem]" style={{ clipPath: ZIGZAG }}>
+      <Image src={src} alt="" fill sizes="240px" className="object-cover object-center" />
     </div>
   );
 }

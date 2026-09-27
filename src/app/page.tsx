@@ -7,9 +7,10 @@ import { choiceClass } from "@/components/ui/chrome";
 import { applyFeel } from "@/components/shell/AppShell";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
-import { DayArc, TimeScene, greetingWash } from "@/components/visuals/DaySky";
+import { DayArc, TimeScene, greetingWash, headerScene } from "@/components/visuals/DaySky";
+import { equipmentPhoto } from "@/components/visuals/EquipmentIcon";
 import { EnergyCard } from "@/components/visuals/EnergyCard";
-import { ExerciseScene } from "@/components/visuals/ExerciseScene";
+import { ExerciseScene, primaryEquipment } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
 import { RoutineCard } from "@/components/visuals/RoutineCard";
@@ -320,8 +321,8 @@ export default function HomePage() {
   return (
     <main className="px-5 pb-28 pt-2 lg:pb-10 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className="flex min-h-[228px] overflow-hidden rounded-[28px] md:min-h-[260px]">
-        <div className={`relative min-w-0 flex-1 bg-gradient-to-br ${greetingWash(shown)} px-5 pb-5 pt-5`}>
+      <header className={`flex min-h-[228px] overflow-hidden rounded-[28px] bg-gradient-to-br md:min-h-[260px] ${greetingWash(shown)}`}>
+        <div className="relative min-w-0 flex-1 px-5 pb-5 pt-5">
           {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
           <h1 className="mt-2 text-[34px] font-semibold leading-none">{profile.name || greet}</h1>
           <p className="mt-3 text-[15px] text-ink/75">{dateLine}</p>
@@ -331,7 +332,13 @@ export default function HomePage() {
             <p className="mt-2 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
           ) : null}
         </div>
-        <TimeScene part={shown} />
+        <TimeScene
+          src={headerScene(
+            shown,
+            Boolean(sessionTitle),
+            firstExercise ? equipmentPhoto(primaryEquipment(firstExercise.exerciseId)) : undefined,
+          )}
+        />
       </header>
 
       {active && (

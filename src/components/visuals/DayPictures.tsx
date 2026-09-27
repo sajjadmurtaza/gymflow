@@ -12,7 +12,7 @@ const FOCUS: Record<DayPictureId, string> = {
 };
 
 export function dayPicture(id: DayPictureId): string {
-  return `/day/${id}.jpg`;
+  return `/day/${id}.webp`;
 }
 
 export function DayPicture({

@@ -1,9 +1,9 @@
 import Image from "next/image";
 import type { EquipmentId } from "@/types";
 
-/** Still photo for each equipment id. Replace the file in public/equipment/{id}/photo.jpg. */
+/** Still photo for each equipment id. Replace the file in public/equipment/{id}/photo.webp. */
 export function equipmentPhoto(id: EquipmentId): string {
-  return `/equipment/${id}/photo.jpg`;
+  return `/equipment/${id}/photo.webp`;
 }
 
 export function EquipmentIcon({

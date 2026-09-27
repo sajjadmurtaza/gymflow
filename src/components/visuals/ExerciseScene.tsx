@@ -70,7 +70,7 @@ export function primaryEquipment(id: string): EquipmentId {
 }
 
 export function scenePhoto(id: string): { src: string; focus: string } {
-  if (primaryEquipment(id) === "bodyweight") return { src: "/day/hero/home.jpg", focus: "object-[center_42%]" };
+  if (primaryEquipment(id) === "bodyweight") return { src: "/day/hero/home.webp", focus: "object-[center_42%]" };
   return { src: equipmentPhoto(primaryEquipment(id)), focus: "object-center" };
 }
 

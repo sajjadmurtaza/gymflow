@@ -39,14 +39,14 @@ export function greetingWash(part: DayPart): string {
 export type HeroMoment = "upper" | "lower" | "home" | "light" | "done" | "evening" | "morning" | "sleep";
 
 const HERO: Record<HeroMoment, string> = {
-  upper: "/day/hero/upper.jpg",
-  lower: "/day/hero/lower.jpg",
-  home: "/day/hero/home.jpg",
-  light: "/day/hero/light.jpg",
-  done: "/day/hero/done.jpg",
-  evening: "/day/hero/evening.jpg",
-  morning: "/day/hero/morning.jpg",
-  sleep: "/day/hero/sleep.jpg",
+  upper: "/day/hero/upper.webp",
+  lower: "/day/hero/lower.webp",
+  home: "/day/hero/home.webp",
+  light: "/day/hero/light.webp",
+  done: "/day/hero/done.webp",
+  evening: "/day/hero/evening.webp",
+  morning: "/day/hero/morning.webp",
+  sleep: "/day/hero/sleep.webp",
 };
 
 /** Follows the greeting. A picture never invents a session the day does not have. */
@@ -73,14 +73,14 @@ export function headerScene(moment: HeroMoment, feel?: "woman" | "man"): string 
 }
 
 const WOMAN: Record<HeroMoment, string> = {
-  upper: "/day/hero/woman/run.jpg",
-  lower: "/day/hero/woman/run.jpg",
-  home: "/day/hero/woman/run.jpg",
-  light: "/day/hero/woman/run.jpg",
-  done: "/day/hero/woman/done.jpg",
-  evening: "/day/hero/woman/evening.jpg",
-  morning: "/day/hero/woman/morning.jpg",
-  sleep: "/day/hero/sleep.jpg",
+  upper: "/day/hero/woman/run.webp",
+  lower: "/day/hero/woman/run.webp",
+  home: "/day/hero/woman/run.webp",
+  light: "/day/hero/woman/run.webp",
+  done: "/day/hero/woman/done.webp",
+  evening: "/day/hero/woman/evening.webp",
+  morning: "/day/hero/woman/morning.webp",
+  sleep: "/day/hero/sleep.webp",
 };
 
 function heroTint(moment: HeroMoment): string {

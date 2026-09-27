@@ -13,6 +13,23 @@ export const locales = [
 
 export type Locale = (typeof locales)[number];
 
+const LOCALE_FLAG: Record<Locale, string> = {
+  en: "🇬🇧",
+  es: "🇪🇸",
+  fr: "🇫🇷",
+  de: "🇩🇪",
+  pt: "🇵🇹",
+  ja: "🇯🇵",
+  ko: "🇰🇷",
+  zh: "🇨🇳",
+  ar: "🇸🇦",
+  hi: "🇮🇳",
+};
+
+export function localeFlag(locale: Locale): string {
+  return LOCALE_FLAG[locale];
+}
+
 export function isLocale(value: string | null | undefined): value is Locale {
   return locales.includes(value as Locale);
 }

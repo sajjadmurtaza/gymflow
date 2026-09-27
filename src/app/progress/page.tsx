@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/ui/chrome";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { exerciseName, format, muscleName } from "@/i18n";
@@ -11,8 +12,9 @@ import type { Goal, Program, WorkoutSession } from "@/types";
 import { plannedWeek } from "@/services/recommendations";
 import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
-import { presence, recentDayKeys } from "@/services/day";
-import { dayWaterRatios, goalDaysReached, lifestyleMarks, loadWater } from "@/services/lifestyle";
+import { recentDayKeys } from "@/services/day";
+import { dayChecks, dayWaterRatios, goalDaysReached, loadWater } from "@/services/lifestyle";
+import { COMPANION_MODULES, loadCompanionAggregate, loadCompanionPrefs, loadDailySummaries, share, weekDateKeys, weekShares } from "@/services/companion";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { loadHistory, loadProfile, loadProgram } from "@/services/storage";
 
@@ -28,7 +30,9 @@ export default function ProgressPage() {
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [program, setProgram] = useState<Program | null>(null);
   const [goal, setGoal] = useState<Goal>("muscle_gain");
-  const [wellbeing, setWellbeing] = useState<{ label: string; marks: boolean[]; detail?: string }[]>([]);
+  const [companionRows, setCompanionRows] = useState<ReturnType<typeof weekShares> | null>(null);
+  const [companionTotal, setCompanionTotal] = useState<number | null>(null);
+  const [waterOn, setWaterOn] = useState(true);
   const [waterDays, setWaterDays] = useState<string[]>([]);
   const [waterRatios, setWaterRatios] = useState<number[]>([]);
   const [goalDays, setGoalDays] = useState(0);
@@ -36,28 +40,20 @@ export default function ProgressPage() {
 
   useEffect(() => {
     const days = recentDayKeys(new Date());
-    void Promise.all([loadHistory(), loadProgram(), loadProfile(), lifestyleMarks(days), loadWater()]).then(
-      ([sessions, saved, profile, marks, water]) => {
+    void dayChecks(Date.now()).then(() =>
+      Promise.all([loadHistory(), loadProgram(), loadProfile(), loadWater(), loadDailySummaries(weekDateKeys(new Date())), loadCompanionAggregate(), loadCompanionPrefs()]),
+    ).then(([sessions, saved, profile, water, summaries, aggregate, prefs]) => {
         setHistory(sessions);
         setProgram(saved ?? null);
         setGoal(profile?.goal ?? "muscle_gain");
-        const life = lifeCopy(locale);
-        setWellbeing([
-          { label: life.move, marks: presence(days, marks.move) },
-          { label: life.mind, marks: presence(days, marks.mind) },
-          { label: life.meals, marks: presence(days, marks.meals) },
-          {
-            label: life.sleep,
-            marks: presence(days, marks.sleepMet),
-            detail: format(life.sleepBenchmarkNights, { count: marks.benchmarkNights }),
-          },
-        ]);
+        setCompanionRows(weekShares(summaries));
+        setCompanionTotal(share(aggregate.completed, aggregate.eligible));
+        setWaterOn(prefs.water);
         setWaterDays(days);
         setWaterRatios(dayWaterRatios(water, days));
         setGoalDays(goalDaysReached(water));
         setReady(true);
-      },
-    );
+      });
   }, [locale]);
 
   const stats = summarizeSessions(history);
@@ -72,8 +68,8 @@ export default function ProgressPage() {
   const cells = monthCells(history);
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <h1 className="text-[32px] font-semibold">{copy.progressTitle}</h1>
+    <main className="px-5 pb-8 pt-2">
+      <PageHeader title={copy.progressTitle} />
       {!ready ? null : stats.total === 0 ? (
         <section className="mt-8">
           <h2 className="text-[24px] font-semibold">{stateCopy(locale).progressEmptyTitle}</h2>
@@ -81,7 +77,8 @@ export default function ProgressPage() {
         </section>
       ) : (
         <>
-          <section className="mt-6 rounded-[20px] bg-surface p-5 text-center">
+          <div className={marks.length > 0 ? "mt-6 grid gap-3 md:grid-cols-2" : "mt-6"}>
+          <section className="rounded-[20px] bg-surface p-5 text-center">
             <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{labels.journey}</p>
             <div className="relative mx-auto mt-4 h-36 w-36">
               <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
@@ -101,7 +98,7 @@ export default function ProgressPage() {
           </section>
 
           {marks.length > 0 && (
-            <section className="mt-3 rounded-[20px] bg-surface p-5">
+            <section className="rounded-[20px] bg-surface p-5">
               <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{guide.thisWeek}</p>
               <div className="mt-4 flex justify-between">
                 {marks.map((mark) => (
@@ -116,6 +113,7 @@ export default function ProgressPage() {
               </p>
             </section>
           )}
+          </div>
 
           {!tracksLoad(goal) && (
             <p className="mt-3 text-[16px]">{labels.sessionsAreProgress}</p>
@@ -194,6 +192,7 @@ export default function ProgressPage() {
         </>
       )}
 
+      {waterOn ? (
       <section className="mt-3 rounded-[20px] bg-surface p-5">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).water}</p>
         <p className="mt-2 text-[20px] font-semibold">{format(lifeCopy(locale).waterGoalDays, { count: goalDays })}</p>
@@ -206,25 +205,34 @@ export default function ProgressPage() {
           ))}
         </div>
       </section>
+      ) : null}
 
+      {companionRows?.overall != null ? (
       <section className="mt-3 rounded-[20px] bg-surface p-5">
-        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).wellbeing}</p>
+        <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{guide.thisWeek}</p>
         <div className="mt-4 space-y-3">
-          {wellbeing.map((row) => (
-            <div key={row.label}>
-              <p className="text-[15px] font-semibold">{row.label}</p>
-              <div className="mt-2 flex gap-2">
-                {row.marks.map((on, index) => (
-                  <span key={index} className={`h-2.5 w-2.5 rounded-full ${on ? "bg-lime" : "bg-line"}`} />
-                ))}
+          {COMPANION_MODULES.map((name) => {
+            const value = companionRows.modules[name];
+            if (value == null) return null;
+            const life = lifeCopy(locale);
+            const label = name === "fast" ? life.fasting : name === "water" ? life.water : name === "move" ? life.move : name === "mind" ? life.mind : name === "meals" ? life.meals : life.sleep;
+            return (
+              <div key={name} className="flex items-center justify-between">
+                <p className="text-[15px] font-semibold">{label}</p>
+                <p className="text-[15px] text-muted">{value}%</p>
               </div>
-              <p className="mt-1 text-[13px] text-muted">
-                {row.detail ?? format(lifeCopy(locale).daysMarked, { count: row.marks.filter(Boolean).length })}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
+        <p className="mt-4 text-[16px] font-semibold">{labels.checkinShare}</p>
+        <p className="mt-1 text-[28px] font-semibold leading-none">{companionRows.overall}%</p>
+        {companionTotal != null ? (
+          <p className="mt-4 text-[13px] text-muted">
+            {labels.allTime} · {labels.companionTotal} {companionTotal}%
+          </p>
+        ) : null}
       </section>
+      ) : null}
     </main>
   );
 }

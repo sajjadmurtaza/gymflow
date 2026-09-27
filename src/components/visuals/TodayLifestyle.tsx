@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useWallClock } from "@/components/shell/useWallClock";
-import { FastingDial } from "@/components/visuals/FastingDial";
-import { MealBowl, SleepMoon, StillMind, WalkShoe } from "@/components/visuals/DayPictures";
-import { PlankFigure } from "@/components/visuals/PlankFigure";
+import { FastingDial, FastingKey } from "@/components/visuals/FastingDial";
+import { DayPicture, type DayPictureId } from "@/components/visuals/DayPictures";
+import { wellbeingLayout } from "@/components/visuals/wellbeingLayout";
+import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
-import type { ActivityLevel } from "@/types";
-import { dayKey, daySignal, moveCopyKey, moveForTraining, trainingFocus } from "@/services/day";
+import type { ActivityLevel, EquipmentId } from "@/types";
+import { dayKey, daySignal, moveCopyKey, moveForTraining, moveVisual, trainingFocus } from "@/services/day";
 import { PLANK_HOLD_MS, PLANK_ROUNDS } from "@/services/phases";
+import { DEFAULT_COMPANION, loadCompanionPrefs, type CompanionPreferences } from "@/services/companion";
 import {
   DEFAULT_MOVE,
   DEFAULT_SLEEP,
@@ -24,6 +26,7 @@ import {
   consumedToday,
   fastingClock,
   fastHours,
+  fastStage,
   finishedToday,
   formatAmount,
   formatDuration,
@@ -43,10 +46,6 @@ import {
   type SleepPreferences,
   type WaterEntry,
 } from "@/services/lifestyle";
-
-function clockLabel(locale: string, ms: number): string {
-  return new Date(ms).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-}
 
 export function TodayLifestyle({
   trainingDone,
@@ -69,11 +68,13 @@ export function TodayLifestyle({
   const [fasts, setFasts] = useState<FastingSession[]>([]);
   const [sleep, setSleep] = useState<SleepPreferences>(DEFAULT_SLEEP);
   const [movePrefs, setMovePrefs] = useState<MovePreferences>(DEFAULT_MOVE);
+  const [companion, setCompanion] = useState<CompanionPreferences>(DEFAULT_COMPANION);
   const [sleepLog, setSleepLog] = useState<SleepCheckin | undefined>(undefined);
   const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false });
   const [note, setNote] = useState("");
   const now = useWallClock(true);
   const plan = moveForTraining(trainingFocus(muscles, trainingDone, hasWorkout), new Date(now), activity);
+  const moveArt = moveVisual(plan.kind);
 
   useEffect(() => {
     const load = () => {
@@ -88,11 +89,13 @@ export function TodayLifestyle({
         windMarked(day),
         loadMovePrefs(),
         loadSleepCheckin(day),
-      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged]) => {
+        loadCompanionPrefs(),
+      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs]) => {
         setEntries(water);
         setFasts(sessions);
         setSleep(prefs);
         setMovePrefs(moves);
+        setCompanion(companionPrefs);
         setSleepLog(logged);
         setFlags({ movement, mind, meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)), wind });
       });
@@ -113,6 +116,10 @@ export function TodayLifestyle({
   const drank = consumedToday(entries, now);
   const left = Math.max(0, WATER_GOAL_ML - drank);
   const clock = current ? fastingClock(current, now) : null;
+  const stageName =
+    clock && clock.phase !== "done"
+      ? { early: copy.fastEarly, on: copy.fastOn, deep: copy.fastDeep, open: copy.fastOpen }[fastStage(clock.phase, clock.elapsedMs)]
+      : "";
   const signal =
     compact || adviceCount >= 2
       ? null
@@ -132,13 +139,13 @@ export function TodayLifestyle({
 
   return (
     <div className="mt-4 space-y-3">
-      {signal?.id === "water-none" && (
+      {companion.water && signal?.id === "water-none" && (
         <section className="rounded-[20px] bg-surface p-5">
           <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.rightNow}</p>
           <p className="mt-2 text-[17px] font-semibold">{copy.waterNone}</p>
         </section>
       )}
-      {signal?.id === "water-half" && (
+      {companion.water && signal?.id === "water-half" && (
         <section className="rounded-[20px] bg-surface p-5">
           <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.water}</p>
           <p className="mt-2 text-[22px] font-semibold">
@@ -148,7 +155,7 @@ export function TodayLifestyle({
           <p className="mt-2 text-[15px] text-muted">{copy.belowHalf}</p>
         </section>
       )}
-      {signal?.id === "wind-down" && (
+      {companion.sleep && signal?.id === "wind-down" && (
         <Link href={href("/evening")} className="block rounded-[20px] bg-surface p-5">
           <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.rightNow}</p>
           <p className="mt-2 text-[22px] font-semibold">{copy.windDown}</p>
@@ -159,9 +166,10 @@ export function TodayLifestyle({
       )}
 
       <div className="mt-4 flex flex-col gap-2">
-        <section className="rounded-[20px] bg-surface p-4">
+        {companion.water ? (
+        <section className="rounded-[20px] bg-surface p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6">
           <Link href={href("/hydration")} className="flex items-center gap-3 text-ink">
-            <WaterBottle ratio={bottleRatio(drank)} className="h-16 w-10 shrink-0" />
+            <WaterBottle ratio={bottleRatio(drank)} className="h-20 w-14 shrink-0" />
             <div>
               <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.water}</p>
               <p className="mt-1 text-[16px] font-semibold">
@@ -170,96 +178,159 @@ export function TodayLifestyle({
               </p>
             </div>
           </Link>
-          <div className="mt-3 grid grid-cols-2 gap-1">
+          <div className="mt-3 grid grid-cols-2 gap-1 md:mt-0 md:w-56 md:shrink-0">
             {[250, 500].map((amount) => (
               <button key={amount} type="button" onClick={() => void log(amount)} className="h-10 rounded-[12px] bg-elevated text-[14px] font-semibold">
                 +{amount}
               </button>
             ))}
           </div>
-          {note && <p className="mt-2 text-[13px] text-ok">{note}</p>}
-          {left === 0 && <p className="mt-2 text-[13px] text-muted">{copy.goalReached}</p>}
+          {note && <p className="mt-2 text-[13px] text-ok md:basis-full">{note}</p>}
+          {left === 0 && <p className="mt-2 text-[13px] text-muted md:basis-full">{copy.goalReached}</p>}
         </section>
+        ) : null}
 
-        <div className="grid grid-cols-2 gap-2">
-        {movePrefs.dailyMove && (
-        <Link href={href("/move")} className="rounded-[20px] bg-surface p-4">
-          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
-            {movePrefs.dailyPlank ? <PlankFigure className="h-14 w-24 text-ink" /> : <WalkShoe />}
-          </div>
-          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.move}</p>
-          <p className="mt-1 text-[16px] font-semibold leading-tight">{movePrefs.dailyPlank ? copy.plankTitle : copy[moveCopyKey(plan.kind)]}</p>
-          <p className="mt-1 text-[13px] text-muted">
-            {movePrefs.dailyPlank
-              ? format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 })
-              : format(copy.minutesShort, { count: Math.round(plan.seconds / 60) })}
-          </p>
-        </Link>
-        )}
+        <DayGrid
+          cards={enabledCards([
+            companion.move && movePrefs.dailyMove
+              ? {
+                  id: "move",
+                  href: href("/move"),
+                  picture: moveArt.picture,
+                  gear: moveArt.gear,
+                  kicker: copy.move,
+                  title: copy[moveCopyKey(plan.kind)],
+                  detail: format(copy.minutesShort, { count: Math.round(plan.seconds / 60) }),
+                }
+              : null,
+            companion.move && movePrefs.dailyPlank
+              ? {
+                  id: "plank",
+                  href: href("/move/plank"),
+                  picture: "plank",
+                  kicker: copy.plank,
+                  title: copy.plankTitle,
+                  detail: format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 }),
+                }
+              : null,
+            companion.mind
+              ? {
+              id: "mind",
+              href: href("/breathe"),
+              picture: "mind",
+              kicker: copy.mind,
+              title: format(copy.minutesShort, { count: MIND_SECONDS / 60 }),
+            }
+              : null,
+            companion.meals
+              ? {
+              id: "meals",
+              href: href("/meals"),
+              picture: "meals",
+              kicker: copy.meals,
+              title: flags.meals ? copy.mealDone : copy.notLogged,
+            }
+              : null,
+            companion.sleep
+              ? {
+              id: "sleep",
+              href: href("/sleep"),
+              picture: "sleep",
+              kicker: copy.sleep,
+              title: sleepLog ? formatSleepMinutes(sleepLog.durationMinutes) : copy.checkIn,
+              detail: sleepLog ? (meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder) : undefined,
+            }
+              : null,
+          ])}
+        />
 
-        <Link href={href("/breathe")} className="rounded-[20px] bg-surface p-4">
-          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
-            <StillMind />
-          </div>
-          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.mind}</p>
-          <p className="mt-1 text-[16px] font-semibold">{format(copy.minutesShort, { count: MIND_SECONDS / 60 })}</p>
-        </Link>
-
-        <Link href={href("/meals")} className="rounded-[20px] bg-surface p-4">
-          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
-            <MealBowl />
-          </div>
-          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.meals}</p>
-          <p className="mt-1 text-[16px] font-semibold leading-tight">{copy.mealsAsk}</p>
-        </Link>
-
-        <Link href={href("/sleep")} className="rounded-[20px] bg-surface p-4">
-          <div className="flex h-16 items-center justify-center rounded-[16px] bg-elevated">
-            <SleepMoon />
-          </div>
-          <p className="mt-3 text-[13px] font-medium tracking-[0.12em] text-muted">{copy.sleep}</p>
-          {sleepLog ? (
-            <>
-              <p className="mt-1 text-[16px] font-semibold">{formatSleepMinutes(sleepLog.durationMinutes)}</p>
-              <p className="mt-1 text-[13px] text-muted">{meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder}</p>
-            </>
-          ) : (
-            <p className="mt-1 text-[16px] font-semibold leading-tight">{copy.sleepAsk}</p>
-          )}
-        </Link>
-        </div>
-
-        <section className="rounded-[20px] bg-surface p-4">
+        {companion.fast ? (
+        <section className="rounded-[24px] bg-surface p-5">
           {current && clock && clock.phase !== "done" ? (
-            <Link href={href("/fasting")} className="flex items-center gap-4">
+            <Link href={href("/fasting")} className="flex items-center gap-5">
               <FastingDial
                 progress={clock.progress}
                 fastingShare={fastHours(current.type) / 24}
                 phase={clock.phase === "eating" ? "eating" : "fasting"}
-                className="h-16 w-16 shrink-0"
+                className="h-28 w-28 shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-[13px] font-medium tracking-[0.14em] text-muted">
-                  {clock.phase === "fasting" ? copy.fasting : copy.eating}
-                </p>
-                <p className="mt-1 text-[18px] font-semibold">{formatDuration(clock.remainingMs)}</p>
-                <p className="mt-1 text-[13px] text-muted">
-                  {clock.phase === "fasting" ? copy.ends : copy.closes}{" "}
-                  {clockLabel(locale, clock.phase === "fasting" ? current.plannedEndAt : clock.eatingEndsAt)}
-                </p>
+                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{current.type}</p>
+                <p className="mt-2 text-[28px] font-semibold leading-none">{formatDuration(clock.remainingMs)}</p>
+                <p className="mt-2 text-[14px] text-lime">{stageName}</p>
+                <div className="mt-3">
+                  <FastingKey fasting={copy.fasting} eating={copy.eating} />
+                </div>
               </div>
             </Link>
           ) : (
-            <Link href={href("/fasting")} className="flex items-center gap-4">
-              <FastingDial progress={0} fastingShare={16 / 24} className="h-16 w-16 shrink-0" />
+            <Link href={href("/fasting")} className="flex items-center gap-5">
+              <FastingDial progress={0} fastingShare={16 / 24} className="h-28 w-28 shrink-0" />
               <div>
-                <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.fasting}</p>
-                <p className="mt-1 text-[18px] font-semibold">{copy.startFast}</p>
+                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{copy.fasting}</p>
+                <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>
+                <div className="mt-3">
+                  <FastingKey fasting={copy.fasting} eating={copy.eating} />
+                </div>
               </div>
             </Link>
           )}
         </section>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+type DayCard = {
+  id: string;
+  href: string;
+  picture?: DayPictureId;
+  gear?: EquipmentId;
+  kicker: string;
+  title: string;
+  detail?: string;
+};
+
+function enabledCards(cards: Array<DayCard | null>): DayCard[] {
+  return cards.filter((card): card is DayCard => card !== null);
+}
+
+function DayGrid({ cards }: { cards: DayCard[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 md:grid-cols-3 xl:grid-cols-2">
+      {cards.map((card, index) => (
+        <DayTile key={card.id} {...card} layout={wellbeingLayout(index, cards.length)} />
+      ))}
+    </div>
+  );
+}
+
+function DayTile({
+  href,
+  picture = "walk",
+  gear,
+  kicker,
+  title,
+  detail,
+  layout,
+}: DayCard & { layout: "tile" | "wide" }) {
+  const wide = layout === "wide";
+  return (
+    <Link
+      href={href}
+      className={`flex min-h-20 min-w-0 items-center gap-2.5 rounded-[20px] bg-surface p-2 pr-3 ${wide ? "col-span-2 max-[360px]:col-span-1 md:col-span-1" : "col-span-1"}`}
+    >
+      {gear ? (
+        <EquipmentIcon id={gear} className="h-14 w-14 shrink-0 rounded-[14px]" />
+      ) : (
+        <DayPicture id={picture} className="h-14 w-14 shrink-0 rounded-[14px]" />
+      )}
+      <span className="min-w-0">
+        <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{kicker}</span>
+        <span className="mt-1 block truncate text-[14px] font-semibold leading-tight">{title}</span>
+        {detail ? <span className="mt-1 block truncate text-[13px] text-muted">{detail}</span> : null}
+      </span>
+    </Link>
   );
 }

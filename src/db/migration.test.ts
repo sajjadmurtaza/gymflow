@@ -21,7 +21,7 @@ const VERSION_FIVE = {
 };
 
 describe("dexie upgrade", () => {
-  it("opens version 6 without dropping rows written at version 5", async () => {
+  it("opens the current schema without dropping rows written at version 5", async () => {
     await db.delete();
     const legacy = new Dexie("GymFlowDB");
     legacy.version(5).stores(VERSION_FIVE);
@@ -39,12 +39,61 @@ describe("dexie upgrade", () => {
     legacy.close();
 
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(9);
+    expect(await db.routineTasks.count()).toBe(0);
+    expect(await db.dailySummaries.count()).toBe(0);
     expect(await db.waterEntries.get("water")).toMatchObject({ amountMl: 250 });
     expect(await db.workoutSessions.get("session")).toMatchObject({ programId: "program" });
     expect(await db.fastingSessions.get("fast")).toMatchObject({ type: "16:8" });
     expect(await db.sleepCheckins.count()).toBe(0);
     expect(await db.movePreferences.count()).toBe(0);
+    await db.delete();
+  });
+
+  it("keeps a saved companion setup when the schema opens", async () => {
+    await db.delete();
+    const prior = new Dexie("GymFlowDB");
+    prior.version(8).stores({ companionPreferences: "id" });
+    await prior.open();
+    await prior.table("companionPreferences").put({
+      id: "local",
+      water: true,
+      move: true,
+      mind: false,
+      meals: false,
+      sleep: true,
+      fast: false,
+    });
+    prior.close();
+    await db.open();
+    expect(await db.companionPreferences.get("local")).toMatchObject({
+      water: true,
+      move: true,
+      mind: false,
+      meals: false,
+      sleep: true,
+      fast: false,
+    });
+    await db.delete();
+  });
+
+  it("leaves a companion setup that was already changed", async () => {
+    await db.delete();
+    const prior = new Dexie("GymFlowDB");
+    prior.version(8).stores({ companionPreferences: "id" });
+    await prior.open();
+    await prior.table("companionPreferences").put({
+      id: "local",
+      water: false,
+      move: true,
+      mind: false,
+      meals: false,
+      sleep: true,
+      fast: false,
+    });
+    prior.close();
+    await db.open();
+    expect(await db.companionPreferences.get("local")).toMatchObject({ water: false, mind: false, meals: false, fast: false });
     await db.delete();
   });
 });

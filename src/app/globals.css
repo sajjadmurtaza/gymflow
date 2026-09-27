@@ -12,6 +12,7 @@
   --color-muscle-soft: #ff9d82;
   --color-ok: #67d89b;
   --color-warn: #f5c451;
+  --color-eat: #ffb089;
   --radius-card: 20px;
   --radius-chip: 14px;
 }
@@ -83,8 +84,19 @@ body {
   transition: transform 700ms ease;
 }
 
+.water-sway {
+  transform-box: fill-box;
+  transform-origin: 45px 18px;
+  animation: water-sway 2.2s ease-in-out infinite;
+}
+
 .water-wave {
-  animation: wave-drift 2.8s ease-in-out infinite;
+  animation: wave-drift 1.6s ease-in-out infinite;
+}
+
+.water-wave-back {
+  animation-duration: 2.4s;
+  animation-direction: reverse;
 }
 
 .phase-orb {
@@ -112,7 +124,40 @@ body {
 
 @keyframes wave-drift {
   50% {
-    transform: translateX(-14px);
+    transform: translateX(-28px) translateY(3px);
+  }
+}
+
+.ring-flow {
+  animation: ring-flow 2.6s linear infinite;
+}
+
+.ring-sheen {
+  animation: ring-sheen 2.4s ease-in-out infinite;
+}
+
+@keyframes ring-flow {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+@keyframes ring-sheen {
+  0% {
+    inset-inline-start: -24%;
+  }
+  100% {
+    inset-inline-start: 110%;
+  }
+}
+
+@keyframes water-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
   }
 }
 
@@ -178,7 +223,10 @@ body {
   }
 
   .water-wave,
-  .water-pulse {
+  .water-sway,
+  .water-pulse,
+  .ring-flow,
+  .ring-sheen {
     animation: none;
   }
 
@@ -186,7 +234,65 @@ body {
 .advice-arm-right,
 .advice-leg-left,
 .advice-leg-right,
-.advice-breath {
+.advice-breath,
+.sky-spin,
+.sky-halo,
+.sky-star,
+.sky-cloud {
   animation: none;
 }
+}
+
+.sky-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sky-spin 28s linear infinite;
+}
+
+.sky-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sky-halo 3.8s ease-in-out infinite;
+}
+
+.sky-star {
+  animation: sky-twinkle 2.6s ease-in-out infinite;
+}
+
+.sky-cloud {
+  animation: sky-drift 9s ease-in-out infinite;
+}
+
+@keyframes sky-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sky-halo {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.34;
+  }
+}
+
+@keyframes sky-twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes sky-drift {
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-spin,
+  .sky-halo,
+  .sky-star,
+  .sky-cloud {
+    animation: none;
+  }
 }

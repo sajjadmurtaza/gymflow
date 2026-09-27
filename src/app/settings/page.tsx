@@ -4,11 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
 import { applyFeel } from "@/components/shell/AppShell";
+import { Icon, PageHeader, Toggle, choiceClass } from "@/components/ui/chrome";
 import { format } from "@/i18n";
 import { useCopy, prefixedPath } from "@/i18n/client";
-import { isLocale, locales } from "@/i18n/locales";
+import { isLocale, localeFlag, locales } from "@/i18n/locales";
 import { lifeCopy } from "@/i18n/lifestyle";
-import { DEFAULT_MOVE, loadMovePrefs, saveMovePrefs, type MovePreferences } from "@/services/lifestyle";
+import { routineCopy } from "@/i18n/routine";
+import { dayChecks, DEFAULT_MOVE, loadMovePrefs, saveMovePrefs, type MovePreferences } from "@/services/lifestyle";
+import { commitRoutineDay } from "@/services/routine";
+import { DEFAULT_COMPANION, loadCompanionPrefs, saveCompanionPrefs, COMPANION_MODULES, type CompanionPreferences } from "@/services/companion";
+import { DEFAULT_ROUTINE, loadRoutinePrefs, saveRoutinePrefs, type RoutinePreferences } from "@/services/routine";
 import { energyPlan } from "@/services/energy";
 import { loadProfile, resetApplication, saveProfile } from "@/services/storage";
 import type { UserProfile } from "@/types";
@@ -21,6 +26,8 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [feel, setFeel] = useState<UserProfile["feel"]>(undefined);
   const [moves, setMoves] = useState<MovePreferences>(DEFAULT_MOVE);
+  const [routineOn, setRoutineOn] = useState<RoutinePreferences>(DEFAULT_ROUTINE);
+  const [companion, setCompanion] = useState<CompanionPreferences>(DEFAULT_COMPANION);
   const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const life = lifeCopy(locale);
   const confirmed = typed.trim() === flow.resetWord;
@@ -39,6 +46,8 @@ export default function SettingsPage() {
       });
     });
     void loadMovePrefs().then(setMoves);
+    void loadRoutinePrefs().then(setRoutineOn);
+    void loadCompanionPrefs().then(setCompanion);
   }, []);
 
   async function chooseFeel(next: "woman" | "man") {
@@ -81,27 +90,32 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <h1 className="text-[32px] font-semibold">{flow.settingsTitle}</h1>
-      <p className="mt-2 text-[15px] text-muted">{flow.settingsLead}</p>
+    <main className="px-5 pb-8 pt-2">
+      <PageHeader title={flow.settingsTitle} subtitle={flow.settingsLead} />
       <label className="mt-8 block text-[13px] text-muted">
-        {copy.language}
-        <select
-          value={locale}
-          aria-label={copy.language}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (!isLocale(next) || next === locale) return;
-            router.push(prefixedPath(next, "/settings"));
-          }}
-          className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink"
-        >
-          {locales.map((id) => (
-            <option key={id} value={id}>
-              {guide.languageName[id]}
-            </option>
-          ))}
-        </select>
+        <span className="inline-flex items-center gap-2">
+          <Icon name="globe" className="h-4 w-4" />
+          {copy.language}
+        </span>
+        <span className="relative mt-2 block">
+          <select
+            value={locale}
+            aria-label={copy.language}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!isLocale(next) || next === locale) return;
+              router.push(prefixedPath(next, "/settings"));
+            }}
+            className="h-12 w-full appearance-none rounded-[14px] bg-surface pe-14 ps-4 text-[16px] text-ink"
+          >
+            {locales.map((id) => (
+              <option key={id} value={id}>
+                {localeFlag(id)} {guide.languageName[id]}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron" className="pointer-events-none absolute end-4 top-1/2 h-6 w-6 -translate-y-1/2 text-ink" />
+        </span>
       </label>
       <BodyForm draft={body} onChange={(next) => void changeBody(next)} />
       <p className="mt-8 text-[13px] text-muted">{flow.feelAsk}</p>
@@ -111,30 +125,71 @@ export default function SettingsPage() {
             key={option}
             type="button"
             onClick={() => void chooseFeel(option)}
-            className={`h-14 rounded-[14px] text-[17px] font-semibold ${
-              feel === option ? "bg-lime text-graphite" : "bg-surface text-ink"
-            }`}
+            className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(feel === option)}`}
           >
             {option === "woman" ? flow.feelWoman : flow.feelMan}
           </button>
         ))}
       </div>
       <h2 className="mt-10 text-[22px] font-semibold">{life.movePrefs}</h2>
-      {(["dailyMove", "dailyPlank"] as const).map((key) => (
+      {COMPANION_MODULES.map((key) => (
         <button
           key={key}
           type="button"
+          aria-pressed={companion[key]}
+          onClick={() => {
+            const next = { ...companion, [key]: !companion[key] };
+            setCompanion(next);
+            void saveCompanionPrefs(next).then(() => dayChecks(Date.now()));
+          }}
+          className="mt-2 flex h-12 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[15px]"
+        >
+          <span>
+            {
+              {
+                water: life.water,
+                move: life.move,
+                mind: life.mind,
+                meals: life.meals,
+                sleep: life.sleep,
+                fast: life.fasting,
+              }[key]
+            }
+          </span>
+          <Toggle on={companion[key]} />
+        </button>
+      ))}
+      {companion.move
+        ? (["dailyMove", "dailyPlank"] as const).map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={moves[key]}
           onClick={() => {
             const next = { ...moves, [key]: !moves[key] };
             setMoves(next);
             void saveMovePrefs(next);
           }}
-          className="mt-3 flex h-14 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[17px]"
+          className="mt-2 flex h-12 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[15px]"
         >
           <span>{key === "dailyMove" ? life.dailyMove : life.dailyPlank}</span>
-          <span className={moves[key] ? "text-lime" : "text-muted"}>{moves[key] ? "✓" : "○"}</span>
+          <Toggle on={moves[key]} />
         </button>
-      ))}
+      ))
+        : null}
+      <button
+        type="button"
+        aria-pressed={routineOn.enabled}
+        onClick={() => {
+          const next = { ...routineOn, enabled: !routineOn.enabled };
+          setRoutineOn(next);
+          void saveRoutinePrefs(next).then(() => commitRoutineDay());
+        }}
+        className="mt-2 flex h-12 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[15px]"
+      >
+        <span>{routineCopy[locale].title}</span>
+        <Toggle on={routineOn.enabled} />
+      </button>
       <h2 className="mt-10 text-[22px] font-semibold">{flow.resetTitle}</h2>
       <p className="mt-2 text-[15px] text-muted">{flow.resetBody}</p>
       <label className="mt-6 block text-[13px] text-muted">

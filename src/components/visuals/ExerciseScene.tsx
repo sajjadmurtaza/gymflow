@@ -52,14 +52,14 @@ const SPECIFIC: EquipmentId[] = [
 export function sceneForExercise(id: string): SceneKind {
   if (id.includes("fly") || id.includes("pec")) return "fly";
   if (id.includes("pulldown") || id === "pull_up") return "pulldown";
-  if (id.includes("row")) return "row";
+  if (id.includes("row") || id.includes("superman")) return "row";
   if (id.includes("lateral")) return "raise";
   if (id.includes("shoulder") || id.includes("overhead_press") || id.includes("overhead_tricep")) return "shoulder";
   if (id.includes("curl")) return "curl";
   if (id.includes("tricep") || id.includes("dip") || id.includes("pushdown")) return "pushdown";
-  if (id.includes("deadlift") || id.includes("romanian")) return "hinge";
-  if (id.includes("squat") || id.includes("leg") || id.includes("hack")) return "legs";
-  if (id.includes("dumbbell") || id.includes("barbell") || id === "pushup" || id.includes("cable_chest")) return "chest-free";
+  if (id.includes("deadlift") || id.includes("romanian") || id.includes("bridge")) return "hinge";
+  if (id.includes("squat") || id.includes("leg") || id.includes("hack") || id.includes("calf")) return "legs";
+  if (id.includes("dumbbell") || id.includes("barbell") || id.includes("pushup") || id.includes("cable_chest")) return "chest-free";
   return "chest-machine";
 }
 
@@ -78,13 +78,21 @@ export function howKey(kind: SceneKind): "howChest" | "howBack" | "howShoulder" 
   return "howChest";
 }
 
-export function ExerciseScene({ id, className = "aspect-[4/3] w-full object-cover" }: { id: string; className?: string }) {
+export function ExerciseScene({
+  id,
+  className = "aspect-[4/3] w-full object-cover",
+  flush = false,
+}: {
+  id: string;
+  className?: string;
+  flush?: boolean;
+}) {
   const { guide, locale } = useCopy();
   const [failed, setFailed] = useState(false);
   const steps = guide[howKey(sceneForExercise(id))].split("|");
   if (failed || !getExercise(id)) {
     return (
-      <div className={`${className} rounded-[20px] bg-elevated p-4`}>
+      <div className={`${className} ${flush ? "" : "rounded-[20px]"} bg-elevated p-4`}>
         <p className="text-[15px] font-semibold">{stateCopy(locale).visualUnavailable}</p>
         <ul className="mt-3 space-y-2">
           {steps.map((step) => (
@@ -97,7 +105,7 @@ export function ExerciseScene({ id, className = "aspect-[4/3] w-full object-cove
     );
   }
   return (
-    <span className={`relative block overflow-hidden rounded-[20px] ${className}`}>
+    <span className={`relative block overflow-hidden ${flush ? "" : "rounded-[20px]"} ${className}`}>
       <Image
         src={equipmentPhoto(primaryEquipment(id))}
         alt={exerciseName(locale, id)}

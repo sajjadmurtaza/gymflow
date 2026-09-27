@@ -45,6 +45,7 @@ export type Flow = {
   sameFamily: string;
   targetsReason: string;
   lowerDemand: string;
+  back: string;
   settings: string;
   settingsTitle: string;
   settingsLead: string;
@@ -100,6 +101,7 @@ const en: Flow = {
   sameFamily: "Same exercise family",
   targetsReason: "Same muscles",
   lowerDemand: "Easier on the joints",
+  back: "Back",
   settings: "Settings",
   settingsTitle: "Settings",
   settingsLead: "Language and everything saved on this phone.",
@@ -158,6 +160,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Misma familia",
     targetsReason: "Mismos músculos",
     lowerDemand: "Más suave para las articulaciones",
+    back: "Volver",
     settings: "Ajustes",
     settingsTitle: "Ajustes",
     settingsLead: "El idioma y todo lo guardado en este teléfono.",
@@ -213,6 +216,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Même famille",
     targetsReason: "Mêmes muscles",
     lowerDemand: "Plus doux pour les articulations",
+    back: "Retour",
     settings: "Réglages",
     settingsTitle: "Réglages",
     settingsLead: "La langue et tout ce qui est enregistré sur ce téléphone.",
@@ -268,6 +272,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Gleiche Familie",
     targetsReason: "Gleiche Muskeln",
     lowerDemand: "Gelenkschonender",
+    back: "Zurück",
     settings: "Einstellungen",
     settingsTitle: "Einstellungen",
     settingsLead: "Sprache und alles, was auf diesem Telefon gespeichert ist.",
@@ -323,6 +328,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "Mesma família",
     targetsReason: "Mesmos músculos",
     lowerDemand: "Mais leve para as articulações",
+    back: "Voltar",
     settings: "Ajustes",
     settingsTitle: "Ajustes",
     settingsLead: "O idioma e tudo o que está salvo neste telefone.",
@@ -378,6 +384,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "同じ種目グループ",
     targetsReason: "同じ筋肉",
     lowerDemand: "関節への負担が小さい",
+    back: "戻る",
     settings: "設定",
     settingsTitle: "設定",
     settingsLead: "言語と、この端末に保存した内容です。",
@@ -433,6 +440,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "같은 동작 묶음",
     targetsReason: "같은 근육",
     lowerDemand: "관절에 더 편함",
+    back: "뒤로",
     settings: "설정",
     settingsTitle: "설정",
     settingsLead: "언어와 이 기기에 저장된 모든 내용입니다.",
@@ -488,6 +496,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "同一类动作",
     targetsReason: "相同肌肉",
     lowerDemand: "对关节更省力",
+    back: "返回",
     settings: "设置",
     settingsTitle: "设置",
     settingsLead: "语言，以及保存在这台手机上的全部内容。",
@@ -543,6 +552,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "نفس المجموعة",
     targetsReason: "نفس العضلات",
     lowerDemand: "ألطف على المفاصل",
+    back: "رجوع",
     settings: "الإعدادات",
     settingsTitle: "الإعدادات",
     settingsLead: "اللغة وكل ما حُفظ على هذا الهاتف.",
@@ -598,6 +608,7 @@ export const flow: Record<Locale, Flow> = {
     sameFamily: "वही समूह",
     targetsReason: "वही मांसपेशियाँ",
     lowerDemand: "जोड़ों पर हल्का",
+    back: "वापस",
     settings: "सेटिंग्स",
     settingsTitle: "सेटिंग्स",
     settingsLead: "भाषा और इस फ़ोन पर सहेजा सारा डेटा।",

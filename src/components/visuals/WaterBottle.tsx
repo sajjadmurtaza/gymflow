@@ -30,13 +30,16 @@ export function WaterBottle({
     <svg viewBox="0 0 90 156" className={`${className} ${pulse ? "water-pulse" : ""}`} aria-hidden="true">
       <defs>
         <clipPath id={clip}>
-          <path d="M32 14h26v12h10v96a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16V26h10V14z" />
+          <path d="M30 14h30v10h12v96a18 18 0 0 1-18 18H36a18 18 0 0 1-18-18V24h12V14z" />
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`}>
         <g className="water-level" style={{ transform: `translateY(${surface}px)` }}>
-          <rect x="-40" y="10" width="180" height="200" fill="#3eb6f5" />
-          <path className="water-wave" d="M-40 10c18-10 28-10 46 0s28 10 46 0 28-10 46 0 28 10 46 0v24h-184z" fill="#8fd8ff" />
+          <g className="water-sway">
+            <rect x="-40" y="18" width="180" height="200" fill="#3eb6f5" />
+            <path className="water-wave" d="M-48 16c16-12 30-12 46 0s30 12 46 0 30-12 46 0 30 12 46 0 30-12 46 0v28h-230z" fill="#9adfef" />
+            <path className="water-wave water-wave-back" d="M-36 20c20-7 28-7 48 0s28 7 48 0 28-7 48 0 28 7 48 0v22h-240z" fill="#d7f4ff" opacity="0.8" />
+          </g>
         </g>
       </g>
       {detailed &&
@@ -53,12 +56,12 @@ export function WaterBottle({
           />
         ))}
       <path
-        d="M32 14h26v12h10v96a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16V26h10V14z"
+        d="M30 14h30v10h12v96a18 18 0 0 1-18 18H36a18 18 0 0 1-18-18V24h12V14z"
         fill="none"
         stroke="currentColor"
         strokeWidth="3"
       />
-      <path d="M36 8h18a4 4 0 0 1 4 4v4H32v-4a4 4 0 0 1 4-4z" fill="currentColor" opacity="0.85" />
+      <path d="M34 8h22a4 4 0 0 1 4 4v4H30v-4a4 4 0 0 1 4-4z" fill="currentColor" opacity="0.85" />
     </svg>
   );
 }

@@ -47,6 +47,14 @@ export class GymFlowDB extends Dexie {
   windDownMarks!: Table<{ id: string }, string>;
   sleepCheckins!: Table<import("@/services/lifestyle").SleepCheckin, string>;
   movePreferences!: Table<import("@/services/lifestyle").MovePreferences, string>;
+  routineTasks!: Table<import("@/services/routine").RoutineTask, string>;
+  routineCompletions!: Table<import("@/services/routine").RoutineCompletion, string>;
+  routinePreferences!: Table<import("@/services/routine").RoutinePreferences, string>;
+  companionPreferences!: Table<import("@/services/companion").CompanionPreferences, string>;
+  dailySummaries!: Table<import("@/services/companion").DailySummary, string>;
+  companionAggregate!: Table<import("@/services/companion").CompanionAggregate, string>;
+  routineDays!: Table<import("@/services/routine").RoutineDay, string>;
+  routineAggregate!: Table<import("@/services/routine").RoutineAggregate, string>;
 
   constructor() {
     super("GymFlowDB");
@@ -85,6 +93,22 @@ export class GymFlowDB extends Dexie {
       sleepCheckins: "id, date",
       movePreferences: "id",
     });
+
+    this.version(7).stores({
+      routineTasks: "id, createdAt",
+      routineCompletions: "id, taskId, date",
+      routinePreferences: "id",
+    });
+
+    this.version(8).stores({
+      companionPreferences: "id",
+      dailySummaries: "date",
+      companionAggregate: "id",
+      routineDays: "date",
+      routineAggregate: "id",
+    });
+
+    this.version(9).stores({});
   }
 }
 

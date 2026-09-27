@@ -5,6 +5,7 @@ import type { SubstitutionMatch } from "@/types";
 import { findSubstitutions } from "@/engines/substitution";
 import { exerciseName, format, matchLabel, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
+import { sheetClass } from "@/components/shell/AppShell";
 
 // ─── Best match card ──────────────────────────────────────────────────────────
 
@@ -161,7 +162,7 @@ export function SwapExerciseSheet({
       />
 
       {/* Sheet */}
-      <div className="fixed bottom-0 left-1/2 z-50 w-full max-w-[430px] -translate-x-1/2 rounded-t-[28px] bg-surface px-5 pt-4 pb-10 max-h-[88vh] overflow-y-auto">
+      <div className={`fixed bottom-0 left-1/2 z-50 -translate-x-1/2 rounded-t-[28px] bg-surface px-5 pt-4 pb-10 max-h-[88vh] overflow-y-auto ${sheetClass}`}>
         {/* Drag handle */}
         <div className="w-10 h-1 bg-zinc-700 rounded-full mx-auto mb-6" />
 

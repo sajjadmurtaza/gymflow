@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { localeFromPath, useCopy } from "@/i18n/client";
 import { loadProfile } from "@/services/storage";
+import { Icon } from "@/components/ui/chrome";
 
 export function applyFeel(feel: "woman" | "man" | undefined) {
   if (feel) document.documentElement.dataset.feel = feel;
@@ -18,6 +19,12 @@ const TABS = [
   { href: "/progress", key: "navProgress", icon: "progress" },
   { href: "/gym", key: "navGym", icon: "gym" },
 ] as const;
+
+const frameClass = "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[1040px] xl:max-w-[1180px]";
+const sheetClass = "w-full max-w-[430px] md:max-w-[640px]";
+const barClass = "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]";
+
+export { sheetClass, barClass };
 
 function TabIcon({ name }: { name: (typeof TABS)[number]["icon"] }) {
   const props = {
@@ -74,7 +81,7 @@ export function BottomNav() {
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
 
   return (
-    <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 border-t border-line bg-graphite/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+    <nav className={`fixed bottom-0 left-1/2 z-30 -translate-x-1/2 border-t border-line bg-graphite/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden ${frameClass}`}>
       <ul className="grid grid-cols-5">
         {TABS.map((tab) => {
           const active = bare === tab.href;
@@ -97,17 +104,56 @@ export function BottomNav() {
   );
 }
 
+const TOP_LEVEL = new Set(["/", "/program", "/exercises", "/progress", "/gym", "/settings"]);
+
 export function SettingsGear() {
   const { flow, href } = useCopy();
   return (
-    <Link href={href("/settings")} aria-label={flow.settings} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted">
-      <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.49.49 0 0 0-.59.22L2.71 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"
-        />
-      </svg>
+    <Link href={href("/settings")} aria-label={flow.settings} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink ring-1 ring-white/10">
+      <Icon name="settings" className="h-[18px] w-[18px]" />
     </Link>
+  );
+}
+
+function BackControl() {
+  const router = useRouter();
+  const { flow, href } = useCopy();
+  return (
+    <button
+      type="button"
+      aria-label={flow.back}
+      onClick={() => {
+        if (window.history.length > 1) router.back();
+        else router.push(href("/"));
+      }}
+      className="flex h-11 w-11 shrink-0 items-center justify-center text-muted"
+    >
+      <Icon name="back" />
+    </button>
+  );
+}
+
+function SideNav() {
+  const path = usePathname() ?? "/";
+  const { copy, href, locale } = useCopy();
+  const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
+
+  return (
+    <nav className="sticky top-0 hidden h-svh w-[220px] shrink-0 flex-col gap-1 border-e border-line px-3 py-6 lg:flex">
+      {TABS.map((tab) => {
+        const active = bare === tab.href;
+        return (
+          <Link
+            key={tab.href}
+            href={href(tab.href)}
+            className={`flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] ${active ? "bg-surface text-lime" : "text-muted"}`}
+          >
+            <TabIcon name={tab.icon} />
+            {copy[tab.key]}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -116,21 +162,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const locale = localeFromPath(path);
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
   const hideNav = bare.startsWith("/workout");
-  const gearInHeader = bare === "/";
+  const topLevel = TOP_LEVEL.has(bare);
 
   useEffect(() => {
     void loadProfile().then((profile) => applyFeel(profile?.feel));
   }, []);
 
   return (
-    <div className="relative mx-auto min-h-screen w-full max-w-[430px] bg-graphite">
-      <div className={hideNav ? "pb-8" : "pb-36"}>
-        {!hideNav && bare !== "/settings" && !gearInHeader && (
-          <div className="absolute end-2 top-1 z-20">
-            <SettingsGear />
+    <div className={`relative mx-auto min-h-screen bg-graphite ${hideNav ? "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]" : `${frameClass} lg:flex`}`}>
+      {!hideNav && <SideNav />}
+      <div className="min-w-0 flex-1">
+        {!hideNav && (
+          <div className={`sticky top-0 z-20 flex min-h-12 items-center bg-graphite px-3 pt-[env(safe-area-inset-top)] ${topLevel ? "justify-end" : "justify-start"}`}>
+            {topLevel ? <SettingsGear /> : <BackControl />}
           </div>
         )}
-        {children}
+        <div className={hideNav ? "pb-8" : "pb-36 lg:pb-12"}>{children}</div>
       </div>
       {!hideNav && <BottomNav />}
     </div>

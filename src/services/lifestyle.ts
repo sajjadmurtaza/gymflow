@@ -1,5 +1,6 @@
 import { db } from "@/db";
-import { completedChecks, dayKey, type MoveKind } from "@/services/day";
+import { dayKey, type MoveKind } from "@/services/day";
+import { commitCompanionDay, loadCompanionPrefs, summaryFrom } from "@/services/companion";
 import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
 import { elapsedMs, remainingMs } from "@/services/timing";
 
@@ -109,6 +110,14 @@ export function fastingClock(session: FastingSession, now = Date.now()): {
   return { phase: "done", elapsedMs: elapsedMs(session.startedAt, now), remainingMs: 0, progress: 1, eatingEndsAt };
 }
 
+export function fastStage(phase: FastPhase, elapsedMs: number): "early" | "on" | "deep" | "open" {
+  if (phase !== "fasting") return "open";
+  const hours = elapsedMs / 3_600_000;
+  if (hours < 4) return "early";
+  if (hours < 12) return "on";
+  return "deep";
+}
+
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const hours = Math.floor(total / 3600);
@@ -184,6 +193,18 @@ export function activeFast(sessions: FastingSession[], now = Date.now()): Fastin
   return sessions.find((session) => !session.endedAt && now < session.startedAt + 24 * 60 * 60 * 1000) ?? null;
 }
 
+/** A fast counts on the local day it finishes. A fast that is still running does not. */
+export function fastCheckedIn(sessions: FastingSession[], now = Date.now()): boolean {
+  const start = dayStart(now);
+  const end = start + 86_400_000;
+  return sessions.some((session) => {
+    const clock = fastingClock(session, now);
+    if (clock.phase !== "done") return false;
+    const finishedAt = session.endedAt ?? clock.eatingEndsAt;
+    return finishedAt >= start && finishedAt < end;
+  });
+}
+
 export type MovementSession = {
   id: string;
   kind: MoveKind;
@@ -252,7 +273,7 @@ export type MovePreferences = {
 export const DEFAULT_MOVE: MovePreferences = {
   id: "local",
   dailyMove: true,
-  dailyPlank: false,
+  dailyPlank: true,
 };
 
 export function meetsSleepBenchmark(minutes: number): boolean {
@@ -403,26 +424,27 @@ export async function saveSleepCheckin(entry: SleepCheckin): Promise<SleepChecki
   return entry;
 }
 
-export async function dayChecks(trainingDone: boolean, now = Date.now()): Promise<{ done: number; total: number }> {
-  const day = dayKey(new Date(now));
-  const [water, movement, mind, meal, sleep] = await Promise.all([
+export async function dayChecks(now = Date.now()): Promise<{ done: number; total: number }> {
+  const date = dayKey(new Date(now));
+  const [prefs, water, movement, mind, meal, sleep, fasts] = await Promise.all([
+    loadCompanionPrefs(),
     loadWater(),
     finishedToday("move", now),
     finishedToday("mind", now),
-    loadMeal(day),
-    loadSleepCheckin(day),
+    loadMeal(date),
+    loadSleepCheckin(date),
+    loadFasts(),
   ]);
-  return {
-    total: 6,
-    done: completedChecks({
-      training: trainingDone,
-      water: consumedToday(water, now) >= WATER_GOAL_ML,
-      movement,
-      mind,
-      meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
-      sleep: Boolean(sleep),
-    }),
-  };
+  const summary = summaryFrom(date, prefs, {
+    water: consumedToday(water, now) >= WATER_GOAL_ML,
+    move: movement,
+    mind,
+    meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
+    sleep: Boolean(sleep),
+    fast: fastCheckedIn(fasts, now),
+  });
+  await commitCompanionDay(summary);
+  return { done: summary.completedCount, total: summary.enabledCount };
 }
 
 export async function finishedToday(kind: "move" | "mind", now = Date.now()): Promise<boolean> {

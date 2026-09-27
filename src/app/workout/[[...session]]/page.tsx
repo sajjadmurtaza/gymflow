@@ -7,6 +7,7 @@ import { ExerciseScene, howKey, primaryEquipment, sceneForExercise } from "@/com
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { getExercise } from "@/data/exercises/catalog";
 import { useWallClock } from "@/components/shell/useWallClock";
+import { barClass, sheetClass } from "@/components/shell/AppShell";
 import type { ActiveWorkoutRecord } from "@/services/storage";
 import { findSubstitutions } from "@/engines/substitution";
 import { recommendProgression } from "@/engines/progression";
@@ -436,7 +437,7 @@ function WorkoutScreen() {
           />
             </>
           )}
-          <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+          <div className={`fixed bottom-0 left-1/2 z-20 -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 ${barClass}`}>
             <button type="button" onClick={completeSet} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
               {copy.workoutCompleteSet}
             </button>
@@ -449,7 +450,7 @@ function WorkoutScreen() {
 
       {swapOpen && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
-          <section className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5">
+          <section className={`max-h-[80vh] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>
             <h2 className="text-[22px] font-semibold">{format(copy.swapReplace, { name: exerciseName(locale, exerciseId) })}</h2>
             {matches.length === 0 && <p className="mt-4 text-muted">{copy.swapEmpty}</p>}
             {matches.map((match) => (

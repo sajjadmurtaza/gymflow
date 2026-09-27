@@ -52,12 +52,12 @@ export default function AdvicePage() {
   const remaining = started === null ? LENGTH[kind] ?? 0 : remainingMs(started + (LENGTH[kind] ?? 0), now);
 
   return (
-    <main className="px-5 pb-10 pt-12">
+    <main className="px-5 pb-10 pt-2">
       <Link href={href("/")} className="text-[15px] text-muted">
         {app.homeToday}
       </Link>
       <section className="mt-6 overflow-hidden rounded-[20px] bg-surface">
-        <div className="flex h-52 items-center justify-center bg-elevated">
+        <div className="relative h-52 overflow-hidden">
           <AdviceArt kind={art} />
         </div>
         <div className="p-5">

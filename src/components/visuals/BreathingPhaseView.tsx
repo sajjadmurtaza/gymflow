@@ -1,3 +1,6 @@
+import { DayPicture } from "@/components/visuals/DayPictures";
+import { FlowRing } from "@/components/visuals/FlowRing";
+
 export function BreathingPhaseView({
   kicker,
   title,
@@ -36,9 +39,10 @@ export function BreathingPhaseView({
   onEnd?: () => void;
 }) {
   return (
-    <main className="px-5 pb-8 pt-12 text-center">
+    <main className="px-5 pb-8 pt-2 text-center">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{kicker}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{title}</h1>
+      <DayPicture id="mind" className="mx-auto mt-6 h-44 w-full rounded-[20px]" />
       <p className="mt-6 text-[28px] font-semibold tabular-nums">{remaining}</p>
       <p className="text-[13px] text-muted">{remainingLabel}</p>
       <p className="mt-6 text-[13px] font-medium tracking-[0.14em]" style={{ color }}>
@@ -46,20 +50,7 @@ export function BreathingPhaseView({
       </p>
       <p className="mt-1 text-[40px] font-semibold tabular-nums">{phaseCountdown}</p>
       <div className="relative mx-auto mt-4 h-52 w-52">
-        <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true" style={{ color }}>
-          <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="8" />
-          <circle
-            cx="60"
-            cy="60"
-            r="46"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={`${Math.min(1, Math.max(0, ringProgress)) * 289} 289`}
-            transform="rotate(-90 60 60)"
-          />
-        </svg>
+        <FlowRing progress={ringProgress} color={color} className="h-full w-full" />
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             className={`phase-orb h-24 w-24 rounded-full ${pulsing ? "phase-hold" : ""}`}

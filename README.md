@@ -24,7 +24,8 @@ GymFlow is a visual gym coach that runs in the browser. The workout is the produ
 - Guided breathing (relax, box, belly) with a phase color, label, and countdown
 - Meal check-in and a morning sleep check-in
 - Wind-down bedtime preference, separate from the sleep log
-- Settings: language, feel, move preferences, and a typed erase of local data
+- Settings: language, feel, companion modules, move preferences, and a typed erase of local data
+- My Routine: up to five personal items due on one day, stored only on this phone
 - Ten locales
 
 **Not implemented**
@@ -60,11 +61,13 @@ User records are IndexedDB (`GymFlowDB`) in the current browser. There is no bac
 
 ## Dexie Schema
 
-Schema version 6. The store list and what each version added are in [docs/storage.md](docs/storage.md).
+Schema version 9. The store list and what each version added are in [docs/storage.md](docs/storage.md).
+
+Water, Move, and Sleep start on. Mind, Meals, and Fasting start off. My Routine starts on and stays empty until you keep a suggestion or add your own. The day count uses only the companion modules that are on, so a hidden module is not an incomplete check-in. Progress shows that week's percentage and an all-time percentage from the same counts. Earlier days keep the modules that were on then. There are no browser reminders.
 
 ## Database Migrations
 
-Add a higher `this.version(n).stores(...)` entry that names only the new or changed stores. Do not delete the database to fix a schema. The version 5 → 6 upgrade is covered by `src/db/migration.test.ts`.
+Add a higher `this.version(n).stores(...)` entry that names only the new or changed stores. Do not delete the database to fix a schema. `src/db/migration.test.ts` seeds version 5 and opens the current schema.
 
 ## Timer Architecture
 

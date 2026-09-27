@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { choiceClass, PageHeader } from "@/components/ui/chrome";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, exerciseName, muscleName } from "@/i18n";
@@ -38,25 +39,22 @@ export default function ExercisesPage() {
   const label = (id: string) => (id === "core" ? guide.core : id === "all" ? copy.exercisesTitle : guide[id as "chest"]);
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <h1 className="text-[32px] font-semibold">{copy.navExercises}</h1>
-      <p className="mt-2 text-[15px] text-muted">{guide.whatTrain}</p>
+    <main className="px-5 pb-8 pt-2">
+      <PageHeader title={copy.navExercises} subtitle={guide.whatTrain} />
       <div className="mt-4 flex flex-wrap gap-2">
         {[...FOCUSES.map((item) => item.id), "all"].map((id) => (
           <button
             key={id}
             type="button"
             onClick={() => setFocus(id)}
-            className={`h-11 rounded-full px-4 text-[14px] font-semibold ${
-              focus === id ? "bg-lime text-graphite" : "bg-surface text-ink"
-            }`}
+            className={`h-11 rounded-full px-4 text-[14px] font-semibold ${choiceClass(focus === id)}`}
           >
             {label(id)}
           </button>
         ))}
       </div>
       <p className="mt-6 text-[13px] text-muted">{guide.availableAt}</p>
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-3 space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {list.length === 0 && <p className="text-[15px] text-muted">{guide.emptyGym}</p>}
         {list.map((exercise) => (
           <li key={exercise.id} className="flex items-center gap-3 rounded-[14px] bg-surface p-3">

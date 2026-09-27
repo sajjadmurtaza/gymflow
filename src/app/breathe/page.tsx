@@ -79,7 +79,7 @@ export default function BreathePage() {
 
   if (!session) {
     return (
-      <main className="px-5 pb-8 pt-12">
+      <main className="px-5 pb-8 pt-2">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{copy.relaxTitle}</h1>
         <p className="mt-2 text-[15px] text-muted">{copy.breathNote}</p>

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { sheetClass } from "@/components/shell/AppShell";
+import { PageHeader } from "@/components/ui/chrome";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, muscleName } from "@/i18n";
@@ -39,7 +41,6 @@ export default function GymPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [gym, setGym] = useState<GymProfile | null>(null);
   const [selected, setSelected] = useState<EquipmentId[]>([]);
-  const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<EquipmentId | null>(null);
 
@@ -48,7 +49,6 @@ export default function GymPage() {
       setProfile(nextProfile ?? null);
       setGym(nextGym ?? null);
       setSelected(nextGym?.availableEquipment ?? []);
-      setReady(true);
     });
   }, []);
 
@@ -85,12 +85,20 @@ export default function GymPage() {
   const detailExercise = detail
     ? EXERCISES.find((exercise) => exercise.equipment.includes(detail))
     : undefined;
+  const atHome = selected.length === 1 && selected[0] === "bodyweight";
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <h1 className="text-[32px] font-semibold">{copy.gymTitle}</h1>
-      <p className="mt-2 text-[15px] text-muted">{copy.gymLead}</p>
-      {ready && selected.length === 0 && <p className="mt-4 text-[17px] font-semibold">{guide.emptyGym}</p>}
+    <main className="px-5 pb-8 pt-2">
+      <PageHeader title={copy.gymTitle} subtitle={copy.gymLead} />
+      <button
+        type="button"
+        onClick={() => void persist(["bodyweight"])}
+        className={`mt-5 w-full rounded-[20px] p-5 text-left ${atHome ? "bg-surface ring-1 ring-lime" : "bg-surface"}`}
+      >
+        <p className="text-[13px] tracking-[0.12em] text-muted">{copy.gymHome}</p>
+        <p className="mt-2 text-[22px] font-semibold">{copy.gymHomeUse}</p>
+        <p className="mt-2 text-[15px] text-muted">{copy.gymHomeLead}</p>
+      </button>
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -101,7 +109,7 @@ export default function GymPage() {
         {visible.map((group) => (
           <section key={group.labelKey}>
             <p className="text-[13px] tracking-[0.12em] text-muted">{copy[group.labelKey]}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
               {group.items.map((id) => {
                 const on = selected.includes(id);
                 return (
@@ -115,7 +123,7 @@ export default function GymPage() {
                       </div>
                       <p className="mt-2 text-[15px] font-semibold">{equipmentName(locale, id)}</p>
                       <p className={`mt-1 text-[13px] ${on ? "text-lime" : "text-muted"}`}>
-                        {on ? `✓ ${guide.available}` : `+ ${guide.add}`}
+                        {on ? guide.available : guide.add}
                       </p>
                     </button>
                     <button type="button" className="mt-2 text-[13px] text-muted" onClick={() => setDetail(id)}>
@@ -139,7 +147,7 @@ export default function GymPage() {
       )}
       {detail && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
-          <section className="max-h-[88vh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5">
+          <section className={`max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>
             <h2 className="text-[24px] font-semibold">{equipmentName(locale, detail)}</h2>
             <div className="mt-4 overflow-hidden rounded-[16px]">
               <EquipmentIcon id={detail} className="aspect-[4/3] w-full object-cover" />

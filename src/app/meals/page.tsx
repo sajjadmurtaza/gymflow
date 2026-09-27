@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Toggle } from "@/components/ui/chrome";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { dayKey } from "@/services/day";
@@ -32,7 +33,7 @@ export default function MealsPage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-12">
+    <main className="px-5 pb-8 pt-2">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.meals}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.mealsAsk}</h1>
       <div className="mt-8 space-y-2">
@@ -43,12 +44,11 @@ export default function MealsPage() {
               key={field}
               type="button"
               onClick={() => void toggle(field)}
-              className={`flex min-h-16 w-full items-center gap-3 rounded-[16px] px-4 text-left text-[16px] font-semibold ${
-                on ? "bg-lime text-graphite" : "bg-surface text-ink"
-              }`}
+              className="flex min-h-14 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-left text-[16px]"
+              aria-pressed={on}
             >
-              <span aria-hidden="true">{on ? "●" : "○"}</span>
               {labels[field]}
+              <Toggle on={on} />
             </button>
           );
         })}

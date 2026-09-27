@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useWallClock } from "@/components/shell/useWallClock";
-import { FastingDial } from "@/components/visuals/FastingDial";
+import { choiceClass } from "@/components/ui/chrome";
+import { FastingDial, FastingKey } from "@/components/visuals/FastingDial";
 import { FastTimeline } from "@/components/visuals/FastTimeline";
-import { lifeCopy } from "@/i18n/lifestyle";
-import { format } from "@/i18n";
+import { lifeCopy, type LifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import {
   FAST_SCHEDULES,
@@ -15,13 +15,23 @@ import {
   endFast,
   fastingClock,
   fastHours,
+  fastStage,
   formatDuration,
   formatHoursMinutes,
   loadFasts,
   startFast,
+  type FastPhase,
   type FastingSession,
   type FastSchedule,
 } from "@/services/lifestyle";
+
+function fastLine(copy: LifeCopy, phase: FastPhase, elapsedMs: number): string {
+  const stage = fastStage(phase, elapsedMs);
+  if (stage === "early") return copy.fastEarly;
+  if (stage === "on") return copy.fastOn;
+  if (stage === "deep") return copy.fastDeep;
+  return copy.fastOpen;
+}
 
 function clockLabel(locale: string, ms: number, now: number, today: string, yesterday: string): string {
   const time = new Date(ms).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
@@ -57,29 +67,29 @@ export default function FastingPage() {
   const latest = sessions[0] ? fastingClock(sessions[0], now) : null;
 
   return (
-    <main className="px-5 pb-10 pt-12">
+    <main className="px-5 pb-10 pt-2">
       <Link href={href("/")} className="text-[15px] text-muted">
         {app.homeToday}
       </Link>
       {latest?.phase === "done" && !current && <p className="mt-6 text-[20px] font-semibold text-ok">{copy.fastComplete}</p>}
       {current && clock && clock.phase !== "done" ? (
         <section className="mt-6 flex flex-col items-center">
-          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">
-            {clock.phase === "fasting" ? copy.fasting : copy.eating} · {current.type}
-          </p>
-          <div className="relative mt-6 h-64 w-64">
+          <div className="relative mt-4 h-72 w-72">
             <FastingDial
               progress={clock.progress}
               fastingShare={fastHours(current.type) / 24}
               phase={clock.phase === "eating" ? "eating" : "fasting"}
-              className="h-full w-full"
+              className="h-full w-full text-ink"
             />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <p className="text-[32px] font-semibold leading-none">{formatDuration(clock.remainingMs)}</p>
-              <p className="mt-2 text-[13px] tracking-[0.14em] text-muted">{copy.left}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-14 text-center">
+              <p className="rounded-full bg-elevated px-3 py-1 text-[13px]">{current.type}</p>
+              <p className="mt-4 text-[36px] font-semibold tabular-nums leading-none">{formatDuration(clock.remainingMs)}</p>
+              <p className="mt-3 text-[15px] text-lime">{fastLine(copy, clock.phase, clock.elapsedMs)}</p>
             </div>
           </div>
-          <p className="mt-4 text-[16px]">{format(copy.percent, { count: Math.round(clock.progress * 100) })}</p>
+          <div className="mt-5">
+            <FastingKey fasting={copy.fasting} eating={copy.eating} />
+          </div>
           <div className="mt-6 w-full">
             <FastTimeline
               startedAt={current.startedAt}
@@ -128,27 +138,34 @@ export default function FastingPage() {
           )}
         </section>
       ) : (
-        <section className="mt-6">
-          <h1 className="mt-2 text-[32px] font-semibold">{copy.startFast}</h1>
-          <p className="mt-4 text-[13px] text-muted">{copy.schedule}</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+        <section className="mt-6 flex flex-col items-center">
+          <div className="relative h-64 w-64">
+            <FastingDial progress={0} fastingShare={fastHours(choice) / 24} className="h-full w-full text-ink" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
+              <p className="rounded-full bg-elevated px-3 py-1 text-[13px] text-muted">{choice}</p>
+              <p className="mt-4 text-[28px] font-semibold leading-none">{copy.startFast}</p>
+            </div>
+          </div>
+          <div className="mt-5">
+            <FastingKey fasting={copy.fasting} eating={copy.eating} />
+          </div>
+          <p className="mt-6 self-start text-[13px] text-muted">{copy.schedule}</p>
+          <div className="mt-3 grid w-full grid-cols-3 gap-2">
             {FAST_SCHEDULES.map((schedule) => (
               <button
                 key={schedule}
                 type="button"
                 onClick={() => setChoice(schedule)}
-                className={`h-14 rounded-[14px] text-[16px] font-semibold ${
-                  choice === schedule ? "bg-lime text-graphite" : "bg-surface text-ink"
-                }`}
+                className={`h-14 rounded-[14px] text-[16px] font-semibold ${choiceClass(choice === schedule)}`}
               >
                 {schedule}
               </button>
             ))}
           </div>
-          <p className="mt-6 text-[15px] text-muted">
+          <p className="mt-6 w-full text-[15px] text-muted">
             {copy.now} {new Date(now).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
           </p>
-          <p className="mt-1 text-[15px]">
+          <p className="mt-1 w-full text-[15px]">
             {copy.ends}{" "}
             {new Date(now + fastHours(choice) * 60 * 60 * 1000).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
           </p>

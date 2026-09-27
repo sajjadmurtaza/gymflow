@@ -5,29 +5,33 @@ import { useWallClock } from "@/components/shell/useWallClock";
 import { format } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy } from "@/i18n/lifestyle";
-import { moveCopyKey, moveForTraining, planByKind, sessionLeft, trainingFocus, type MovePlan } from "@/services/day";
+import { moveCopyKey, moveForTraining, moveVisual, planByKind, sessionLeft, trainingFocus, type MoveKind, type MovePlan } from "@/services/day";
 import { getExercise } from "@/data/exercises/catalog";
-import { PlankFigure } from "@/components/visuals/PlankFigure";
-import { beginMove, finishMove, formatDuration, loadMovePrefs, openMove, pauseMove, resumeMove, type MovementSession } from "@/services/lifestyle";
+import { DayPicture } from "@/components/visuals/DayPictures";
+import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
+import { FlowRing } from "@/components/visuals/FlowRing";
+import { beginMove, finishMove, formatDuration, openMove, pauseMove, resumeMove, type MovementSession } from "@/services/lifestyle";
 import { phaseClock, phaseColorToken, phaseFrame, phaseListDuration, phaseSeconds, plankPhases, plankRound, PLANK_ROUNDS } from "@/services/phases";
 import { completedToday } from "@/services/recommendations";
 import { loadHistory, loadProfile, loadProgram, mondayIndex } from "@/services/storage";
 import { formatClock } from "@/services/timing";
 
 export default function MovePage() {
+  return <MoveScreen plank={false} />;
+}
+
+export function MoveScreen({ plank }: { plank: boolean }) {
   const { locale } = useCopy();
   const copy = lifeCopy(locale);
   const [session, setSession] = useState<MovementSession | null>(null);
   const [plan, setPlan] = useState<MovePlan | null>(null);
-  const [dailyPlank, setDailyPlank] = useState(false);
   const live = Boolean(session && session.endedAt === undefined);
   const now = useWallClock(live, session?.rounds ? 100 : 1000);
   const activePlan = session ? planByKind(session.kind) : plan;
   const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now) : (activePlan?.seconds ?? 0) * 1000;
 
   useEffect(() => {
-    void Promise.all([openMove(), loadProgram(), loadHistory(), loadMovePrefs(), loadProfile()]).then(async ([open, program, history, prefs, saved]) => {
-      setDailyPlank(prefs.dailyPlank);
+    void Promise.all([openMove(), loadProgram(), loadHistory(), loadProfile()]).then(async ([open, program, history, saved]) => {
       const today = program?.days.find((day) => day.dayOfWeek === mondayIndex()) ?? null;
       const muscles = today?.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []) ?? [];
       const nextPlan = moveForTraining(trainingFocus(muscles, completedToday(history), Boolean(today)), new Date(), saved?.activity);
@@ -46,7 +50,7 @@ export default function MovePage() {
   }, []);
 
   const done = Boolean(session?.endedAt) || (session !== null && !session.rounds && left === 0);
-  const showPlank = dailyPlank && (!session || Boolean(session.rounds));
+  const showPlank = plank && (!session || Boolean(session.rounds));
   const phases = plankPhases(session?.rounds ?? PLANK_ROUNDS);
   const plankFrame = session?.rounds ? phaseFrame(phaseClock(session), phases, now, false) : null;
   const plankRoundNow = plankRound(phases, plankFrame?.phaseIndex ?? 0, session?.rounds ?? PLANK_ROUNDS);
@@ -60,11 +64,11 @@ export default function MovePage() {
 
   if (showPlank) {
     return (
-      <main className="px-5 pb-8 pt-12 text-center">
+      <main className="px-5 pb-8 pt-2 text-center">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{copy.plankTitle}</h1>
         <p className="mt-2 text-[15px] text-muted">{format(copy.setOf, plankRoundNow)}</p>
-        <PlankFigure className="mx-auto mt-6 h-36 w-full text-ink" />
+        <DayPicture id="plank" className="mx-auto mt-6 h-44 w-full rounded-[20px]" />
         <p className="mt-4 text-[15px] text-muted">{copy.plankLine}</p>
         <p className="mt-6 text-[40px] font-semibold tabular-nums" style={{ color: plankColor }}>
           {session ? formatClock(phaseSeconds(plankFrame?.phaseRemainingMs ?? 0)) : format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: 30 })}
@@ -113,24 +117,16 @@ export default function MovePage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-12 text-center">
+    <main className="px-5 pb-8 pt-2 text-center">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{activePlan ? copy[moveCopyKey(activePlan.kind)] : copy.move}</h1>
+      {activePlan ? <MovePhoto kind={activePlan.kind} /> : null}
       <div className="relative mx-auto mt-8 h-52 w-52">
-        <svg viewBox="0 0 120 120" className="h-full w-full text-lime" aria-hidden="true">
-          <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="8" />
-          <circle
-            cx="60"
-            cy="60"
-            r="46"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="8"
-            strokeDasharray={`${Math.max(0, 1 - left / Math.max(1, (activePlan?.seconds ?? 1) * 1000)) * 289} 289`}
-            strokeLinecap="round"
-            transform="rotate(-90 60 60)"
-          />
-        </svg>
+        <FlowRing
+          progress={Math.max(0, 1 - left / Math.max(1, (activePlan?.seconds ?? 1) * 1000))}
+          color="var(--color-lime)"
+          className="h-full w-full"
+        />
         <p className="absolute inset-0 flex items-center justify-center text-[28px] font-semibold tabular-nums">
           {formatDuration(done ? 0 : left)}
         </p>
@@ -155,4 +151,10 @@ export default function MovePage() {
       </p>
     </main>
   );
+}
+
+function MovePhoto({ kind }: { kind: MoveKind }) {
+  const visual = moveVisual(kind);
+  if (visual.picture) return <DayPicture id={visual.picture} className="mx-auto mt-6 h-44 w-full rounded-[20px]" />;
+  return <EquipmentIcon id="bodyweight" className="mx-auto mt-6 h-44 w-full rounded-[20px]" />;
 }

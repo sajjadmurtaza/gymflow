@@ -12,6 +12,7 @@ import {
   daySignal,
   moveCopyKey,
   moveForTraining,
+  moveVisual,
   planByKind,
   presence,
   recentDayKeys,
@@ -46,6 +47,15 @@ describe("daily layer", () => {
     expect(moveForTraining("recovery", sunday, "very").kind).toBe("stretch");
     expect(moveForTraining("lower", sunday, "moderate").kind).toBe(lower.kind);
     expect(planByKind("plank").seconds).toBe(180);
+    expect(moveVisual("walk5")).toEqual({ picture: "walk" });
+    expect(moveVisual("walk10")).toEqual({ picture: "walk" });
+    expect(moveVisual("plank")).toEqual({ picture: "plank" });
+    expect(moveVisual("side")).toEqual({ picture: "plank" });
+    expect(moveVisual("wall")).toEqual({ picture: "plank" });
+    expect(moveVisual("squat")).toEqual({ gear: "bodyweight" });
+    expect(moveVisual("shoulder")).toEqual({ gear: "bodyweight" });
+    expect(moveVisual("hip")).toEqual({ gear: "bodyweight" });
+    expect(moveVisual("stretch")).toEqual({ gear: "bodyweight" });
     for (const plan of MOVE_PLAN) expect(moveCopyKey(plan.kind).length).toBeGreaterThan(0);
     expect(sessionLeft(1_000, 30, 1_000)).toBe(30_000);
     expect(dayPart(5)).toBe("morning");

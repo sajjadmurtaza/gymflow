@@ -98,6 +98,12 @@ export function moveForTraining(focus: TrainingFocus, now = new Date(), activity
   return PLAN_BY_KIND[kind];
 }
 
+export function moveVisual(kind: MoveKind): { picture?: "walk" | "plank"; gear?: "bodyweight" } {
+  if (kind === "walk5" || kind === "walk10") return { picture: "walk" };
+  if (kind === "plank" || kind === "side" || kind === "wall") return { picture: "plank" };
+  return { gear: "bodyweight" };
+}
+
 export function planByKind(kind: MoveKind): MovePlan {
   return PLAN_BY_KIND[kind];
 }

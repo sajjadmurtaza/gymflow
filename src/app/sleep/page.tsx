@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { choiceClass } from "@/components/ui/chrome";
 import { useCopy } from "@/i18n/client";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
@@ -38,7 +39,7 @@ export default function SleepPage() {
   const loggedMet = saved ? meetsSleepBenchmark(saved.durationMinutes) : false;
 
   return (
-    <main className="px-5 pb-8 pt-12">
+    <main className="px-5 pb-8 pt-2">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.sleep}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.sleepAsk}</h1>
       <div className="mt-6 flex items-center justify-between rounded-[20px] bg-surface px-4 py-5">
@@ -58,7 +59,7 @@ export default function SleepPage() {
               key={preset}
               type="button"
               onClick={() => setMinutes(preset)}
-              className={`h-12 rounded-[14px] text-[15px] font-semibold ${minutes === preset ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
+              className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(minutes === preset)}`}
             >
               {copy[key]}
             </button>
@@ -72,7 +73,7 @@ export default function SleepPage() {
             key={option}
             type="button"
             onClick={() => setQuality(option)}
-            className={`h-12 rounded-[14px] text-[14px] font-semibold ${quality === option ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
+            className={`h-12 rounded-[14px] text-[14px] font-semibold ${choiceClass(quality === option)}`}
           >
             {copy[option]}
           </button>

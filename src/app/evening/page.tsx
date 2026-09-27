@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Toggle } from "@/components/ui/chrome";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { dayKey } from "@/services/day";
@@ -25,7 +26,7 @@ export default function EveningPage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-12">
+    <main className="px-5 pb-8 pt-2">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.windDown}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.bedtime}</h1>
       <input
@@ -48,12 +49,11 @@ export default function EveningPage() {
             key={key}
             type="button"
             onClick={() => void update({ ...prefs, [key]: !prefs[key] })}
-            className={`flex min-h-14 w-full items-center gap-3 rounded-[16px] px-4 text-left text-[16px] font-semibold ${
-              prefs[key] ? "bg-lime text-graphite" : "bg-surface text-ink"
-            }`}
+            className="flex min-h-14 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-left text-[16px]"
+            aria-pressed={prefs[key]}
           >
-            <span aria-hidden="true">{prefs[key] ? "●" : "○"}</span>
             {label}
+            <Toggle on={prefs[key]} />
           </button>
         ))}
       </div>

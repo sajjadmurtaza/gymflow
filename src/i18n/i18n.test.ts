@@ -19,8 +19,9 @@ import {
 import { adviceCopy } from "@/i18n/advice";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { progressCopy } from "@/i18n/progress";
+import { routineCopy } from "@/i18n/routine";
 import { stateCopy } from "@/i18n/states";
-import { negotiateLocale, locales, type Locale } from "@/i18n/locales";
+import { localeFlag, negotiateLocale, locales, type Locale } from "@/i18n/locales";
 
 const SHARED = new Set(["workoutUnit"]);
 
@@ -39,6 +40,7 @@ describe("locale negotiation and templates", () => {
     expect(negotiateLocale("zh-CN,en;q=0.8")).toBe("zh");
     expect(negotiateLocale("fr-CA, en")).toBe("fr");
     expect(negotiateLocale("xx,yy")).toBe("en");
+    expect(new Set(locales.map((id) => localeFlag(id))).size).toBe(locales.length);
     expect(localesCovered()).toEqual(locales);
     expect(goalLabel(guide.en, "fat_loss")).toBe("Lose weight");
     expect(goalLabel(guide.en, "muscle_gain")).toBe("Build muscle");
@@ -114,8 +116,18 @@ describe("every locale has its own copy", () => {
         ["life", lifeCopy(locale)],
         ["progress", progressCopy(locale)],
         ["states", stateCopy(locale)],
+        ["routine", routineCopy[locale]],
       ] as const) {
-        const englishPack = name === "advice" ? adviceCopy("en") : name === "life" ? lifeCopy("en") : name === "progress" ? progressCopy("en") : stateCopy("en");
+        const englishPack =
+          name === "advice"
+            ? adviceCopy("en")
+            : name === "life"
+              ? lifeCopy("en")
+              : name === "progress"
+                ? progressCopy("en")
+                : name === "routine"
+                  ? routineCopy.en
+                  : stateCopy("en");
         for (const [key, value] of Object.entries(pack)) {
           if (typeof value === "string" && value === englishPack[key as keyof typeof englishPack]) same.push(`${locale}.${name}.${key}`);
         }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { choiceClass, PageHeader } from "@/components/ui/chrome";
 import { getExercise } from "@/data/exercises/catalog";
 import { format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
@@ -55,10 +56,8 @@ export default function ProgramPage() {
   };
 
   return (
-    <main className="px-5 pb-8 pt-12">
-      <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.programEyebrow}</p>
-      <h1 className="mt-2 text-[32px] font-semibold">{copy.programTitle}</h1>
-      <p className="mt-2 text-[15px] text-muted">{guide.planLead}</p>
+    <main className="px-5 pb-8 pt-2">
+      <PageHeader eyebrow={copy.programEyebrow} title={copy.programTitle} subtitle={guide.planLead} />
       {!ready ? null : !profile || equipmentCount === 0 || daysPerWeek === 0 || (program?.days.length ?? 0) === 0 ? (
         <section className="mt-6 rounded-[20px] bg-surface p-5">
           <h2 className="text-[22px] font-semibold">{guide.emptyGym}</h2>
@@ -82,9 +81,7 @@ export default function ProgramPage() {
               key={option}
               type="button"
               onClick={() => void chooseGoal(option)}
-              className={`h-12 rounded-[14px] px-3 text-[15px] font-semibold ${
-                profile.goal === option ? "bg-lime text-graphite" : "bg-surface text-ink"
-              } ${option === "general_fitness" ? "col-span-2" : ""}`}
+              className={`h-12 rounded-[14px] px-3 text-[15px] font-semibold ${choiceClass(profile.goal === option)} ${option === "general_fitness" ? "col-span-2" : ""}`}
             >
               {goalLabel(guide, option)}
             </button>
@@ -92,7 +89,7 @@ export default function ProgramPage() {
         </div>
       )}
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.howWeekWorks}</p>
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {(program?.days ?? []).map((day) => (
           <Link key={day.id} href={href(workoutPathForDay(day.dayOfWeek ?? 0))} className="block rounded-[20px] bg-surface p-5">
             <p className="text-[13px] text-muted">{names[day.dayOfWeek ?? 0] ?? ""}</p>

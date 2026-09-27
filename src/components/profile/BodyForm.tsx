@@ -1,5 +1,6 @@
 "use client";
 
+import { choiceClass } from "@/components/ui/chrome";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import { wholeMeasure } from "@/services/energy";
@@ -55,7 +56,7 @@ export function BodyForm({
             key={option}
             type="button"
             onClick={() => onChange({ ...draft, sex: option })}
-            className={`h-12 rounded-[14px] text-[15px] font-semibold ${draft.sex === option ? "bg-lime text-graphite" : "bg-surface text-ink"}`}
+            className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(draft.sex === option)}`}
           >
             {option === "woman" ? flow.feelWoman : flow.feelMan}
           </button>
@@ -88,15 +89,13 @@ export function BodyForm({
         />
       </label>
       <p className="mt-4 text-[13px] text-muted">{copy.activity}</p>
-      <div className="mt-3 grid grid-cols-1 gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {LEVELS.map((level) => (
           <button
             key={level}
             type="button"
             onClick={() => onChange({ ...draft, activity: level })}
-            className={`h-12 rounded-[14px] px-3 text-left text-[15px] font-semibold ${
-              draft.activity === level ? "bg-lime text-graphite" : "bg-surface text-ink"
-            }`}
+            className={`h-11 rounded-full px-3 text-[13px] font-semibold ${choiceClass(draft.activity === level)}`}
           >
             {activityLabel[level]}
           </button>

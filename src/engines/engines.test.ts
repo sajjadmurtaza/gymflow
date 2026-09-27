@@ -103,6 +103,11 @@ describe("program generator", () => {
       gym(["bodyweight"]),
     );
     expect(bodyweight.days[0]?.exercises.length).toBeGreaterThan(0);
+    const home = generateProgram(profile({ daysPerWeek: 4, experience: "beginner" }), gym(["bodyweight"]));
+    const homeIds = new Set(home.days.flatMap((day) => day.exercises.map((slot) => slot.exerciseId)));
+    expect(homeIds.has("pushup")).toBe(true);
+    expect(homeIds.has("bodyweight_squat")).toBe(true);
+    expect(home.days.every((day) => day.exercises.length > 0)).toBe(true);
     expect(bodyweight.name.length).toBeGreaterThan(0);
 
     const equipment: EquipmentId[] = ["leg_press", "leg_curl", "treadmill"];

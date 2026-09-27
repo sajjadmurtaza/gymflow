@@ -259,6 +259,7 @@ export type MealCheckin = {
   fruit: boolean;
   protein: boolean;
   goal: boolean;
+  eatenKcal?: number;
 };
 
 export type SleepPreferences = {
@@ -440,6 +441,32 @@ export async function saveMeal(entry: MealCheckin): Promise<MealCheckin> {
   return entry;
 }
 
+/** One number for calories already eaten today. Blank clears it and leaves the meal check-in alone. */
+export async function saveEatenKcal(day: string, kcal: number | null): Promise<number | null> {
+  const current = await loadMeal(day);
+  if (kcal === null || !Number.isFinite(kcal)) {
+    if (!current) return null;
+    if (!current.fruit && !current.protein && !current.goal) {
+      await db.mealCheckins.delete(current.id);
+      return null;
+    }
+    const next = { ...current };
+    delete next.eatenKcal;
+    await db.mealCheckins.put(next);
+    return null;
+  }
+  const eatenKcal = Math.max(0, Math.round(kcal));
+  await db.mealCheckins.put({
+    id: current?.id ?? day,
+    day,
+    fruit: current?.fruit ?? false,
+    protein: current?.protein ?? false,
+    goal: current?.goal ?? false,
+    eatenKcal,
+  });
+  return eatenKcal;
+}
+
 export async function windMarked(day: string): Promise<boolean> {
   return Boolean(await db.windDownMarks.get(day));
 }
@@ -605,7 +632,7 @@ export async function lifestyleMarks(days: string[]): Promise<{
   return {
     move: [...new Set(moves.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
     mind: [...new Set(minds.filter((row) => row.endedAt !== undefined && wanted.has(dayKey(new Date(row.startedAt)))).map((row) => dayKey(new Date(row.startedAt))))],
-    meals: meals.filter((row) => wanted.has(row.day)).map((row) => row.day),
+    meals: meals.filter((row) => wanted.has(row.day) && (row.fruit || row.protein || row.goal)).map((row) => row.day),
     sleep: sleep.filter((row) => wanted.has(row.id)).map((row) => row.id),
     sleepMet: sleep.filter((row) => wanted.has(row.id) && meetsSleepBenchmark(row.durationMinutes)).map((row) => row.id),
     benchmarkNights: nightsAtSleepBenchmark(sleep),

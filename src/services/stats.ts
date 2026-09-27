@@ -72,6 +72,17 @@ export function trainedMinutes(session: WorkoutSession): number {
   return Math.max(1, Math.round((end - start - paused) / 60000));
 }
 
+export function weekTraining(sessions: WorkoutSession[], now = new Date()): { workouts: number; exercises: number; minutes: number } {
+  const start = startOfWeek(now);
+  const done = sessions.filter((session) => session.completedAt && at(session.completedAt) >= start);
+  const exercises = done.reduce(
+    (sum, session) => sum + session.exercises.filter((log) => log.sets.some((set) => set.reps > 0)).length,
+    0,
+  );
+  const minutes = done.reduce((sum, session) => sum + trainedMinutes(session), 0);
+  return { workouts: done.length, exercises, minutes };
+}
+
 export function daysAgo(from: Date | string | number, now = new Date()): number {
   const start = new Date(at(from));
   start.setHours(0, 0, 0, 0);

@@ -109,6 +109,13 @@ describe("program generator", () => {
     expect(homeIds.has("bodyweight_squat")).toBe(true);
     expect(home.days.every((day) => day.exercises.length > 0)).toBe(true);
     expect(bodyweight.name.length).toBeGreaterThan(0);
+    const focused = generateProgram(profile({ daysPerWeek: 3, experience: "beginner", sessionDurationMinutes: 45 }), gym());
+    const ids = focused.days.flatMap((day) => day.exercises.map((slot) => slot.exerciseId));
+    expect(focused.days.every((day) => day.exercises.some((slot) => slot.exerciseId === "ab_crunch_machine" || slot.exerciseId === "floor_crunch"))).toBe(true);
+    expect(ids.some((id) => id === "shoulder_press_machine" || id === "lateral_raise")).toBe(true);
+    expect(ids.some((id) => id === "tricep_pushdown" || id === "overhead_tricep_extension")).toBe(true);
+    const homeOnly = generateProgram(profile({ daysPerWeek: 3, experience: "beginner", sessionDurationMinutes: 45 }), gym(["bodyweight"]));
+    expect(homeOnly.days.some((day) => day.exercises.some((slot) => slot.exerciseId === "bodyweight_curl"))).toBe(true);
 
     const equipment: EquipmentId[] = ["leg_press", "leg_curl", "treadmill"];
     const loss = generateProgram(profile({ goal: "fat_loss", daysPerWeek: 4, experience: "beginner" }), gym(equipment));

@@ -25,6 +25,7 @@ export type Flow = {
   previousExercise: string;
   nextExercise: string;
   openSession: string;
+  again: string;
   forYouToday: string;
   nextUp: string;
   easyCardio: string;
@@ -93,6 +94,7 @@ const en: Flow = {
   previousExercise: "Previous",
   nextExercise: "Next exercise",
   openSession: "Start workout",
+  again: "Do it again",
   forYouToday: "For you today",
   nextUp: "Next session",
   easyCardio: "Easy cardio and core",
@@ -164,6 +166,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "Anterior",
     nextExercise: "Siguiente ejercicio",
     openSession: "Empezar el entreno",
+    again: "Hacerlo otra vez",
     forYouToday: "Para ti hoy",
     nextUp: "Próxima sesión",
     easyCardio: "Cardio suave y abdomen",
@@ -232,6 +235,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "Précédent",
     nextExercise: "Exercice suivant",
     openSession: "Commencer l'entraînement",
+    again: "Le refaire",
     forYouToday: "Pour vous aujourd'hui",
     nextUp: "Prochaine séance",
     easyCardio: "Cardio doux et gainage",
@@ -300,6 +304,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "Zurück",
     nextExercise: "Nächste Übung",
     openSession: "Training starten",
+    again: "Nochmal trainieren",
     forYouToday: "Heute für dich",
     nextUp: "Nächste Einheit",
     easyCardio: "Lockeres Cardio und Mitte",
@@ -368,6 +373,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "Anterior",
     nextExercise: "Próximo exercício",
     openSession: "Começar o treino",
+    again: "Fazer de novo",
     forYouToday: "Para você hoje",
     nextUp: "Próxima sessão",
     easyCardio: "Cardio leve e abdômen",
@@ -436,6 +442,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "前の種目",
     nextExercise: "次の種目",
     openSession: "トレーニングを始める",
+    again: "もう一度やる",
     forYouToday: "今日のおすすめ",
     nextUp: "次のセッション",
     easyCardio: "軽い有酸素と体幹",
@@ -504,6 +511,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "이전 동작",
     nextExercise: "다음 동작",
     openSession: "운동 시작",
+    again: "다시 하기",
     forYouToday: "오늘을 위한 추천",
     nextUp: "다음 세션",
     easyCardio: "가벼운 유산소와 코어",
@@ -572,6 +580,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "上一个",
     nextExercise: "下一个动作",
     openSession: "开始训练",
+    again: "再练一次",
     forYouToday: "今天给你的建议",
     nextUp: "下一次训练",
     easyCardio: "轻松有氧和核心",
@@ -640,6 +649,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "السابق",
     nextExercise: "التمرين التالي",
     openSession: "ابدأ التمرين",
+    again: "أعِده مرة أخرى",
     forYouToday: "لك اليوم",
     nextUp: "الحصة التالية",
     easyCardio: "كارديو خفيف وبطن",
@@ -708,6 +718,7 @@ export const flow: Record<Locale, Flow> = {
     previousExercise: "पिछला",
     nextExercise: "अगला व्यायाम",
     openSession: "ट्रेनिंग शुरू करें",
+    again: "फिर से करें",
     forYouToday: "आज आपके लिए",
     nextUp: "अगला सत्र",
     easyCardio: "हल्का कार्डियो और कोर",

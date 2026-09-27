@@ -59,6 +59,7 @@ import {
   fastSpanHours,
   removeWater,
   saveMeal,
+  saveEatenKcal,
   saveSleep,
   startFast,
   windMarked,
@@ -391,5 +392,22 @@ describe("lifestyle visuals", () => {
     const logged = await loadDayPoints(now);
     expect(logged.sleep).toBe(50);
     expect(logged.water).toBe(50);
+  });
+
+  it("keeps today's calories without marking the meal check-in", async () => {
+    const day = "2026-09-27";
+    expect(await saveEatenKcal(day, null)).toBeNull();
+    expect(await saveEatenKcal(day, Number.NaN)).toBeNull();
+    expect(await saveEatenKcal(day, 800.4)).toBe(800);
+    expect(await loadMeal(day)).toMatchObject({ eatenKcal: 800, fruit: false, protein: false, goal: false });
+    expect((await lifestyleMarks([day])).meals).toEqual([]);
+    expect(await saveEatenKcal(day, -20)).toBe(0);
+    await saveMeal({ id: day, day, fruit: true, protein: false, goal: false, eatenKcal: 800 });
+    expect(await saveEatenKcal(day, null)).toBeNull();
+    expect(await loadMeal(day)).toEqual({ id: day, day, fruit: true, protein: false, goal: false });
+    expect((await lifestyleMarks([day])).meals).toEqual([day]);
+    expect(await saveEatenKcal("2026-09-28", 1200)).toBe(1200);
+    expect(await saveEatenKcal("2026-09-28", null)).toBeNull();
+    expect(await loadMeal("2026-09-28")).toBeUndefined();
   });
 });

@@ -71,10 +71,11 @@ export function readWorkoutSlug(slug: string | null): { focus: string | null; we
   return { focus: null, weekday: null, known: false };
 }
 
-export function programFits(program: Program, equipment: EquipmentId[], goal: Goal = "muscle_gain"): boolean {
+export function programFits(program: Program, equipment: EquipmentId[], goal: Goal = "muscle_gain", excluded: string[] = []): boolean {
   if ((program.goal ?? "muscle_gain") !== goal) return false;
   const owned = new Set(equipment);
-  return program.days.every((day) => {
+  const blocked = new Set(excluded);
+  const daysFit = program.days.every((day) => {
     const exercises = day.exercises.map((slot) => EXERCISES.find((item) => item.id === slot.exerciseId));
     if (exercises.some((exercise) => !exercise)) return false;
     if (day.exercises.some((slot) => slot.sets !== 4)) return false;
@@ -82,10 +83,25 @@ export function programFits(program: Program, equipment: EquipmentId[], goal: Go
     if (freeWeightRepeatsMachine(known)) return false;
     return known.every(
       (exercise) =>
-        exercise.equipment.every((item) => owned.has(item)) &&
+        exercise.equipment.every((item) => item === "bodyweight" || owned.has(item)) &&
         exercise.primaryMuscles.some((muscle) => day.targetMuscles.includes(muscle)),
     );
   });
+  if (!daysFit) return false;
+  const hasWork = program.days.some((day) => day.exercises.length > 0);
+  const canTrain = (muscle: "abs" | "biceps") =>
+    EXERCISES.some(
+      (exercise) =>
+        exercise.primaryMuscles.includes(muscle) &&
+        !blocked.has(exercise.id) &&
+        exercise.equipment.every((item) => item === "bodyweight" || owned.has(item)),
+    );
+  const trains = (muscle: "abs" | "biceps") =>
+    program.days.some((day) =>
+      day.exercises.some((slot) => EXERCISES.find((item) => item.id === slot.exerciseId)?.primaryMuscles.includes(muscle)),
+    );
+  if (hasWork && canTrain("abs") && !trains("abs")) return false;
+  return !hasWork || !canTrain("biceps") || trains("biceps");
 }
 
 function preferredIndex(equipment: EquipmentId[], preferred: EquipmentId[]): number {

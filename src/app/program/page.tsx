@@ -25,7 +25,7 @@ export default function ProgramPage() {
   useEffect(() => {
     Promise.all([loadProgram(), loadGym(), loadProfile()]).then(async ([nextProgram, gym, profile]) => {
       let program = nextProgram;
-      if (profile && gym && (!program || !programFits(program, gym.availableEquipment, profile.goal))) {
+      if (profile && gym && (!program || !programFits(program, gym.availableEquipment, profile.goal, profile.excludedExercises))) {
         program = await rebuildProgram(profile, gym.availableEquipment);
       }
       setProfile(profile ?? null);
@@ -99,7 +99,6 @@ export default function ProgramPage() {
             <p className="mt-1 text-[22px] font-semibold">{localizePlanName(day.name, words)}</p>
             <p className="mt-2 text-[15px] text-muscle">
               {trainedMuscles(day)
-                .slice(0, 4)
                 .map((id) => muscleName(locale, id))
                 .join(" · ")}
             </p>

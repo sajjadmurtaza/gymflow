@@ -72,6 +72,111 @@ export function share(completed: number, eligible: number): number | null {
   return Math.round((completed / eligible) * 100);
 }
 
+export function calendarWeekKeys(now: Date): [string, string, string, string, string, string, string] {
+  const offset = mondayIndex(now);
+  const keys = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now);
+    date.setDate(now.getDate() - offset + index);
+    return dayKey(date);
+  });
+  return [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5], keys[6]] as [string, string, string, string, string, string, string];
+}
+
+function shiftKey(key: string, days: number): string {
+  const date = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+  date.setDate(date.getDate() + days);
+  return dayKey(date);
+}
+
+export function trendDateKeys(now: Date, weeks = 8): string[] {
+  const end = calendarWeekKeys(now)[6];
+  let cursor = shiftKey(calendarWeekKeys(now)[0], -(Math.max(1, weeks) - 1) * 7);
+  const keys: string[] = [];
+  while (cursor <= end) {
+    keys.push(cursor);
+    cursor = shiftKey(cursor, 1);
+  }
+  return keys;
+}
+
+export type DayMark = "later" | "blank" | "open" | "part" | "full";
+
+export type WeekDay = { date: string; mark: DayMark; completed: number; eligible: number };
+
+export type WeekGlance = {
+  start: string;
+  end: string;
+  completed: number;
+  eligible: number;
+  percent: number | null;
+  days: WeekDay[];
+};
+
+export function weekGlance(rows: DailySummary[], now: Date): WeekGlance {
+  const keys = calendarWeekKeys(now);
+  const today = dayKey(now);
+  const start = keys[0];
+  const end = keys[6];
+  const kept = rows.filter((row) => row.date >= start && row.date <= end && row.date <= today);
+  const byDate = new Map(kept.map((row) => [row.date, row]));
+  const days = keys.map((date): WeekDay => {
+    if (date > today) return { date, mark: "later", completed: 0, eligible: 0 };
+    const row = byDate.get(date);
+    if (!row || row.enabledCount === 0) return { date, mark: "blank", completed: 0, eligible: row?.enabledCount ?? 0 };
+    if (row.completedCount <= 0) return { date, mark: "open", completed: 0, eligible: row.enabledCount };
+    if (row.completedCount >= row.enabledCount) return { date, mark: "full", completed: row.completedCount, eligible: row.enabledCount };
+    return { date, mark: "part", completed: row.completedCount, eligible: row.enabledCount };
+  });
+  const completed = kept.reduce((sum, row) => sum + row.completedCount, 0);
+  const eligible = kept.reduce((sum, row) => sum + row.enabledCount, 0);
+  return { start, end, completed, eligible, percent: share(completed, eligible), days };
+}
+
+export function weekChange(rows: DailySummary[], now: Date): number | null {
+  const current = weekGlance(rows, now).percent;
+  const priorDate = new Date(now);
+  priorDate.setDate(now.getDate() - 7);
+  const prior = weekGlance(rows, priorDate);
+  if (current == null || prior.percent == null) return null;
+  const delta = current - prior.percent;
+  return delta === 0 ? null : delta;
+}
+
+export type ModulePace = { name: CompanionModule; done: number; eligible: number; percent: number | null };
+
+export function modulePace(rows: DailySummary[]): ModulePace[] {
+  return COMPANION_MODULES.map((name) => {
+    const eligibleRows = rows.filter((row) => row[name] !== "off");
+    const done = eligibleRows.filter((row) => row[name] === "done").length;
+    return { name, done, eligible: eligibleRows.length, percent: done > 0 ? share(done, eligibleRows.length) : null };
+  });
+}
+
+export type WeekPercent = { start: string; percent: number };
+
+export function weeklyPercents(rows: DailySummary[], now: Date, weeks = 8): WeekPercent[] {
+  const starts = trendDateKeys(now, weeks).filter((_, index) => index % 7 === 0);
+  const today = dayKey(now);
+  return starts.flatMap((start) => {
+    const end = shiftKey(start, 6);
+    const slice = rows.filter((row) => row.date >= start && row.date <= end && row.date <= today);
+    const percent = share(
+      slice.reduce((sum, row) => sum + row.completedCount, 0),
+      slice.reduce((sum, row) => sum + row.enabledCount, 0),
+    );
+    return percent == null ? [] : [{ start, percent }];
+  });
+}
+
+export function showAllTime(earliest: string | null, weekStart: string, eligible: number): boolean {
+  return earliest != null && eligible > 0 && earliest < weekStart;
+}
+
+export async function earliestSummaryDate(): Promise<string | null> {
+  const row = await db.dailySummaries.orderBy("date").first();
+  return row?.date ?? null;
+}
+
 export function weekShares(rows: DailySummary[]): { overall: number | null; modules: Record<CompanionModule, number | null> } {
   const modules = Object.fromEntries(
     COMPANION_MODULES.map((name) => {

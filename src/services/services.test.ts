@@ -18,7 +18,7 @@ import {
   workoutPathForDay,
   workoutPathForFocus,
 } from "@/services/session-plan";
-import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
+import { daysAgo, summarizeSessions, trainedMinutes, weekTraining } from "@/services/stats";
 import { elapsedMs, elapsedSeconds, formatClock, heldElapsedMs, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
 import {
   adviceDay,
@@ -128,6 +128,17 @@ describe("timing and history math", () => {
     expect(daysAgo(done.completedAt!, new Date("2026-09-26T12:00:00Z"))).toBe(6);
     expect(daysAgo("2020-01-01", new Date("2026-09-26"))).toBeGreaterThan(1000);
     expect(summarizeSessions([])).toMatchObject({ total: 0, last: null });
+    const lift: WorkoutSession = {
+      ...done,
+      id: "lift",
+      startedAt: new Date("2026-09-23T10:00:00Z"),
+      completedAt: new Date("2026-09-23T10:30:00Z"),
+      exercises: [
+        { exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ setNumber: 1, weightKg: 40, reps: 10, completedAt: new Date("2026-09-23T10:20:00Z") }] },
+        { exerciseId: "empty", performedExerciseId: "empty", wasSwapped: false, sets: [{ setNumber: 1, weightKg: 0, reps: 0, completedAt: new Date("2026-09-23T10:22:00Z") }] },
+      ],
+    };
+    expect(weekTraining([done, open, lift], new Date("2026-09-26T12:00:00Z"))).toEqual({ workouts: 1, exercises: 1, minutes: 30 });
   });
 });
 

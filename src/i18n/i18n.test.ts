@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { dictionaries, type Copy } from "@/i18n/dictionaries";
+import { foodCopy } from "@/i18n/foods";
 import { flow } from "@/i18n/flow";
 import { goalLabel, guide } from "@/i18n/guide";
 import {
@@ -115,6 +116,7 @@ describe("every locale has its own copy", () => {
         ["advice", adviceCopy(locale)],
         ["life", lifeCopy(locale)],
         ["progress", progressCopy(locale)],
+        ["food", foodCopy(locale)],
         ["states", stateCopy(locale)],
         ["routine", routineCopy[locale]],
       ] as const) {
@@ -125,7 +127,9 @@ describe("every locale has its own copy", () => {
               ? lifeCopy("en")
               : name === "progress"
                 ? progressCopy("en")
-                : name === "routine"
+                : name === "food"
+                  ? foodCopy("en")
+                  : name === "routine"
                   ? routineCopy.en
                   : stateCopy("en");
         for (const [key, value] of Object.entries(pack)) {

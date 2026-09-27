@@ -12,7 +12,7 @@ import type {
   WorkoutExercise,
   GymProfile,
 } from "@/types";
-import { getExercisesByEquipment } from "@/data/exercises/catalog";
+import { getExercise, getExercisesByEquipment } from "@/data/exercises/catalog";
 
 // ─── Split selection ──────────────────────────────────────────────────────────
 
@@ -345,15 +345,48 @@ function buildWorkoutDay(
     }
   }
 
-  const estimatedDuration = sessionMinutes(selected);
+  const abs = chooseAbs(availableExercises, excludedIds);
+  if (abs && !selectedIds.has(abs.id)) {
+    selected.push(slotFor(goal, abs, selected.length + 1));
+  }
+  const needsBiceps =
+    dayTemplate.targetMuscles.includes("biceps") &&
+    !selected.some((item) => getExercise(item.exerciseId)?.primaryMuscles.includes("biceps"));
+  const curl = needsBiceps ? chooseBiceps(availableExercises, excludedIds) : undefined;
+  if (curl && !selectedIds.has(curl.id)) {
+    selected.push(slotFor(goal, curl, selected.length + 1));
+  }
 
   return {
     id: `day_${dayIndex}`,
     name: template.name,
     exercises: selected,
-    estimatedDurationMinutes: Math.round(estimatedDuration),
-    targetMuscles: dayTemplate.targetMuscles,
+    estimatedDurationMinutes: Math.round(sessionMinutes(selected)),
+    targetMuscles: abs && !selectedIds.has(abs.id) ? [...dayTemplate.targetMuscles, "abs"] : dayTemplate.targetMuscles,
   };
+}
+
+function slotFor(goal: Goal, exercise: Exercise, order: number): WorkoutExercise {
+  return {
+    exerciseId: exercise.id,
+    sets: 4,
+    repRange: selectRepRange(goal, exercise),
+    restSeconds: goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90,
+    warmUpSets: 1,
+    order,
+  };
+}
+
+function chooseAbs(available: Exercise[], excluded: Set<string>): Exercise | undefined {
+  const options = available.filter(
+    (exercise) => exercise.movementPattern === "core" && exercise.primaryMuscles.includes("abs") && !excluded.has(exercise.id),
+  );
+  return options.find((exercise) => exercise.id === "ab_crunch_machine") ?? options.find((exercise) => exercise.id === "floor_crunch");
+}
+
+function chooseBiceps(available: Exercise[], excluded: Set<string>): Exercise | undefined {
+  const options = available.filter((exercise) => exercise.primaryMuscles.includes("biceps") && !excluded.has(exercise.id));
+  return options.find((exercise) => exercise.id !== "bodyweight_curl") ?? options.find((exercise) => exercise.id === "bodyweight_curl");
 }
 
 // ─── Generate full program ────────────────────────────────────────────────────
@@ -365,6 +398,11 @@ export function generateProgram(
   const splitType = selectSplitType(userProfile.daysPerWeek, userProfile.goal);
   const templates = SPLIT_TEMPLATES[splitType];
   const availableExercises = getExercisesByEquipment(gymProfile.availableEquipment);
+  const floor = ["floor_crunch", "bodyweight_curl"].flatMap((id) => {
+    const exercise = getExercise(id);
+    return exercise && !availableExercises.some((item) => item.id === exercise.id) ? [exercise] : [];
+  });
+  const pool = floor.length > 0 ? [...availableExercises, ...floor] : availableExercises;
   const excludedIds = new Set(userProfile.excludedExercises);
 
   // Distribute days across templates (e.g. 4 days upper/lower → ULUL)
@@ -373,7 +411,7 @@ export function generateProgram(
     const template = templates[i % templates.length]!;
     const day = buildWorkoutDay(
       template,
-      availableExercises,
+      pool,
       userProfile.goal,
       userProfile.experience,
       userProfile.sessionDurationMinutes,
@@ -389,7 +427,7 @@ export function generateProgram(
 
   // Compute weekly volume per muscle
   const weeklyVolume = tallyMuscleSets(
-    availableExercises,
+    pool,
     days.flatMap((day) => day.exercises),
   );
 

@@ -26,6 +26,7 @@ export type Guide = {
   arms: string;
   fullBody: string;
   core: string;
+  absEvery: string;
   availableAt: string;
   planLead: string;
   goalLabel: string;
@@ -177,6 +178,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "Arms",
       fullBody: "Full body",
       core: "Core",
+      absEvery: "Abs are in every session. They show when you stay near today's calorie target.",
       availableAt: "Available at your gym",
       planLead: "Why this week looks like this",
       goalLabel: "Goal",
@@ -266,6 +268,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "Brazos",
       fullBody: "Cuerpo completo",
       core: "Abdomen",
+      absEvery: "Cada sesión incluye abdominales. Se ven cuando te acercas a la meta de calorías de hoy.",
       availableAt: "Disponible en tu gimnasio",
       planLead: "Por qué la semana es así",
       goalLabel: "Objetivo",
@@ -355,6 +358,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "Bras",
       fullBody: "Corps entier",
       core: "Gainage",
+      absEvery: "Chaque séance comprend les abdos. Ils se voient quand vous restez près de l'objectif de calories.",
       availableAt: "Disponible dans votre salle",
       planLead: "Pourquoi la semaine est ainsi",
       goalLabel: "Objectif",
@@ -444,6 +448,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "Arme",
       fullBody: "Ganzkörper",
       core: "Rumpf",
+      absEvery: "Jede Einheit enthält Bauch. Sichtbar wird er, wenn du nahe am Kalorienziel bleibst.",
       availableAt: "In deinem Studio da",
       planLead: "Warum die Woche so aussieht",
       goalLabel: "Ziel",
@@ -533,6 +538,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "Braços",
       fullBody: "Corpo inteiro",
       core: "Abdômen",
+      absEvery: "Cada sessão inclui abdômen. Ele aparece quando você fica perto da meta de calorias de hoje.",
       availableAt: "Disponível no seu ginásio",
       planLead: "Por que a semana é assim",
       goalLabel: "Objetivo",
@@ -622,6 +628,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "腕",
       fullBody: "全身",
       core: "体幹",
+      absEvery: "どのセッションにも腹筋があります。今日のカロリー目標に近いと、見えやすくなります。",
       availableAt: "このジムでできる種目",
       planLead: "この週の理由",
       goalLabel: "目標",
@@ -711,6 +718,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "팔",
       fullBody: "전신",
       core: "코어",
+      absEvery: "모든 세션에 복근이 들어 있습니다. 오늘 칼로리 목표에 가까울 때 드러납니다.",
       availableAt: "이 헬스장에서 가능",
       planLead: "이번 주가 이렇게 짜인 이유",
       goalLabel: "목표",
@@ -800,6 +808,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "手臂",
       fullBody: "全身",
       core: "核心",
+      absEvery: "每次训练都有腹肌。靠近今天的热量目标时，腹肌才容易显出来。",
       availableAt: "你的健身房可以做",
       planLead: "这一周为什么这样排",
       goalLabel: "目标",
@@ -889,6 +898,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "الذراعان",
       fullBody: "الجسم كله",
       core: "الجذع",
+      absEvery: "كل حصة فيها تمرين بطن. يظهر البطن حين تبقى قريبًا من هدف السعرات اليوم.",
       availableAt: "متاح في ناديك",
       planLead: "لماذا الأسبوع بهذا الشكل",
       goalLabel: "الهدف",
@@ -978,6 +988,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       arms: "भुजाएँ",
       fullBody: "पूरा शरीर",
       core: "कोर",
+      absEvery: "हर सत्र में पेट की एक्सरसाइज़ है। आज के कैलोरी लक्ष्य के पास रहने पर यह दिखता है।",
       availableAt: "आपके जिम में उपलब्ध",
       planLead: "यह हफ्ता ऐसा क्यों है",
       goalLabel: "लक्ष्य",

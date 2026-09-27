@@ -27,6 +27,7 @@ export default function MealsPage() {
       fruit: meal?.fruit ?? false,
       protein: meal?.protein ?? false,
       goal: meal?.goal ?? false,
+      ...(meal?.eatenKcal !== undefined ? { eatenKcal: meal.eatenKcal } : {}),
       [field]: !(meal?.[field] ?? false),
     };
     setMeal(await saveMeal(next));

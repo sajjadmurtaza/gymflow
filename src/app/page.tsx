@@ -7,7 +7,7 @@ import { choiceClass } from "@/components/ui/chrome";
 import { applyFeel } from "@/components/shell/AppShell";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
-import { DayArc, TimeScene, greetingWash, headerScene, heroMoment } from "@/components/visuals/DaySky";
+import { DayArc, TimeScene, headerScene, heroMoment } from "@/components/visuals/DaySky";
 import { EnergyCard } from "@/components/visuals/EnergyCard";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
@@ -316,12 +316,20 @@ export default function HomePage() {
         ? copy.homeRecover
         : copy.homeLight;
   const dateLine = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric" }).format(clock);
+  const moment = heroMoment({
+    part: shown,
+    training: Boolean(sessionTitle),
+    done: trainedToday,
+    home: equipment.length > 0 && equipment.every((id) => id === "bodyweight"),
+    lower: Boolean(today && /lower|leg/i.test(today.name)),
+  });
 
   return (
     <main className="px-5 pb-28 pt-2 lg:pb-10 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className={`flex min-h-[228px] overflow-hidden rounded-[28px] bg-gradient-to-br md:min-h-[260px] ${greetingWash(shown)}`}>
-        <div className="relative min-w-0 flex-1 px-5 pb-5 pt-5">
+      <header className="relative min-h-[228px] overflow-hidden rounded-[28px] bg-graphite md:min-h-[260px]">
+        <TimeScene moment={moment} src={headerScene(moment)} />
+        <div className="relative z-10 max-w-[17rem] px-5 pb-5 pt-5">
           {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
           <h1 className="mt-2 text-[34px] font-semibold leading-none">{profile.name || greet}</h1>
           <p className="mt-3 text-[15px] text-ink/75">{dateLine}</p>
@@ -331,17 +339,6 @@ export default function HomePage() {
             <p className="mt-2 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
           ) : null}
         </div>
-        <TimeScene
-          src={headerScene(
-            heroMoment({
-              part: shown,
-              training: Boolean(sessionTitle),
-              done: trainedToday,
-              home: equipment.length > 0 && equipment.every((id) => id === "bodyweight"),
-              lower: Boolean(today && /lower|leg/i.test(today.name)),
-            }),
-          )}
-        />
       </header>
 
       {active && (

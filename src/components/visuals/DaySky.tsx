@@ -71,15 +71,21 @@ export function headerScene(moment: HeroMoment): string {
   return HERO[moment];
 }
 
-const HERO_FADE = "linear-gradient(108deg, transparent 0%, rgba(0,0,0,0.35) 8%, #000 32%, #000 100%)";
+function heroTint(moment: HeroMoment): string {
+  if (moment === "upper" || moment === "lower" || moment === "home") return "rgba(204, 255, 0, 0.07)";
+  if (moment === "evening" || moment === "sleep" || moment === "done") return "rgba(88, 104, 168, 0.09)";
+  return "rgba(180, 140, 60, 0.08)";
+}
 
-export function TimeScene({ src }: { src: string }) {
+export function TimeScene({ src, moment }: { src: string; moment: HeroMoment }) {
+  const veil = [
+    `linear-gradient(120deg, ${heroTint(moment)} 0%, transparent 46%)`,
+    "linear-gradient(90deg, #09090b 0%, rgba(9,9,11,0.97) 30%, rgba(17,19,23,0.72) 52%, rgba(17,19,23,0.28) 74%, rgba(17,19,23,0) 100%)",
+  ].join(", ");
   return (
-    <div
-      className="relative -ms-8 w-[56%] min-w-[9.5rem] max-w-[18rem] shrink-0 self-stretch md:max-w-[22rem]"
-      style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE }}
-    >
-      <Image src={src} alt="" fill sizes="320px" className="object-cover object-[72%_center]" />
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      <Image src={src} alt="" fill sizes="100vw" className="object-cover object-[62%_42%]" />
+      <div className="absolute inset-0" style={{ backgroundImage: veil }} />
     </div>
   );
 }

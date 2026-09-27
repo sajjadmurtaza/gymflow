@@ -27,6 +27,8 @@ export type LifeCopy = {
   fastOn: string;
   fastDeep: string;
   fastOpen: string;
+  breakIn: string;
+  closeIn: string;
   yourDay: string;
   checkIns: string;
   sessionReady: string;
@@ -202,6 +204,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "Still with it",
     fastDeep: "Deep in the fast",
     fastOpen: "Window is open",
+    breakIn: "Break fast in {time}",
+    closeIn: "Window closes in {time}",
     yourDay: "Your day",
     checkIns: "{done} of {total} check-ins",
     sessionReady: "{name} is ready",
@@ -375,6 +379,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "Sigues en ello",
     fastDeep: "Bien adentro del ayuno",
     fastOpen: "La ventana está abierta",
+    breakIn: "Comes en {time}",
+    closeIn: "La ventana cierra en {time}",
     yourDay: "Tu día",
     checkIns: "{done} de {total} registros",
     sessionReady: "{name} está listo",
@@ -548,6 +554,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "Tu tiens bon",
     fastDeep: "Au cœur du jeûne",
     fastOpen: "La fenêtre est ouverte",
+    breakIn: "Repas dans {time}",
+    closeIn: "Fenêtre fermée dans {time}",
     yourDay: "Votre journée",
     checkIns: "{done} sur {total} points",
     sessionReady: "{name} est prêt",
@@ -721,6 +729,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "Du bleibst dabei",
     fastDeep: "Tief im Fasten",
     fastOpen: "Fenster ist offen",
+    breakIn: "Essen in {time}",
+    closeIn: "Fenster schließt in {time}",
     yourDay: "Dein Tag",
     checkIns: "{done} von {total} Einträgen",
     sessionReady: "{name} ist bereit",
@@ -894,6 +904,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "Ainda firme",
     fastDeep: "No meio do jejum",
     fastOpen: "A janela está aberta",
+    breakIn: "Refeição em {time}",
+    closeIn: "A janela fecha em {time}",
     yourDay: "Seu dia",
     checkIns: "{done} de {total} registros",
     sessionReady: "{name} está pronto",
@@ -1067,6 +1079,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "続いている",
     fastDeep: "断食が深まっている",
     fastOpen: "食事の時間",
+    breakIn: "あと{time}で食事",
+    closeIn: "あと{time}で終了",
     yourDay: "今日の様子",
     checkIns: "{total} のうち {done}",
     sessionReady: "{name}の準備ができています",
@@ -1240,6 +1254,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "잘 이어가고 있어요",
     fastDeep: "단식이 깊어졌어요",
     fastOpen: "식사 시간이에요",
+    breakIn: "{time} 뒤에 식사",
+    closeIn: "{time} 뒤에 종료",
     yourDay: "오늘의 하루",
     checkIns: "{total}개 중 {done}개",
     sessionReady: "{name} 준비가 되었습니다",
@@ -1413,6 +1429,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "还在继续",
     fastDeep: "禁食已经很深",
     fastOpen: "进食窗口开了",
+    breakIn: "{time}后开吃",
+    closeIn: "{time}后关闭",
     yourDay: "今天的状态",
     checkIns: "{total} 项里的 {done} 项",
     sessionReady: "{name}已准备好",
@@ -1586,6 +1604,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "ما زلت ثابتًا",
     fastDeep: "في عمق الصيام",
     fastOpen: "النافذة مفتوحة",
+    breakIn: "الإفطار بعد {time}",
+    closeIn: "تغلق النافذة بعد {time}",
     yourDay: "يومك",
     checkIns: "{done} من {total}",
     sessionReady: "{name} جاهز",
@@ -1759,6 +1779,8 @@ const copy: Record<Locale, LifeCopy> = {
     fastOn: "साथ बने रहें",
     fastDeep: "व्रत गहरा है",
     fastOpen: "खाने की खिड़की खुली है",
+    breakIn: "{time} में भोजन",
+    closeIn: "{time} में खिड़की बंद",
     yourDay: "आपका दिन",
     checkIns: "{total} में से {done}",
     sessionReady: "{name} तैयार है",

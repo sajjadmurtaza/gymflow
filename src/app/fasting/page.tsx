@@ -6,6 +6,7 @@ import { useWallClock } from "@/components/shell/useWallClock";
 import { choiceClass } from "@/components/ui/chrome";
 import { FastingDial, FastingKey } from "@/components/visuals/FastingDial";
 import { FastTimeline } from "@/components/visuals/FastTimeline";
+import { format } from "@/i18n";
 import { lifeCopy, type LifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import {
@@ -15,7 +16,6 @@ import {
   endFast,
   fastingClock,
   fastHours,
-  fastStage,
   formatDuration,
   formatHoursMinutes,
   loadFasts,
@@ -25,12 +25,11 @@ import {
   type FastSchedule,
 } from "@/services/lifestyle";
 
-function fastLine(copy: LifeCopy, phase: FastPhase, elapsedMs: number): string {
-  const stage = fastStage(phase, elapsedMs);
-  if (stage === "early") return copy.fastEarly;
-  if (stage === "on") return copy.fastOn;
-  if (stage === "deep") return copy.fastDeep;
-  return copy.fastOpen;
+function fastLine(copy: LifeCopy, phase: FastPhase, remainingMs: number): string {
+  const time = formatHoursMinutes(remainingMs);
+  if (phase === "eating") return format(copy.closeIn, { time });
+  if (phase === "fasting") return format(copy.breakIn, { time });
+  return copy.fastComplete;
 }
 
 function clockLabel(locale: string, ms: number, now: number, today: string, yesterday: string): string {
@@ -86,7 +85,7 @@ export default function FastingPage() {
               <p className="mt-2 text-[32px] font-semibold tabular-nums leading-none">{formatDuration(clock.remainingMs)}</p>
             </div>
           </div>
-          <p className="mt-4 text-[15px] text-lime">{fastLine(copy, clock.phase, clock.elapsedMs)}</p>
+          <p className="mt-4 text-[15px] text-lime">{fastLine(copy, clock.phase, clock.remainingMs)}</p>
           <div className="mt-5">
             <FastingKey fasting={copy.fasting} eating={copy.eating} />
           </div>

@@ -13,6 +13,7 @@
   --color-ok: #67d89b;
   --color-warn: #f5c451;
   --color-eat: #ffb089;
+  --color-window: #6e5a4d;
   --radius-card: 20px;
   --radius-chip: 14px;
 }
@@ -132,24 +133,10 @@ body {
   animation: ring-flow 2.6s linear infinite;
 }
 
-.fast-head,
-.marker-drift {
+.fast-head {
   transform-box: view-box;
   transform-origin: 60px 60px;
-}
-
-.fast-head {
   transition: transform 1s linear;
-}
-
-.marker-drift {
-  animation: marker-drift 3.2s ease-in-out infinite;
-}
-
-@keyframes marker-drift {
-  50% {
-    transform: rotate(14deg);
-  }
 }
 
 .ring-sheen {
@@ -246,8 +233,7 @@ body {
   .water-sway,
   .water-pulse,
   .ring-flow,
-  .ring-sheen,
-  .marker-drift {
+  .ring-sheen {
     animation: none;
   }
 

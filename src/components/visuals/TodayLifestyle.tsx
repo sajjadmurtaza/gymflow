@@ -26,10 +26,10 @@ import {
   consumedToday,
   fastingClock,
   fastHours,
-  fastStage,
   finishedToday,
   formatAmount,
   formatDuration,
+  formatHoursMinutes,
   formatLiters,
   formatSleepMinutes,
   loadFasts,
@@ -116,9 +116,9 @@ export function TodayLifestyle({
   const drank = consumedToday(entries, now);
   const left = Math.max(0, WATER_GOAL_ML - drank);
   const clock = current ? fastingClock(current, now) : null;
-  const stageName =
+  const clockLine =
     clock && clock.phase !== "done"
-      ? { early: copy.fastEarly, on: copy.fastOn, deep: copy.fastDeep, open: copy.fastOpen }[fastStage(clock.phase, clock.elapsedMs)]
+      ? format(clock.phase === "eating" ? copy.closeIn : copy.breakIn, { time: formatHoursMinutes(clock.remainingMs) })
       : "";
   const signal =
     compact || adviceCount >= 2
@@ -258,7 +258,7 @@ export function TodayLifestyle({
               <div className="min-w-0">
                 <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{current.type}</p>
                 <p className="mt-2 text-[28px] font-semibold leading-none">{formatDuration(clock.remainingMs)}</p>
-                <p className="mt-2 text-[14px] text-lime">{stageName}</p>
+                <p className="mt-2 text-[14px] text-lime">{clockLine}</p>
                 <div className="mt-3">
                   <FastingKey fasting={copy.fasting} eating={copy.eating} />
                 </div>

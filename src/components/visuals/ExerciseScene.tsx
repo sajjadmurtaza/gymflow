@@ -117,7 +117,8 @@ export function ExerciseScene({
         src={scenePhoto(id).src}
         alt={exerciseName(locale, id)}
         fill
-        sizes="360px"
+        sizes="(min-width: 768px) 640px, calc(100vw - 40px)"
+        quality={75}
         className={`object-cover ${scenePhoto(id).focus}`}
         loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}

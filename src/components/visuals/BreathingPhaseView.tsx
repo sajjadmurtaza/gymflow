@@ -42,7 +42,7 @@ export function BreathingPhaseView({
     <main className="px-5 pb-8 pt-2 text-center">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{kicker}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{title}</h1>
-      <DayPicture id="mind" className="mx-auto mt-6 h-44 w-full rounded-[20px]" />
+      <DayPicture id="mind" className="mx-auto mt-6 h-44 w-full rounded-[20px]" sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />
       <p className="mt-6 text-[28px] font-semibold tabular-nums">{remaining}</p>
       <p className="text-[13px] text-muted">{remainingLabel}</p>
       <p className="mt-6 text-[13px] font-medium tracking-[0.14em]" style={{ color }}>

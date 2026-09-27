@@ -51,6 +51,8 @@ import {
   loadMeal,
   loadSleep,
   loadWater,
+  loadWaterSince,
+  loadRecentFasts,
   markWind,
   openMove,
   clampFastHours,
@@ -164,14 +166,17 @@ describe("lifestyle visuals", () => {
     await db.waterEntries.clear();
     await db.fastingSessions.clear();
     const before = Date.now();
+    await addWater(500, before - 3 * 86_400_000);
     await addWater(250, before);
+    expect(await loadWaterSince(before - 1000)).toEqual([expect.objectContaining({ amountMl: 250 })]);
     const water = await loadWater();
-    expect(water).toHaveLength(1);
-    expect(water[0]?.amountMl).toBe(250);
+    expect(water).toHaveLength(2);
     await removeWater(water[0]!.id);
+    await removeWater(water[1]!.id);
     expect(await loadWater()).toEqual([]);
 
     const session = await startFast("12:12", before);
+    expect((await loadRecentFasts(before)).some((row) => row.id === session.id)).toBe(true);
     expect(await activeFast(await loadFasts(), before)?.id).toBe(session.id);
     expect(activeFast([], before)).toBeNull();
     expect(activeFast([{ ...session, startedAt: before - 25 * 3600_000, plannedEndAt: before }], before)).toBeNull();

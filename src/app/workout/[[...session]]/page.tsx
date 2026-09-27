@@ -57,7 +57,8 @@ function WorkoutScreen() {
   const [record, setRecord] = useState<ActiveWorkoutRecord | null | undefined>(undefined);
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [equipment, setEquipment] = useState<EquipmentId[]>([]);
-  const now = useWallClock(record !== undefined);
+  const [closedRestAt, setClosedRestAt] = useState<number | null>(null);
+  const stampRef = useRef(0);
   const [tab, setTab] = useState<"movement" | "muscles" | "setup">("movement");
   const [swapOpen, setSwapOpen] = useState(false);
   const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
@@ -127,6 +128,15 @@ function WorkoutScreen() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [record?.exerciseIndex]);
+
+  useEffect(() => {
+    const tick = () => {
+      stampRef.current = Date.now();
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, []);
 
   function commit(next: ActiveWorkoutRecord) {
     writes.current = writes.current
@@ -223,19 +233,14 @@ function WorkoutScreen() {
   }
   const timed = exercise?.movementPattern === "cardio";
   const completed = log?.sets.length ?? 0;
-  const clockNow = record.pausedAt ?? now;
-  const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, clockNow);
-  const started = new Date(record.session.startedAt).getTime();
-  const clock = formatClock(Math.floor(heldElapsedMs(started, now, record) / 1000));
   const life = lifeCopy(locale);
-  const left = remainingMinutes(record.slots, index, completed, resting ?? 0);
+  const restOpen = record.restStartedAt !== null && record.restStartedAt !== closedRestAt;
   const prior = lastLog(history, exerciseId);
   const loggedSets = log?.sets ?? [];
   const previousSession = lastSession(history);
   const suggestion = prior
     ? recommendProgression(exerciseId, prior, slot.repRange, prior.sets[0] ? "prev" : "prev")
     : null;
-  const wall = new Date(now).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   function goTo(target: number) {
     if (target < 0 || target >= record!.slots.length) return;
@@ -264,7 +269,7 @@ function WorkoutScreen() {
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
     const session = { ...record!.session, exercises };
     if (nextLog.sets.length < slot.sets) {
-      commit({ ...record!, session, restStartedAt: clockNow, restDurationSeconds: slot.restSeconds });
+      commit({ ...record!, session, restStartedAt: record!.pausedAt ?? stampRef.current, restDurationSeconds: slot.restSeconds });
       return;
     }
     if (index < record!.slots.length - 1) {
@@ -281,10 +286,10 @@ function WorkoutScreen() {
       });
       return;
     }
-    const openPause = record!.pausedAt ? Math.max(0, now - record!.pausedAt) : 0;
+    const openPause = record!.pausedAt ? Math.max(0, stampRef.current - record!.pausedAt) : 0;
     const finished = {
       ...session,
-      completedAt: new Date(now),
+      completedAt: new Date(stampRef.current),
       pausedMs: (record!.totalPausedMs ?? 0) + openPause,
     };
     void saveCompleted(finished).then(async () => {
@@ -295,8 +300,9 @@ function WorkoutScreen() {
   }
 
   function togglePause() {
+    const stamp = stampRef.current;
     if (record!.pausedAt) {
-      const pauseLen = Math.max(0, now - record!.pausedAt);
+      const pauseLen = Math.max(0, stamp - record!.pausedAt);
       commit({
         ...record!,
         pausedAt: undefined,
@@ -305,7 +311,7 @@ function WorkoutScreen() {
       });
       return;
     }
-    commit({ ...record!, pausedAt: now });
+    commit({ ...record!, pausedAt: stamp });
   }
 
   function swapTo(id: string) {
@@ -351,7 +357,7 @@ function WorkoutScreen() {
           <p className="text-[17px] font-semibold">{title(record, guide)}</p>
           <p className="text-[13px] text-muted">{format(guide.exerciseOf, { current: index + 1, total: record.slots.length })}</p>
         </div>
-        <p className="text-[13px] tabular-nums text-muted">{wall}</p>
+        <WallTime locale={locale} pausedAt={record.pausedAt} />
       </header>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
         <div className="h-full bg-lime" style={{ width: `${((index + completed / slot.sets) / record.slots.length) * 100}%` }} />
@@ -406,9 +412,13 @@ function WorkoutScreen() {
         </button>
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[14px] text-muted">
-          {format(guide.clockElapsed, { time: clock })} · {format(guide.remaining, { count: left })}
-        </p>
+        <SessionElapsed
+          record={record}
+          index={index}
+          completed={completed}
+          label={guide.clockElapsed}
+          remainingLabel={guide.remaining}
+        />
         <button type="button" className="text-[15px] font-semibold text-ink" onClick={togglePause}>
           {record.pausedAt ? life.resume : life.pause}
         </button>
@@ -490,21 +500,15 @@ function WorkoutScreen() {
         </div>
       )}
 
-      {resting !== null && resting > 0 ? (
-        <section className="mt-6 text-center">
-          <p className="text-ok">{format(guide.setComplete, { set: completed })}</p>
-          <p className="mt-3 text-[13px] text-muted">{guide.restLeft}</p>
-          <p className="text-6xl font-semibold tabular-nums">{formatClock(resting)}</p>
-          <p className="mt-3 text-[15px]">{format(guide.nextSetLabel, { current: completed + 1, total: slot.sets })}</p>
-          <p className="text-muted">
-            {record.draftWeightKg} {copy.workoutUnit} · {slot.repRange.min}–{slot.repRange.max}
-          </p>
-          <div className="mt-6 flex justify-center gap-8">
-            <button type="button" onClick={() => commit({ ...record, restDurationSeconds: record.restDurationSeconds + 30 })}>{copy.workoutAddRest}</button>
-            <button type="button" className="text-muted" onClick={() => commit({ ...record, restStartedAt: null })}>{copy.workoutSkip}</button>
-          </div>
-          <button type="button" className="mt-4 text-[14px] text-muted" onClick={() => setTab("setup")}>{flow.viewForm}</button>
-        </section>
+      {restOpen ? (
+        <RestCountdown
+          record={record}
+          completed={completed}
+          onDone={() => setClosedRestAt(record.restStartedAt)}
+          onAdd={() => commit({ ...record, restDurationSeconds: record.restDurationSeconds + 30 })}
+          onSkip={() => commit({ ...record, restStartedAt: null })}
+          onSetup={() => setTab("setup")}
+        />
       ) : (
         <>
           <p className="mt-5 text-[13px] tracking-[0.12em] text-lime">
@@ -778,5 +782,79 @@ function MachinePicker({
         {gymLabel}
       </Link>
     </main>
+  );
+}
+
+function WallTime({ locale, pausedAt }: { locale: string; pausedAt?: number }) {
+  const now = useWallClock(pausedAt === undefined, 60_000);
+  const stamp = pausedAt ?? now;
+  return <p className="text-[13px] tabular-nums text-muted">{new Date(stamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</p>;
+}
+
+function SessionElapsed({
+  record,
+  index,
+  completed,
+  label,
+  remainingLabel,
+}: {
+  record: ActiveWorkoutRecord;
+  index: number;
+  completed: number;
+  label: string;
+  remainingLabel: string;
+}) {
+  const now = useWallClock(record.pausedAt === undefined);
+  const cursor = record.pausedAt ?? now;
+  const started = new Date(record.session.startedAt).getTime();
+  const clock = formatClock(Math.floor(heldElapsedMs(started, cursor, record) / 1000));
+  const resting = restRemaining(record.restStartedAt, record.restDurationSeconds, cursor);
+  const left = remainingMinutes(record.slots, index, completed, resting ?? 0);
+  return (
+    <p className="text-[14px] text-muted">
+      {format(label, { time: clock })} · {format(remainingLabel, { count: left })}
+    </p>
+  );
+}
+
+function RestCountdown({
+  record,
+  completed,
+  onDone,
+  onAdd,
+  onSkip,
+  onSetup,
+}: {
+  record: ActiveWorkoutRecord;
+  completed: number;
+  onDone: () => void;
+  onAdd: () => void;
+  onSkip: () => void;
+  onSetup: () => void;
+}) {
+  const { copy, guide, flow } = useCopy();
+  const now = useWallClock(record.pausedAt === undefined);
+  const cursor = record.pausedAt ?? now;
+  const left = restRemaining(record.restStartedAt, record.restDurationSeconds, cursor) ?? 0;
+  const slot = record.slots[Math.min(record.exerciseIndex, Math.max(0, record.slots.length - 1))];
+  useEffect(() => {
+    if (left === 0) onDone();
+  }, [left, onDone]);
+  if (!slot || left === 0) return null;
+  return (
+    <section className="mt-6 text-center">
+      <p className="text-ok">{format(guide.setComplete, { set: completed })}</p>
+      <p className="mt-3 text-[13px] text-muted">{guide.restLeft}</p>
+      <p className="text-6xl font-semibold tabular-nums">{formatClock(left)}</p>
+      <p className="mt-3 text-[15px]">{format(guide.nextSetLabel, { current: completed + 1, total: slot.sets })}</p>
+      <p className="text-muted">
+        {record.draftWeightKg} {copy.workoutUnit} · {slot.repRange.min}–{slot.repRange.max}
+      </p>
+      <div className="mt-6 flex justify-center gap-8">
+        <button type="button" onClick={onAdd}>{copy.workoutAddRest}</button>
+        <button type="button" className="text-muted" onClick={onSkip}>{copy.workoutSkip}</button>
+      </div>
+      <button type="button" className="mt-4 text-[14px] text-muted" onClick={onSetup}>{flow.viewForm}</button>
+    </section>
   );
 }

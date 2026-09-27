@@ -90,7 +90,7 @@ export default function BreathePage() {
       <main className="px-5 pb-36 pt-2">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{titles[choice]}</h1>
-        <DayPicture id="mind" className="mt-4 h-36 w-full rounded-[20px]" />
+        <DayPicture id="mind" className="mt-4 h-36 w-full rounded-[20px]" sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />
         <p className="mt-2 text-[15px] text-muted">{copy.breathNote}</p>
         <div className="mt-6 space-y-2">
           {BREATH_MODES.map((item) => (

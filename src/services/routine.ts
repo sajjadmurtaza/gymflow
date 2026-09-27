@@ -193,9 +193,9 @@ export async function commitRoutineDay(now = new Date()): Promise<RoutineAggrega
   });
 }
 
-export async function removeRoutineTask(id: string): Promise<void> {
+export async function removeRoutineTask(id: string, now = new Date()): Promise<void> {
   await db.routineTasks.delete(id);
-  await commitRoutineDay();
+  await commitRoutineDay(now);
 }
 
 export async function toggleRoutineCompletion(taskId: string, date: string, now = Date.now()): Promise<boolean> {

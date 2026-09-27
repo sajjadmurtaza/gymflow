@@ -150,7 +150,12 @@ export default function GymPage() {
           <section className={`max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>
             <h2 className="text-[24px] font-semibold">{equipmentName(locale, detail)}</h2>
             <div className="mt-4 overflow-hidden rounded-[16px]">
-              <EquipmentIcon id={detail} className="aspect-[4/3] w-full object-cover" />
+              <EquipmentIcon
+                id={detail}
+                className="aspect-[4/3] w-full object-cover"
+                sizes="(min-width: 768px) 640px, calc(100vw - 40px)"
+                quality={75}
+              />
             </div>
             <p className="mt-4 text-[13px] tracking-[0.12em] text-muted">{flow.whatItDoes}</p>
             <p className="mt-2 text-[15px]">{guide.hints[detail]}</p>

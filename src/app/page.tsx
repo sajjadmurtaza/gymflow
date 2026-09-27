@@ -50,7 +50,7 @@ import {
 export default function HomePage() {
   const router = useRouter();
   const { copy, guide, flow, href, locale } = useCopy();
-  const now = useWallClock(true);
+  const now = useWallClock(true, 60_000);
   const [profile, setProfile] = useState<UserProfile | null | undefined>(undefined);
   const [solar, setSolar] = useState<SolarClock | null>(null);
   const [checks, setChecks] = useState({ done: 0, total: 0 });

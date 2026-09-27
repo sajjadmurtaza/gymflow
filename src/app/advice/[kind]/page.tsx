@@ -58,7 +58,7 @@ export default function AdvicePage() {
       </Link>
       <section className="mt-6 overflow-hidden rounded-[20px] bg-surface">
         <div className="relative h-52 overflow-hidden">
-          <AdviceArt kind={art} />
+          <AdviceArt kind={art} sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />
         </div>
         <div className="p-5">
           <h1 className="text-[28px] font-semibold">{LENGTH[kind] ? title : app.homeToday}</h1>

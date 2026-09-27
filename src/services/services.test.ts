@@ -30,6 +30,7 @@ import {
   loadCoachDismissed,
   loadDismissedAdvice,
   loadHistory,
+  loadHistorySince,
   loadGym,
   loadProgram,
   loadProfile,
@@ -140,6 +141,7 @@ describe("timing and history math", () => {
       ],
     };
     expect(weekTraining([done, open, lift], new Date("2026-09-26T12:00:00Z"))).toEqual({ workouts: 1, exercises: 1, minutes: 30 });
+    expect(weekTraining([], new Date(2026, 8, 27))).toEqual({ workouts: 0, exercises: 0, minutes: 0 });
   });
 });
 
@@ -483,6 +485,9 @@ describe("local storage", () => {
     await saveCompleted({ ...finished, id: "still-open", completedAt: undefined });
     await saveSession(finished);
     expect((await loadHistory()).some((session) => session.id === finished.id)).toBe(true);
+    expect((await loadHistorySince(new Date(Date.now() - 60_000))).some((session) => session.id === finished.id)).toBe(true);
+    await saveCompleted({ ...finished, id: "years-ago", completedAt: new Date(2018, 0, 1) });
+    expect((await loadHistorySince(new Date(Date.now() - 86_400_000))).some((session) => session.id === "years-ago")).toBe(false);
     expect(await getLastSessionForDay(program.id, program.days[0]!.id)).toBeTruthy();
     await getPersonalBest(EXERCISES[0]!.id);
     await clearActive();

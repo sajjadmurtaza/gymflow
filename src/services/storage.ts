@@ -59,6 +59,11 @@ export async function loadHistory(): Promise<WorkoutSession[]> {
   return db.workoutSessions.filter((session) => session.completedAt != null).toArray();
 }
 
+/** Finished sessions from a local instant onward. Progress reads the visible window, not every year. */
+export async function loadHistorySince(start: Date): Promise<WorkoutSession[]> {
+  return db.workoutSessions.where("completedAt").aboveOrEqual(start).toArray();
+}
+
 export async function saveCompleted(session: WorkoutSession): Promise<void> {
   await db.workoutSessions.put(session);
   if (session.completedAt != null) await anchorSavedWork();

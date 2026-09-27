@@ -18,13 +18,17 @@ export function dayPicture(id: DayPictureId): string {
 export function DayPicture({
   id,
   className = "h-28 w-full",
+  sizes = "80px",
+  quality = 60,
 }: {
   id: DayPictureId;
   className?: string;
+  sizes?: string;
+  quality?: 60 | 75;
 }) {
   return (
     <span className={`relative block overflow-hidden bg-elevated ${className}`}>
-      <Image src={dayPicture(id)} alt="" fill sizes="(min-width: 768px) 480px, 240px" className={`object-cover ${FOCUS[id]}`} />
+      <Image src={dayPicture(id)} alt="" fill sizes={sizes} quality={quality} className={`object-cover ${FOCUS[id]}`} />
     </span>
   );
 }

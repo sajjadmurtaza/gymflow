@@ -30,12 +30,12 @@ import {
   type DayMark,
 } from "@/services/companion";
 import { dayKey } from "@/services/day";
-import { dayWaterRatios, loadWater, type WaterEntry } from "@/services/lifestyle";
+import { dayWaterRatios, loadWaterSince, type WaterEntry } from "@/services/lifestyle";
 import { loggedExercises, recentTracks, type TrackKind } from "@/services/progress-view";
 import { plannedWeek } from "@/services/recommendations";
 import { onSaved } from "@/services/saved";
 import { weekTraining } from "@/services/stats";
-import { loadHistory, loadProfile, loadProgram } from "@/services/storage";
+import { loadHistorySince, loadProfile, loadProgram } from "@/services/storage";
 
 const DEFAULT_PREFS: CompanionPreferences = {
   id: "local",
@@ -63,12 +63,14 @@ export default function ProgressPage() {
   useEffect(() => {
     let live = true;
     const load = () => {
+      const today = new Date();
+      const trend = trendDateKeys(today);
       void Promise.all([
-        loadHistory(),
+        loadHistorySince(localMidnight(trend[0] ?? dayKey(today))),
         loadProgram(),
         loadProfile(),
-        loadWater(),
-        loadDailySummaries(trendDateKeys(new Date())),
+        loadWaterSince(localMidnight(calendarWeekKeys(today)[0]).getTime()),
+        loadDailySummaries(trend),
         loadCompanionAggregate(),
         loadCompanionPrefs(),
         earliestSummaryDate(),
@@ -320,6 +322,10 @@ function shortDay(locale: string, key: string): string {
 
 function monthYear(locale: string, key: string): string {
   return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(parseKey(key));
+}
+
+function localMidnight(key: string): Date {
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
 }
 
 function parseKey(key: string): Date {

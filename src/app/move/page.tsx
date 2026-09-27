@@ -100,7 +100,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{copy.plankTitle}</h1>
         <p className="mt-2 text-[15px] text-muted">{format(copy.setOf, plankRoundNow)}</p>
-        <DayPicture id="plank" className={`mx-auto w-full rounded-[20px] ${session ? "mt-6 h-44" : "mt-4 h-28"}`} />
+        <DayPicture id="plank" className={`mx-auto w-full rounded-[20px] ${session ? "mt-6 h-44" : "mt-4 h-28"}`} sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />
         {session ? <p className="mt-4 text-[15px] text-muted">{copy.plankLine}</p> : null}
         <p className={`font-semibold tabular-nums ${session ? "mt-6 text-[40px]" : "mt-4 text-[32px]"}`} style={{ color: plankColor }}>
           {session ? formatClock(phaseSeconds(plankFrame?.phaseRemainingMs ?? 0)) : format(copy.plankCard, { rounds, seconds: holdSeconds })}
@@ -275,6 +275,6 @@ export function MoveScreen({ plank }: { plank: boolean }) {
 
 function MovePhoto({ kind }: { kind: MoveKind }) {
   const visual = moveVisual(kind);
-  if (visual.picture) return <DayPicture id={visual.picture} className="mx-auto mt-6 h-44 w-full rounded-[20px]" />;
-  return <EquipmentIcon id="bodyweight" className="mx-auto mt-6 h-44 w-full rounded-[20px]" />;
+  if (visual.picture) return <DayPicture id={visual.picture} className="mx-auto mt-6 h-44 w-full rounded-[20px]" sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />;
+  return <EquipmentIcon id="bodyweight" className="mx-auto mt-6 h-44 w-full rounded-[20px]" sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />;
 }

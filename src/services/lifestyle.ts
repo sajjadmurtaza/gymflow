@@ -186,6 +186,11 @@ export async function loadWater(): Promise<WaterEntry[]> {
   return db.waterEntries.orderBy("timestamp").reverse().toArray();
 }
 
+/** Glasses inside a local time range. Progress week and today's bottle use this instead of the full log. */
+export async function loadWaterSince(start: number, end = Number.MAX_SAFE_INTEGER): Promise<WaterEntry[]> {
+  return db.waterEntries.where("timestamp").between(start, end, true, true).toArray();
+}
+
 export async function addWater(amountMl: number, now = Date.now()): Promise<void> {
   await db.waterEntries.add({ id: crypto.randomUUID(), timestamp: now, amountMl });
 }
@@ -196,6 +201,11 @@ export async function removeWater(id: string): Promise<void> {
 
 export async function loadFasts(): Promise<FastingSession[]> {
   return db.fastingSessions.orderBy("startedAt").reverse().toArray();
+}
+
+/** Fasts that can still be today's clock or today's finished check-in. Older rows stay in the fasting log. */
+export async function loadRecentFasts(now = Date.now()): Promise<FastingSession[]> {
+  return db.fastingSessions.where("startedAt").aboveOrEqual(dayStart(now) - 86_400_000).toArray();
 }
 
 export async function startFast(type: FastPreset, now = Date.now()): Promise<FastingSession> {
@@ -568,14 +578,23 @@ export async function loadMindRows(): Promise<MindSession[]> {
   return db.mindfulnessSessions.toArray();
 }
 
+export async function loadMoveSince(start: number): Promise<MovementSession[]> {
+  return db.movementSessions.where("startedAt").aboveOrEqual(start).toArray();
+}
+
+export async function loadMindSince(start: number): Promise<MindSession[]> {
+  return db.mindfulnessSessions.where("startedAt").aboveOrEqual(start).toArray();
+}
+
 export async function loadDayPoints(now = Date.now()): Promise<DayPoints> {
   const date = dayKey(new Date(now));
+  const start = dayStart(now);
   const [water, fasts, sleep, moves, minds, meal] = await Promise.all([
-    loadWater(),
-    loadFasts(),
+    loadWaterSince(start),
+    loadRecentFasts(now),
     loadSleepCheckin(date),
-    db.movementSessions.toArray(),
-    db.mindfulnessSessions.toArray(),
+    loadMoveSince(start),
+    loadMindSince(start),
     loadMeal(date),
   ]);
   return buildDayPoints({
@@ -591,14 +610,15 @@ export async function loadDayPoints(now = Date.now()): Promise<DayPoints> {
 
 export async function dayChecks(now = Date.now()): Promise<{ done: number; total: number }> {
   const date = dayKey(new Date(now));
+  const start = dayStart(now);
   const [prefs, water, movement, mind, meal, sleep, fasts] = await Promise.all([
     loadCompanionPrefs(),
-    loadWater(),
+    loadWaterSince(start),
     finishedToday("move", now),
     finishedToday("mind", now),
     loadMeal(date),
     loadSleepCheckin(date),
-    loadFasts(),
+    loadRecentFasts(now),
   ]);
   const summary = summaryFrom(date, prefs, {
     water: consumedToday(water, now) >= WATER_GOAL_ML,
@@ -614,7 +634,10 @@ export async function dayChecks(now = Date.now()): Promise<{ done: number; total
 
 export async function finishedToday(kind: "move" | "mind", now = Date.now()): Promise<boolean> {
   const start = dayStart(now);
-  const rows = kind === "move" ? await db.movementSessions.toArray() : await db.mindfulnessSessions.toArray();
+  const rows =
+    kind === "move"
+      ? await db.movementSessions.where("startedAt").aboveOrEqual(start).toArray()
+      : await db.mindfulnessSessions.where("startedAt").aboveOrEqual(start).toArray();
   return rows.some((row) => row.startedAt >= start && row.endedAt !== undefined);
 }
 

@@ -53,7 +53,7 @@ describe("routine schedule", () => {
     expect(await toggleRoutineCompletion(saved!.id, today, sunday.getTime())).toBe(false);
     expect(await loadRoutineCompletions(today)).toHaveLength(0);
     expect(await loadRoutineAggregate()).toMatchObject({ due: 2, done: 0 });
-    await removeRoutineTask(saved!.id);
+    await removeRoutineTask(saved!.id, sunday);
     expect(await loadRoutineAggregate()).toMatchObject({ due: 1, done: 0 });
   });
 

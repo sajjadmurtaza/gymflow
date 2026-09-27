@@ -30,6 +30,7 @@ import {
   buildDayPoints,
   consumedToday,
   fastingClock,
+  fastCheckedIn,
   fastSpanHours,
   finishedToday,
   formatAmount,
@@ -37,14 +38,14 @@ import {
   formatHoursMinutes,
   formatLiters,
   formatSleepMinutes,
-  loadFasts,
+  loadRecentFasts,
   loadMeal,
-  loadMindRows,
+  loadMindSince,
   loadMovePrefs,
-  loadMoveRows,
+  loadMoveSince,
   loadSleep,
   loadSleepCheckin,
-  loadWater,
+  loadWaterSince,
   meetsSleepBenchmark,
   windMarked,
   type MovePreferences,
@@ -83,7 +84,10 @@ export function TodayLifestyle({
   const [minds, setMinds] = useState<MindSession[]>([]);
   const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false });
   const [note, setNote] = useState("");
-  const now = useWallClock(true);
+  const openToday =
+    moves.some((row) => row.endedAt === undefined && row.startedAt >= dayStart()) ||
+    minds.some((row) => row.endedAt === undefined && row.startedAt >= dayStart());
+  const now = useWallClock(true, openToday ? 1000 : 60_000);
   const plan = moveForTraining(trainingFocus(muscles, trainingDone, hasWorkout), new Date(now), activity);
   const moveArt = moveVisual(plan.kind);
 
@@ -91,8 +95,8 @@ export function TodayLifestyle({
     const load = () => {
       const day = dayKey();
       void Promise.all([
-        loadWater(),
-        loadFasts(),
+        loadWaterSince(dayStart()),
+        loadRecentFasts(),
         loadSleep(),
         finishedToday("move"),
         finishedToday("mind"),
@@ -101,8 +105,8 @@ export function TodayLifestyle({
         loadMovePrefs(),
         loadSleepCheckin(day),
         loadCompanionPrefs(),
-        loadMoveRows(),
-        loadMindRows(),
+        loadMoveSince(dayStart()),
+        loadMindSince(dayStart()),
       ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs, moveRows, mindRows]) => {
         setEntries(water);
         setFasts(sessions);
@@ -129,7 +133,6 @@ export function TodayLifestyle({
     };
   }, []);
 
-  const current = activeFast(fasts, now);
   const drank = consumedToday(entries, now);
   const points = buildDayPoints({
     now,
@@ -142,11 +145,6 @@ export function TodayLifestyle({
   });
   const left = Math.max(0, WATER_GOAL_ML - drank);
   const movePercent = plan.kind === "walk5" || plan.kind === "walk10" ? points.walk : activityPoint(moves, now, [plan.kind]);
-  const clock = current ? fastingClock(current, now) : null;
-  const clockLine =
-    clock && clock.phase !== "done"
-      ? format(clock.phase === "eating" ? copy.closeIn : copy.breakIn, { time: formatHoursMinutes(clock.remainingMs) })
-      : "";
   const signal =
     compact || adviceCount >= 2
       ? null
@@ -159,7 +157,7 @@ export function TodayLifestyle({
         });
   async function log(amountMl: number) {
     await addWater(amountMl);
-    setEntries(await loadWater());
+    setEntries(await loadWaterSince(dayStart()));
     setNote(copy.added.replace("{amount}", formatAmount(amountMl)));
     window.setTimeout(() => setNote(""), 1600);
   }
@@ -305,48 +303,7 @@ export function TodayLifestyle({
           </Link>
         ) : null}
 
-        {companion.fast ? (
-        <section className="relative rounded-[24px] bg-surface p-5">
-          {current && clock && clock.phase !== "done" ? (
-            <Link href={href("/fasting")} className="flex items-center gap-5">
-              <FastingDial
-                progress={clock.progress}
-                fastingShare={fastSpanHours(current) / 24}
-                phase={clock.phase === "eating" ? "eating" : "fasting"}
-                percent={Math.round(clock.progress * 100)}
-                className="h-32 w-32 shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
-                  {format(copy.fastChoice, { hours: fastSpanHours(current) })}
-                  {points.fast >= 100 ? <DoneMark /> : null}
-                </p>
-                <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.12em] text-muted">{copy.elapsed}</p>
-                <p className="mt-1 text-[28px] font-semibold leading-none">{formatDuration(clock.elapsedMs)}</p>
-                <p className="mt-2 text-[14px] text-lime">{clockLine}</p>
-                <div className="mt-3">
-                  <FastingKey fasting={copy.fasting} eating={copy.eating} />
-                </div>
-              </div>
-            </Link>
-          ) : (
-            <Link href={href("/fasting")} className="flex items-center gap-5">
-              <FastingDial progress={0} fastingShare={DEFAULT_FAST_HOURS / 24} percent={0} className="h-32 w-32 shrink-0" />
-              <div>
-                <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
-                  {copy.fasting}
-                  {points.fast >= 100 ? <DoneMark /> : null}
-                </p>
-                <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>
-                <p className="mt-2 text-[14px] text-muted">{format(copy.fastChoice, { hours: DEFAULT_FAST_HOURS })}</p>
-                <div className="mt-3">
-                  <FastingKey fasting={copy.fasting} eating={copy.eating} />
-                </div>
-              </div>
-            </Link>
-          )}
-        </section>
-        ) : null}
+        {companion.fast ? <FastingCard fasts={fasts} /> : null}
       </div>
     </div>
   );
@@ -363,6 +320,62 @@ type DayCard = {
   percent?: number;
   done?: boolean;
 };
+
+function FastingCard({ fasts }: { fasts: FastingSession[] }) {
+  const { href, locale } = useCopy();
+  const copy = lifeCopy(locale);
+  const ticking = fasts.some((session) => session.endedAt === undefined);
+  const now = useWallClock(ticking);
+  const current = activeFast(fasts, now);
+  const clock = current ? fastingClock(current, now) : null;
+  const done = fastCheckedIn(fasts, now);
+  const clockLine =
+    clock && clock.phase !== "done"
+      ? format(clock.phase === "eating" ? copy.closeIn : copy.breakIn, { time: formatHoursMinutes(clock.remainingMs) })
+      : "";
+  return (
+    <section className="relative rounded-[24px] bg-surface p-5">
+      {current && clock && clock.phase !== "done" ? (
+        <Link href={href("/fasting")} className="flex items-center gap-5">
+          <FastingDial
+            progress={clock.progress}
+            fastingShare={fastSpanHours(current) / 24}
+            phase={clock.phase === "eating" ? "eating" : "fasting"}
+            percent={Math.round(clock.progress * 100)}
+            className="h-32 w-32 shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
+              {format(copy.fastChoice, { hours: fastSpanHours(current) })}
+              {done ? <DoneMark /> : null}
+            </p>
+            <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.12em] text-muted">{copy.elapsed}</p>
+            <p className="mt-1 text-[28px] font-semibold leading-none">{formatDuration(clock.elapsedMs)}</p>
+            <p className="mt-2 text-[14px] text-lime">{clockLine}</p>
+            <div className="mt-3">
+              <FastingKey fasting={copy.fasting} eating={copy.eating} />
+            </div>
+          </div>
+        </Link>
+      ) : (
+        <Link href={href("/fasting")} className="flex items-center gap-5">
+          <FastingDial progress={0} fastingShare={DEFAULT_FAST_HOURS / 24} percent={0} className="h-32 w-32 shrink-0" />
+          <div>
+            <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
+              {copy.fasting}
+              {done ? <DoneMark /> : null}
+            </p>
+            <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>
+            <p className="mt-2 text-[14px] text-muted">{format(copy.fastChoice, { hours: DEFAULT_FAST_HOURS })}</p>
+            <div className="mt-3">
+              <FastingKey fasting={copy.fasting} eating={copy.eating} />
+            </div>
+          </div>
+        </Link>
+      )}
+    </section>
+  );
+}
 
 function enabledCards(cards: Array<DayCard | null>): DayCard[] {
   return cards.filter((card): card is DayCard => card !== null);

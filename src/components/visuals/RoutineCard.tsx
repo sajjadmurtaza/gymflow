@@ -35,7 +35,7 @@ export function RoutineMark({ done, label, onToggle }: { done: boolean; label: s
 export function RoutineCard() {
   const { href, locale } = useCopy();
   const copy = routineCopy[locale];
-  const now = useWallClock(true);
+  const now = useWallClock(true, 60_000);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [starterSeen, setStarterSeen] = useState(true);
   const [tasks, setTasks] = useState<RoutineTask[]>([]);

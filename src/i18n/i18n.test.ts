@@ -47,7 +47,7 @@ describe("locale negotiation and templates", () => {
     expect(goalLabel(guide.en, "fat_loss")).toBe("Lose weight");
     expect(goalLabel(guide.en, "muscle_gain")).toBe("Build muscle");
     expect(goalLabel(guide.en, "strength")).toBe("Get stronger");
-    expect(goalLabel(guide.en, "endurance")).toBe("Last longer");
+    expect(goalLabel(guide.en, "endurance")).toBe("Build endurance");
     expect(goalLabel(guide.en, "general_fitness")).toBe("Stay fit");
   });
 

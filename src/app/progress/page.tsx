@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, PageHeader } from "@/components/ui/chrome";
 import { useWallClock } from "@/components/shell/useWallClock";
+import { getExercise } from "@/data/exercises/catalog";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { exerciseName, format, muscleName } from "@/i18n";
@@ -12,7 +13,7 @@ import { stateCopy } from "@/i18n/states";
 import { useCopy } from "@/i18n/client";
 import type { Goal, Program, WorkoutSession } from "@/types";
 import { completedToday, exercisePoint, plannedWeek } from "@/services/recommendations";
-import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, recentTracks, tracksLoad } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
 import { recentDayKeys } from "@/services/day";
 import { dayChecks, dayWaterRatios, goalDaysReached, loadDayPoints, loadMovePrefs, loadWater, type DayPoints } from "@/services/lifestyle";
@@ -102,6 +103,7 @@ export default function ProgressPage() {
     .flatMap((exercise) => exercise.points.map((point) => ({ id: exercise.id, ...point })))
     .sort((a, b) => b.at - a.at)[0];
   const muscles = muscleBars(history);
+  const tracks = recentTracks(history);
   const peak = Math.max(1, ...muscles.map((item) => item.sets));
   const marks = plannedWeek(program?.days ?? [], history);
   const cells = monthCells(history);
@@ -182,6 +184,35 @@ export default function ProgressPage() {
             </section>
           )}
           </div>
+
+          {tracks.length > 0 && (
+            <section className="mt-3 space-y-3">
+              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{labels.recentDays}</p>
+              {tracks.map((track) => {
+                const exercise = getExercise(track.id);
+                const muscle = exercise?.primaryMuscles[0];
+                const latest = track.points.at(-1)?.value ?? 0;
+                const value =
+                  track.kind === "weight"
+                    ? `${latest} ${copy.workoutUnit}`
+                    : track.kind === "minutes"
+                      ? format(guide.minutes, { count: latest })
+                      : `${latest} ${copy.workoutReps}`;
+                return (
+                  <div key={track.id} className="rounded-[20px] bg-surface p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        {muscle ? <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{muscleName(locale, muscle)}</p> : null}
+                        <p className="mt-1 text-[18px] font-semibold">{exerciseName(locale, track.id)}</p>
+                      </div>
+                      <p className="shrink-0 text-[16px] font-semibold tabular-nums">{value}</p>
+                    </div>
+                    <LoadBars locale={locale} points={track.points} />
+                  </div>
+                );
+              })}
+            </section>
+          )}
 
           {!tracksLoad(goal) && (
             <p className="mt-3 text-[16px]">{labels.sessionsAreProgress}</p>
@@ -329,6 +360,22 @@ function weekdayNarrow(locale: string, key: string): string {
   const [year, month, day] = key.split("-").map(Number);
   if (!year || !month || !day) return "";
   return new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(year, month - 1, day));
+}
+
+function LoadBars({ locale, points }: { locale: string; points: { at: number; value: number }[] }) {
+  const peak = Math.max(1, ...points.map((point) => point.value));
+  return (
+    <div className="mt-4 flex items-end gap-2">
+      {points.map((point, index) => (
+        <div key={`${point.at}-${index}`} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <div className="flex h-16 w-full items-end">
+            <div className="w-full rounded-t-[6px] bg-lime" style={{ height: `${Math.max(12, (point.value / peak) * 100)}%` }} />
+          </div>
+          <span className="text-[11px] text-muted">{new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(point.at))}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Trend({ points }: { points: number[] }) {

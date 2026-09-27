@@ -100,3 +100,40 @@ export function muscleBars(sessions: WorkoutSession[], now = new Date(), windowD
     .sort((a, b) => b.sets - a.sets)
     .slice(0, 6);
 }
+
+export type TrackKind = "weight" | "minutes" | "reps";
+
+export type RecentTrack = {
+  id: string;
+  kind: TrackKind;
+  points: { at: number; value: number }[];
+};
+
+/** One bar per recent finished session, for the exercises you actually did. */
+export function recentTracks(sessions: WorkoutSession[], limit = 6): RecentTrack[] {
+  const grouped = new Map<string, { at: number; value: number; kind: TrackKind }[]>();
+  for (const session of doneSessions(sessions)) {
+    const seen = new Set<string>();
+    for (const log of session.exercises) {
+      const sets = log.sets.filter((set) => set.reps > 0);
+      if (sets.length === 0) continue;
+      const id = log.performedExerciseId || log.exerciseId;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const heaviest = Math.max(...sets.map((set) => set.weightKg));
+      const exercise = getExercise(id);
+      const kind: TrackKind = exercise?.movementPattern === "cardio" ? "minutes" : heaviest > 0 ? "weight" : "reps";
+      const value = kind === "weight" ? heaviest : sets.reduce((sum, set) => sum + set.reps, 0);
+      grouped.set(id, [...(grouped.get(id) ?? []), { at: stamp(session.completedAt), value, kind }]);
+    }
+  }
+  return [...grouped.entries()]
+    .map(([id, points]) => {
+      const kept = points.slice(-7);
+      const last = kept[kept.length - 1]!;
+      return { id, kind: last.kind, points: kept.map(({ at, value }) => ({ at, value })), latest: last.at };
+    })
+    .sort((a, b) => b.latest - a.latest)
+    .slice(0, limit)
+    .map(({ id, kind, points }) => ({ id, kind, points }));
+}

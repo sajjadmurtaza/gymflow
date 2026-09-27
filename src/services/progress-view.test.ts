@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutSession } from "@/types";
-import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, recentTracks, tracksLoad } from "@/services/progress-view";
 
 function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">): WorkoutSession {
   return {
@@ -92,5 +92,59 @@ describe("visual progress", () => {
       { muscle: "quads", sets: 2 },
       { muscle: "glutes", sets: 2 },
     ]);
+  });
+
+  it("keeps a bar for recent weight, minutes, and bodyweight reps", () => {
+    const set = (weightKg: number, reps: number) => ({ weightKg, reps, completedAt: new Date(), setNumber: 1 });
+    const history = [
+      session({ id: "open", exercises: [{ exerciseId: "machine_chest_press", performedExerciseId: "machine_chest_press", wasSwapped: false, sets: [set(40, 8)] }] }),
+      session({
+        id: "chest-1",
+        completedAt: new Date("2026-09-01T10:00:00"),
+        exercises: [{ exerciseId: "machine_chest_press", performedExerciseId: "machine_chest_press", wasSwapped: false, sets: [set(40, 8), { ...set(50, 6), setNumber: 2 }, { ...set(10, 0), setNumber: 3 }] }],
+      }),
+      session({
+        id: "mixed",
+        completedAt: new Date("2026-09-20T10:00:00"),
+        exercises: [
+          { exerciseId: "machine_chest_press", performedExerciseId: "machine_chest_press", wasSwapped: false, sets: [set(60, 8)] },
+          { exerciseId: "bike_cycle", performedExerciseId: "bike_cycle", wasSwapped: false, sets: [set(0, 10), { ...set(0, 5), setNumber: 2 }] },
+          { exerciseId: "pushup", performedExerciseId: "pushup", wasSwapped: false, sets: [set(0, 8), { ...set(0, 6), setNumber: 2 }] },
+          { exerciseId: "pushup", performedExerciseId: "pushup", wasSwapped: false, sets: [set(0, 99)] },
+        ],
+      }),
+    ];
+    expect(recentTracks([])).toEqual([]);
+    const tracks = recentTracks(history);
+    expect(tracks.map((track) => track.id)).toEqual(["machine_chest_press", "bike_cycle", "pushup"]);
+    expect(tracks[0]).toEqual({
+      id: "machine_chest_press",
+      kind: "weight",
+      points: [
+        { at: new Date("2026-09-01T10:00:00").getTime(), value: 50 },
+        { at: new Date("2026-09-20T10:00:00").getTime(), value: 60 },
+      ],
+    });
+    expect(tracks.find((track) => track.id === "bike_cycle")).toMatchObject({ kind: "minutes", points: [{ value: 15 }] });
+    expect(tracks.find((track) => track.id === "pushup")).toMatchObject({ kind: "reps", points: [{ value: 14 }] });
+    const many = Array.from({ length: 8 }, (_, index) =>
+      session({
+        id: `day-${index}`,
+        completedAt: new Date(2026, 8, index + 1, 10),
+        exercises: [{ exerciseId: "machine_chest_press", performedExerciseId: "machine_chest_press", wasSwapped: false, sets: [set(10 + index, 8)] }],
+      }),
+    );
+    expect(recentTracks(many)[0]?.points).toHaveLength(7);
+    expect(recentTracks(many, 1)).toHaveLength(1);
+    expect(recentTracks([
+      session({
+        id: "fallback",
+        completedAt: new Date("2026-09-21T10:00:00"),
+        exercises: [
+          { exerciseId: "unknown_move", performedExerciseId: "", wasSwapped: false, sets: [set(0, 4)] },
+          { exerciseId: "machine_chest_press", performedExerciseId: "machine_chest_press", wasSwapped: false, sets: [set(20, 0)] },
+        ],
+      }),
+    ])).toEqual([{ id: "unknown_move", kind: "reps", points: [{ at: new Date("2026-09-21T10:00:00").getTime(), value: 4 }] }]);
   });
 });

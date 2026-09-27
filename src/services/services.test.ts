@@ -10,9 +10,11 @@ import {
   headlineFor,
   localizePlanName,
   machinesForFocus,
+  previousLoad,
   programFits,
   readWorkoutSlug,
   recoveryExercises,
+  seedOpenLoad,
   workoutPathForDay,
   workoutPathForFocus,
 } from "@/services/session-plan";
@@ -203,6 +205,29 @@ describe("local storage", () => {
 
     expect(activeFromDay({ ...program.days[0]!, exercises: [] }, "main-gym", program.id).draftReps).toBe(8);
     const active = activeFromDay(program.days[0]!, "main-gym", program.id);
+    const exerciseId = active.slots[0]!.exerciseId;
+    const earlier = finishedWorkout(active, exerciseId, "2026-09-01T10:00:00", [{ weightKg: 15, reps: 8 }]);
+    const latest = finishedWorkout(active, exerciseId, "2026-09-20T10:00:00", [
+      { weightKg: 20, reps: 8 },
+      { weightKg: 22.5, reps: 6 },
+    ]);
+    expect(previousLoad([], exerciseId)).toBeNull();
+    expect(previousLoad([earlier, latest], exerciseId)).toEqual({ weightKg: 22.5, reps: 6 });
+    expect(previousLoad([latest], "missing")).toBeNull();
+    const seeded = seedOpenLoad(active, [latest]);
+    expect(seeded.draftWeightKg).toBe(22.5);
+    expect(seeded.draftReps).toBe(6);
+    expect(seedOpenLoad({ ...active, draftWeightKg: 30 }, [latest]).draftWeightKg).toBe(30);
+    const logged = {
+      ...active,
+      session: {
+        ...active.session,
+        exercises: active.session.exercises.map((item, index) =>
+          index === 0 ? { ...item, sets: latest.exercises[0]!.sets } : item,
+        ),
+      },
+    };
+    expect(seedOpenLoad(logged, [latest]).draftWeightKg).toBe(active.draftWeightKg);
     expect(
       chooseSession({
         focus: null,
@@ -375,3 +400,26 @@ describe("local storage", () => {
     expect(await loadDismissedAdvice(today)).toEqual([]);
   });
 });
+
+function finishedWorkout(
+  active: { session: WorkoutSession },
+  exerciseId: string,
+  when: string,
+  sets: { weightKg: number; reps: number }[],
+): WorkoutSession {
+  const at = new Date(when);
+  return {
+    ...active.session,
+    id: when,
+    startedAt: at,
+    completedAt: at,
+    exercises: [
+      {
+        exerciseId,
+        performedExerciseId: exerciseId,
+        wasSwapped: false,
+        sets: sets.map((set, index) => ({ setNumber: index + 1, weightKg: set.weightKg, reps: set.reps, completedAt: at })),
+      },
+    ],
+  };
+}

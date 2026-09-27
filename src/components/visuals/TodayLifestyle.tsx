@@ -6,6 +6,7 @@ import { useWallClock } from "@/components/shell/useWallClock";
 import { FastingDial, FastingKey } from "@/components/visuals/FastingDial";
 import { DayPicture, type DayPictureId } from "@/components/visuals/DayPictures";
 import { wellbeingLayout } from "@/components/visuals/wellbeingLayout";
+import { Icon } from "@/components/ui/chrome";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { format } from "@/i18n";
@@ -193,11 +194,14 @@ export function TodayLifestyle({
 
       <div className="mt-4 flex flex-col gap-2">
         {companion.water ? (
-        <section className={`rounded-[20px] p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6 ${points.water >= 100 ? "done-soft" : "bg-surface"}`}>
+        <section className="rounded-[20px] bg-surface p-4 md:flex md:flex-wrap md:items-center md:justify-between md:gap-6">
           <Link href={href("/hydration")} className="flex items-center gap-3 text-ink">
             <WaterBottle ratio={bottleRatio(drank)} className="h-20 w-14 shrink-0" />
             <div>
-              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.water}</p>
+              <p className="flex items-center gap-2 text-[13px] font-medium tracking-[0.14em] text-muted">
+                {copy.water}
+                {points.water >= 100 ? <DoneMark /> : null}
+              </p>
               <p className="mt-1 text-[22px] font-semibold tabular-nums leading-none">{points.water}%</p>
               <p className="mt-1 text-[16px] font-semibold">
                 {formatLiters(drank, 2)}
@@ -250,7 +254,9 @@ export function TodayLifestyle({
               picture: "mind",
               kicker: copy.mind,
               title: copy.relaxTitle,
-              detail: format(copy.minutesShort, { count: MIND_SECONDS / 60 }),
+              detail: points.mind >= 100
+                ? format(copy.minutesShort, { count: MIND_SECONDS / 60 })
+                : `${format(copy.minutesShort, { count: MIND_SECONDS / 60 })} · ${copy.start}`,
               percent: points.mind,
               done: points.mind >= 100,
             }
@@ -285,11 +291,14 @@ export function TodayLifestyle({
         {companion.move && movePrefs.dailyMove && movePrefs.dailyPlank ? (
           <Link
             href={href("/move/plank")}
-            className={`flex min-h-16 items-center gap-3 rounded-[20px] px-3 py-2 ${points.plank >= 100 ? "done-soft" : "bg-surface"}`}
+            className="flex min-h-16 items-center gap-3 rounded-[20px] bg-surface px-3 py-2"
           >
             <DayPicture id="plank" className="h-12 w-12 shrink-0 rounded-[14px]" />
-            <span className="min-w-0">
-              <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{copy.optionalExtra}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.12em] text-muted">
+                {copy.optionalExtra}
+                {points.plank >= 100 ? <DoneMark /> : null}
+              </span>
               <span className="mt-1 block truncate text-[14px] font-semibold leading-tight">{copy.plankTitle}</span>
               <span className="mt-1 block truncate text-[13px] text-muted">{format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 })}</span>
             </span>
@@ -297,7 +306,7 @@ export function TodayLifestyle({
         ) : null}
 
         {companion.fast ? (
-        <section className={`rounded-[24px] p-5 ${points.fast >= 100 ? "done-soft" : "bg-surface"}`}>
+        <section className="relative rounded-[24px] bg-surface p-5">
           {current && clock && clock.phase !== "done" ? (
             <Link href={href("/fasting")} className="flex items-center gap-5">
               <FastingDial
@@ -308,8 +317,9 @@ export function TodayLifestyle({
                 className="h-32 w-32 shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
+                <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
                   {format(copy.fastChoice, { hours: fastSpanHours(current) })}
+                  {points.fast >= 100 ? <DoneMark /> : null}
                 </p>
                 <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.12em] text-muted">{copy.elapsed}</p>
                 <p className="mt-1 text-[28px] font-semibold leading-none">{formatDuration(clock.elapsedMs)}</p>
@@ -323,7 +333,10 @@ export function TodayLifestyle({
             <Link href={href("/fasting")} className="flex items-center gap-5">
               <FastingDial progress={0} fastingShare={DEFAULT_FAST_HOURS / 24} percent={0} className="h-32 w-32 shrink-0" />
               <div>
-                <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{copy.fasting}</p>
+                <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">
+                  {copy.fasting}
+                  {points.fast >= 100 ? <DoneMark /> : null}
+                </p>
                 <p className="mt-2 text-[28px] font-semibold leading-none">{copy.startFast}</p>
                 <p className="mt-2 text-[14px] text-muted">{format(copy.fastChoice, { hours: DEFAULT_FAST_HOURS })}</p>
                 <div className="mt-3">
@@ -355,6 +368,14 @@ function enabledCards(cards: Array<DayCard | null>): DayCard[] {
   return cards.filter((card): card is DayCard => card !== null);
 }
 
+function DoneMark() {
+  return (
+    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-lime text-graphite" aria-hidden="true">
+      <Icon name="check" className="h-2.5 w-2.5" />
+    </span>
+  );
+}
+
 function DayGrid({ cards }: { cards: DayCard[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 md:grid-cols-3 xl:grid-cols-2">
@@ -380,15 +401,18 @@ function DayTile({
   return (
     <Link
       href={href}
-      className={`flex min-h-20 min-w-0 items-center gap-2.5 rounded-[20px] p-2 pr-3 ${done ? "done-soft" : "bg-surface"} ${wide ? "col-span-2 max-[360px]:col-span-1 md:col-span-1" : "col-span-1"}`}
+      className={`flex min-h-20 min-w-0 items-center gap-2.5 rounded-[20px] bg-surface p-2 pr-3 ${wide ? "col-span-2 max-[360px]:col-span-1 md:col-span-1" : "col-span-1"}`}
     >
       {gear ? (
         <EquipmentIcon id={gear} className="h-14 w-14 shrink-0 rounded-[14px]" />
       ) : (
         <DayPicture id={picture} className="h-14 w-14 shrink-0 rounded-[14px]" />
       )}
-      <span className="min-w-0">
-        <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{kicker}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.12em] text-muted">
+          {kicker}
+          {done ? <DoneMark /> : null}
+        </span>
         <span className="mt-1 block truncate text-[14px] font-semibold leading-tight">{title}</span>
         {percent !== undefined ? <span className="mt-1 block text-[13px] font-semibold tabular-nums text-lime">{percent}%</span> : null}
         {detail ? <span className="mt-1 block truncate text-[13px] text-muted">{detail}</span> : null}

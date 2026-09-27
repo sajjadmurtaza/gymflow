@@ -123,19 +123,18 @@ describe("lifestyle visuals", () => {
 
   it("keeps the fasting clock on timestamps", () => {
     const startedAt = Date.parse("2026-09-26T20:00:00");
-    const session: FastingSession = { id: "fast", startedAt, ...planFast(startedAt, "16:8") };
+    const session: FastingSession = { id: "fast", startedAt, ...planFastHours(startedAt, 16) };
     expect(planFast(startedAt, "12:12").plannedEndAt).toBe(startedAt + 12 * 3600_000);
-    expect(planFast(startedAt, "14:10").plannedEndAt).toBe(startedAt + 14 * 3600_000);
     expect(planFast(startedAt, "6:18").plannedEndAt).toBe(startedAt + 6 * 3600_000);
     expect(planFastHours(startedAt, 6)).toEqual({ type: "6:18", plannedEndAt: startedAt + 6 * 3600_000 });
     expect(planFastHours(startedAt, 8).type).toBe("8:16");
     expect(planFastHours(startedAt, 10).type).toBe("10:14");
     expect(planFastHours(startedAt, 4)).toEqual({ type: "custom", plannedEndAt: startedAt + 4 * 3600_000 });
-    expect(planFastHours(startedAt, 16).type).toBe("16:8");
+    expect(planFastHours(startedAt, 16)).toEqual({ type: "custom", plannedEndAt: startedAt + 16 * 3600_000 });
     expect(planFastHours(startedAt, 0).plannedEndAt).toBe(startedAt + 3600_000);
     expect(planFastHours(startedAt, 40).plannedEndAt).toBe(startedAt + 23 * 3600_000);
     expect(clampFastHours(Number.NaN)).toBe(6);
-    expect(fastSpanHours({ type: "16:8", startedAt, plannedEndAt: startedAt })).toBe(16);
+    expect(fastSpanHours({ type: "custom", startedAt, plannedEndAt: startedAt + 16 * 3600_000 })).toBe(16);
     expect(fastSpanHours({ type: "custom", startedAt, plannedEndAt: startedAt + 4 * 3600_000 })).toBe(4);
     const mid = fastingClock(session, startedAt + 11 * 3600_000 + 18 * 60_000);
     expect(mid.phase).toBe("fasting");
@@ -170,7 +169,7 @@ describe("lifestyle visuals", () => {
     await removeWater(water[0]!.id);
     expect(await loadWater()).toEqual([]);
 
-    const session = await startFast("16:8", before);
+    const session = await startFast("12:12", before);
     expect(await activeFast(await loadFasts(), before)?.id).toBe(session.id);
     expect(activeFast([], before)).toBeNull();
     expect(activeFast([{ ...session, startedAt: before - 25 * 3600_000, plannedEndAt: before }], before)).toBeNull();
@@ -275,9 +274,9 @@ describe("lifestyle visuals", () => {
     await saveSleepCheckin({ id: day, date: day, durationMinutes: 420, loggedAt: now });
     await addWater(WATER_GOAL_ML, now);
     expect(await dayChecks(now)).toEqual({ done: 3, total: 6 });
-    await db.fastingSessions.add({ id: "carry", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now + 60 * 60 * 1000, type: "16:8" });
+    await db.fastingSessions.add({ id: "carry", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now + 60 * 60 * 1000, type: "12:12" });
     await dayChecks(now);
-    await startFast("16:8", now);
+    await startFast("12:12", now);
     await dayChecks(now);
     await saveCompanionPrefs({ ...DEFAULT_COMPANION, water: false, move: false, sleep: false, mind: false, meals: false, fast: false });
     expect(await dayChecks(now)).toEqual({ done: 0, total: 0 });
@@ -301,14 +300,14 @@ describe("lifestyle visuals", () => {
     expect(await loadCompanionPrefs()).toEqual(DEFAULT_COMPANION);
 
     await saveCompanionPrefs({ ...DEFAULT_COMPANION, fast: true });
-    await db.fastingSessions.add({ id: "window", startedAt: now - 24 * 60 * 60 * 1000, plannedEndAt: now - 8 * 60 * 60 * 1000, type: "16:8" });
+    await db.fastingSessions.add({ id: "window", startedAt: now - 24 * 60 * 60 * 1000, plannedEndAt: now - 8 * 60 * 60 * 1000, type: "12:12" });
     expect(fastCheckedIn(await loadFasts(), now)).toBe(true);
     await db.fastingSessions.clear();
-    await db.fastingSessions.add({ id: "running", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now - 4 * 60 * 60 * 1000, type: "16:8" });
+    await db.fastingSessions.add({ id: "running", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now - 4 * 60 * 60 * 1000, type: "12:12" });
     expect(fastCheckedIn(await loadFasts(), now)).toBe(false);
     expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
 
-    const started = await startFast("16:8", now);
+    const started = await startFast("12:12", now);
     expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
     await endFast(started.id, now + 60_000);
     expect(fastCheckedIn(await loadFasts(), now + 60_000)).toBe(true);
@@ -347,7 +346,7 @@ describe("lifestyle visuals", () => {
     const running = buildDayPoints({
       now,
       waterMl: 0,
-      fasts: [{ id: "fast", startedAt: started, ...planFast(started, "14:10") }],
+      fasts: [{ id: "fast", startedAt: started, type: "custom", plannedEndAt: started + 14 * 3_600_000 }],
       moves: [
         { id: "walk", kind: "walk10", startedAt: now - 120_000, durationSeconds: 600 },
         { id: "plank", kind: "plank", startedAt: now - 400_000, durationSeconds: 180, endedAt: now - 200_000 },
@@ -366,7 +365,7 @@ describe("lifestyle visuals", () => {
       buildDayPoints({
         now,
         waterMl: 0,
-        fasts: [{ id: "done", startedAt: started, ...planFast(started, "16:8"), endedAt: now - 1000 }],
+        fasts: [{ id: "done", startedAt: started, ...planFast(started, "12:12"), endedAt: now - 1000 }],
         moves: [{ id: "zero", kind: "walk5", startedAt: now - 10_000, durationSeconds: 0 }],
         minds: [],
         mealLogged: false,

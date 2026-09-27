@@ -69,6 +69,11 @@ export function primaryEquipment(id: string): EquipmentId {
   return SPECIFIC.find((item) => gear.includes(item)) ?? gear[0] ?? "bench";
 }
 
+export function scenePhoto(id: string): { src: string; focus: string } {
+  if (primaryEquipment(id) === "bodyweight") return { src: "/day/hero/home.jpg", focus: "object-[center_42%]" };
+  return { src: equipmentPhoto(primaryEquipment(id)), focus: "object-center" };
+}
+
 export function howKey(kind: SceneKind): "howChest" | "howBack" | "howShoulder" | "howLegs" | "howArms" | "howHinge" {
   if (kind === "pulldown" || kind === "row") return "howBack";
   if (kind === "shoulder" || kind === "raise") return "howShoulder";
@@ -107,11 +112,11 @@ export function ExerciseScene({
   return (
     <span className={`relative block overflow-hidden ${flush ? "" : "rounded-[20px]"} ${className}`}>
       <Image
-        src={equipmentPhoto(primaryEquipment(id))}
+        src={scenePhoto(id).src}
         alt={exerciseName(locale, id)}
         fill
         sizes="360px"
-        className="object-cover"
+        className={`object-cover ${scenePhoto(id).focus}`}
         loading="eager"
         onError={() => setFailed(true)}
       />

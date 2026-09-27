@@ -159,7 +159,7 @@ export function RoutineCard() {
         <div className="mt-2">
           <ul>
             {shown.map((row) => (
-              <li key={row.task.id} className={`flex items-center rounded-[14px] ${row.done ? "done-soft" : ""}`}>
+              <li key={row.task.id} className="flex items-center rounded-[14px]">
                 <RoutineMark done={row.done} label={row.task.title} onToggle={() => void toggle(row.task)} />
                 <span className={`min-w-0 flex-1 truncate text-[16px] ${row.done ? "text-muted" : ""}`}>{row.task.title}</span>
               </li>

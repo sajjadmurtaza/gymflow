@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { choiceClass, PageHeader } from "@/components/ui/chrome";
+import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { getExercise } from "@/data/exercises/catalog";
 import { format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
@@ -91,7 +92,9 @@ export default function ProgramPage() {
       <p className="mt-8 text-[13px] font-medium tracking-[0.14em] text-muted">{guide.howWeekWorks}</p>
       <div className="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {(program?.days ?? []).map((day) => (
-          <Link key={day.id} href={href(workoutPathForDay(day.dayOfWeek ?? 0))} className="block rounded-[20px] bg-surface p-5">
+          <Link key={day.id} href={href(workoutPathForDay(day.dayOfWeek ?? 0))} className="block overflow-hidden rounded-[20px] bg-surface">
+            {day.exercises[0] ? <ExerciseScene id={day.exercises[0].exerciseId} className="h-40 w-full" flush /> : null}
+            <div className="p-5">
             <p className="text-[13px] text-muted">{names[day.dayOfWeek ?? 0] ?? ""}</p>
             <p className="mt-1 text-[22px] font-semibold">{localizePlanName(day.name, words)}</p>
             <p className="mt-2 text-[15px] text-muscle">
@@ -106,6 +109,7 @@ export default function ProgramPage() {
             </p>
             <p className="mt-2 text-[13px] text-muted">{format(guide.programName, { name: localizePlanName(day.name, words) })}</p>
             <p className="mt-1 text-[14px] text-lime">{guide.viewWorkout}</p>
+            </div>
           </Link>
         ))}
         {!program && <p className="text-muted">{guide.emptyGym}</p>}

@@ -177,7 +177,7 @@ export default function FastingPage() {
             </p>
             <button
               type="button"
-              onClick={() => setHours((value) => clampFastHours(value + 1))}
+              onClick={() => setHours((value) => clampFastHours(Math.min(12, value + 1)))}
               className="h-14 rounded-[14px] bg-surface text-[16px] font-semibold"
             >
               {copy.longerFast}

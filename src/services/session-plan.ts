@@ -4,6 +4,32 @@ import { freeWeightRepeatsMachine } from "@/engines/generator";
 import type { EquipmentId, Exercise, Goal, MuscleId, Program, WorkoutDay, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
+/** The last completed set for this exercise, from the newest finished workout. */
+export function previousLoad(history: WorkoutSession[], exerciseId: string): { weightKg: number; reps: number } | null {
+  const ordered = [...history].sort(
+    (a, b) => new Date(b.completedAt ?? b.startedAt).getTime() - new Date(a.completedAt ?? a.startedAt).getTime(),
+  );
+  for (const session of ordered) {
+    const set = session.exercises.find((item) => item.performedExerciseId === exerciseId && item.sets.length > 0)?.sets.at(-1);
+    if (set) return { weightKg: set.weightKg, reps: set.reps };
+  }
+  return null;
+}
+
+/** Keep a number the user already changed. Otherwise start from the last completed set. */
+export function seedOpenLoad(record: ActiveWorkoutRecord, history: WorkoutSession[]): ActiveWorkoutRecord {
+  if (record.slots.length === 0) return record;
+  const index = Math.min(record.exerciseIndex, record.slots.length - 1);
+  const slot = record.slots[index]!;
+  const log = record.session.exercises[index];
+  if ((log?.sets.length ?? 0) > 0) return record;
+  const id = log?.performedExerciseId ?? slot.exerciseId;
+  const previous = previousLoad(history, id);
+  if (!previous) return record;
+  if (record.draftWeightKg !== starterWeightKg(id) || record.draftReps !== slot.repRange.min) return record;
+  return { ...record, draftWeightKg: previous.weightKg, draftReps: previous.reps };
+}
+
 const FOCUS: Record<string, MuscleId[]> = {
   chest: ["chest", "upper_chest", "lower_chest"],
   back: ["lats", "upper_back", "traps"],

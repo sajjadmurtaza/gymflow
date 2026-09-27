@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PageHeader } from "@/components/ui/chrome";
+import { Icon, PageHeader } from "@/components/ui/chrome";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
@@ -127,8 +127,11 @@ export default function ProgressPage() {
               plank: showPlank,
               fast: shown.fast || points.fast > 0,
             }).map((row) => (
-              <li key={row.label} className={`flex items-center justify-between gap-3 rounded-[12px] ${row.percent >= 100 ? "done-soft px-3 py-2" : ""}`}>
-                <p className="text-[15px] font-semibold">{row.label}</p>
+              <li key={row.label} className="flex items-center justify-between gap-3">
+                <p className="flex items-center gap-2 text-[15px] font-semibold">
+                  {row.label}
+                  {row.percent >= 100 ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-lime text-graphite" aria-hidden="true"><Icon name="check" className="h-3 w-3" /></span> : null}
+                </p>
                 <p className="text-[15px] font-semibold tabular-nums text-lime">{row.percent}%</p>
               </li>
             ))}

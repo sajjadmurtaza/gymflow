@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { choiceClass } from "@/components/ui/chrome";
+import { Icon, choiceClass } from "@/components/ui/chrome";
 import { applyFeel } from "@/components/shell/AppShell";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
@@ -378,7 +378,7 @@ export default function HomePage() {
         {today || equipmentCount === 0 ? flow.forYouToday : flow.nextUp}
       </p>
       {today && equipmentCount > 0 && today.exercises.length > 0 ? (
-        <section className={`mt-3 overflow-hidden rounded-[24px] ${trainedToday ? "done-soft" : "bg-surface"}`}>
+        <section className="relative mt-3 overflow-hidden rounded-[24px] bg-surface">
           {firstExercise && (
             <div className="relative">
               <ExerciseScene id={firstExercise.exerciseId} className="h-48 w-full object-cover md:h-64" flush />
@@ -390,7 +390,10 @@ export default function HomePage() {
           )}
           <div className={`px-5 ${active ? "pb-5" : ""}`}>
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
-            <h2 className="mt-2 text-[28px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
+            <h2 className="mt-2 flex items-center gap-2 text-[28px] font-semibold">
+              {headline(today.name, guide.upperBody, guide.lowerBody)}
+              {trainedToday ? <DoneCheck /> : null}
+            </h2>
             <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
             <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
             <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
@@ -417,7 +420,7 @@ export default function HomePage() {
           </Link>
         </section>
       ) : (
-        <section className={`mt-3 overflow-hidden rounded-[24px] ${trainedToday ? "done-soft" : "bg-surface"}`}>
+        <section className="relative mt-3 overflow-hidden rounded-[24px] bg-surface">
           {upcoming?.exercises[0] && recovery.length === 0 && (
             <div className="relative">
               <ExerciseScene id={upcoming.exercises[0].exerciseId} className="h-48 w-full object-cover md:h-64" flush />
@@ -428,8 +431,9 @@ export default function HomePage() {
           )}
           <div className="px-5">
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
-            <h2 className="mt-1 text-[28px] font-semibold">
+            <h2 className="mt-1 flex items-center gap-2 text-[28px] font-semibold">
               {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
+              {trainedToday ? <DoneCheck /> : null}
             </h2>
             <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
             <p className="mt-2 text-[15px] text-muted">
@@ -531,6 +535,14 @@ function muscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): 
   const trained = day.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
   const ids = trained.length > 0 ? trained : day.targetMuscles;
   return [...new Set(ids)].slice(0, 4).map((id) => muscleName(locale, id)).join(" · ");
+}
+
+function DoneCheck() {
+  return (
+    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime text-graphite" aria-hidden="true">
+      <Icon name="check" className="h-3.5 w-3.5" />
+    </span>
+  );
 }
 
 function headline(name: string, upper: string, lower: string): string {

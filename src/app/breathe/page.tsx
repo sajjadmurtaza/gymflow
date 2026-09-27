@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useWallClock } from "@/components/shell/useWallClock";
+import { barClass } from "@/components/shell/AppShell";
 import { BreathingPhaseView } from "@/components/visuals/BreathingPhaseView";
+import { DayPicture } from "@/components/visuals/DayPictures";
 import { format } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy, type LifeCopy } from "@/i18n/lifestyle";
@@ -85,9 +87,10 @@ export default function BreathePage() {
 
   if (!session) {
     return (
-      <main className="px-5 pb-8 pt-2">
+      <main className="px-5 pb-36 pt-2">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{titles[choice]}</h1>
+        <DayPicture id="mind" className="mt-4 h-36 w-full rounded-[20px]" />
         <p className="mt-2 text-[15px] text-muted">{copy.breathNote}</p>
         <div className="mt-6 space-y-2">
           {BREATH_MODES.map((item) => (
@@ -112,13 +115,15 @@ export default function BreathePage() {
           display={format(copy.minutesShort, { count: minutes })}
           onChange={setMinutes}
         />
-        <button
-          type="button"
-          onClick={() => void beginMind(choice, Date.now(), minutes * 60).then(setSession)}
-          className="mt-6 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-        >
-          {copy.start}
-        </button>
+        <div className={`fixed bottom-24 left-1/2 z-20 -translate-x-1/2 px-5 lg:bottom-8 ${barClass}`}>
+          <button
+            type="button"
+            onClick={() => void beginMind(choice, Date.now(), minutes * 60).then(setSession)}
+            className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          >
+            {copy.start}
+          </button>
+        </div>
       </main>
     );
   }

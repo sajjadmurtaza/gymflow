@@ -7,9 +7,9 @@ import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, exerciseName, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
-import { workoutPathForFocus } from "@/services/session-plan";
-import { loadGym } from "@/services/storage";
-import type { EquipmentId, MuscleId } from "@/types";
+import { previousLoad, workoutPathForFocus } from "@/services/session-plan";
+import { loadGym, loadHistory } from "@/services/storage";
+import type { EquipmentId, MuscleId, WorkoutSession } from "@/types";
 
 const FOCUSES: { id: string; muscles: MuscleId[] }[] = [
   { id: "chest", muscles: ["chest", "upper_chest", "lower_chest"] },
@@ -24,9 +24,13 @@ export default function ExercisesPage() {
   const { copy, guide, href, locale } = useCopy();
   const [focus, setFocus] = useState<string>("chest");
   const [owned, setOwned] = useState<EquipmentId[] | null>(null);
+  const [history, setHistory] = useState<WorkoutSession[]>([]);
   const selected = FOCUSES.find((item) => item.id === focus) ?? FOCUSES[0]!;
   useEffect(() => {
-    loadGym().then((gym) => setOwned(gym?.availableEquipment ?? []));
+    Promise.all([loadGym(), loadHistory()]).then(([gym, past]) => {
+      setOwned(gym?.availableEquipment ?? []);
+      setHistory(past);
+    });
   }, []);
   const list = useMemo(() => {
     if (!owned) return [];
@@ -56,7 +60,9 @@ export default function ExercisesPage() {
       <p className="mt-6 text-[13px] text-muted">{guide.availableAt}</p>
       <ul className="mt-3 space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {list.length === 0 && <p className="text-[15px] text-muted">{guide.emptyGym}</p>}
-        {list.map((exercise) => (
+        {list.map((exercise) => {
+          const last = previousLoad(history, exercise.id);
+          return (
           <li key={exercise.id} className="flex items-center gap-3 rounded-[14px] bg-surface p-3">
             <ExerciseScene id={exercise.id} className="h-16 w-24 shrink-0" />
             <div>
@@ -67,9 +73,16 @@ export default function ExercisesPage() {
               <p className="text-[13px] text-muted">
                 {exercise.equipment.map((id) => equipmentName(locale, id)).join(" · ")}
               </p>
+              {last ? (
+                <p className="text-[13px] text-muted">
+                  {copy.workoutLast}: {last.weightKg > 0 ? `${last.weightKg} ${copy.workoutUnit} · ` : ""}
+                  {last.reps}
+                </p>
+              ) : null}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
       {owned && owned.length > 0 && list.length > 0 ? (
         <Link href={href(workoutPathForFocus(focus === "all" ? "full" : focus))} className="mt-6 flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">

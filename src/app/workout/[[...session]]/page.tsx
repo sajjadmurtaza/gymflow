@@ -14,7 +14,7 @@ import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
-import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, readWorkoutSlug } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { summarizeSessions, trainedMinutes } from "@/services/stats";
@@ -91,21 +91,29 @@ function WorkoutScreen() {
           equipment: gym?.availableEquipment ?? [],
           gymId: "main-gym",
         });
+        async function open(next: ActiveWorkoutRecord | null, persist: boolean) {
+          if (!next) {
+            if (live) setRecord(null);
+            return;
+          }
+          const seeded = seedOpenLoad(next, past);
+          if (persist || seeded !== next) await saveActive(seeded);
+          if (live) setRecord(seeded);
+        }
         if (focus || weekday !== null) {
           if (!requested && active?.focusId === focus) await clearActive();
-          if (requested && requested !== active) await saveActive(requested);
-          if (live) setRecord(requested);
+          const seeded = requested ? seedOpenLoad(requested, past) : null;
+          if (seeded && seeded !== active) await saveActive(seeded);
+          if (live) setRecord(seeded);
           return;
         }
         if (requested) {
-          setRecord(requested);
+          await open(requested, false);
           return;
         }
         const today = program?.days.find((day) => day.dayOfWeek === mondayIndex());
         if (today && program && profile) {
-          const built = activeFromDay(today, "main-gym", program.id);
-          await saveActive(built);
-          if (live) setRecord(built);
+          await open(activeFromDay(today, "main-gym", program.id), true);
           return;
         }
         if (live) setRecord(null);
@@ -235,13 +243,13 @@ function WorkoutScreen() {
     const upcoming = record!.slots[target]!;
     const nextId = record!.session.exercises[target]?.performedExerciseId ?? upcoming.exerciseId;
     const logged = record!.session.exercises[target]?.sets.at(-1);
-    const nextPrior = lastLog(history, nextId);
+    const nextPrior = previousLoad(history, nextId);
     commit({
       ...record!,
       exerciseIndex: target,
       restStartedAt: null,
-      draftWeightKg: logged?.weightKg ?? nextPrior?.sets.at(-1)?.weightKg ?? starterWeightKg(nextId),
-      draftReps: logged?.reps ?? upcoming.repRange.min,
+      draftWeightKg: logged?.weightKg ?? nextPrior?.weightKg ?? starterWeightKg(nextId),
+      draftReps: logged?.reps ?? nextPrior?.reps ?? upcoming.repRange.min,
     });
   }
 
@@ -263,14 +271,14 @@ function WorkoutScreen() {
     if (index < record!.slots.length - 1) {
       const upcoming = record!.slots[index + 1]!;
       const nextId = session.exercises[index + 1]?.performedExerciseId ?? upcoming.exerciseId;
-      const nextPrior = lastLog(history, nextId);
+      const nextPrior = previousLoad(history, nextId);
       commit({
         ...record!,
         session,
         exerciseIndex: index + 1,
         restStartedAt: null,
-        draftWeightKg: nextPrior?.sets.at(-1)?.weightKg ?? starterWeightKg(nextId),
-        draftReps: upcoming.repRange.min,
+        draftWeightKg: nextPrior?.weightKg ?? starterWeightKg(nextId),
+        draftReps: nextPrior?.reps ?? upcoming.repRange.min,
       });
       return;
     }
@@ -306,11 +314,13 @@ function WorkoutScreen() {
       itemIndex === index ? { ...item, performedExerciseId: id, wasSwapped: true, sets: [] } : item,
     );
     const slots = record!.slots.map((item, itemIndex) => (itemIndex === index ? { ...item, exerciseId: id } : item));
+    const swapped = previousLoad(history, id);
     commit({
       ...record!,
       slots,
       session: { ...record!.session, exercises },
-      draftWeightKg: starterWeightKg(id),
+      draftWeightKg: swapped?.weightKg ?? starterWeightKg(id),
+      draftReps: swapped?.reps ?? record!.slots[index]!.repRange.min,
       restStartedAt: null,
     });
     setSwapOpen(false);
@@ -367,8 +377,11 @@ function WorkoutScreen() {
               <li key={item.performedExerciseId} className="flex items-center justify-between gap-3 text-[15px]">
                 <span className="min-w-0 truncate">{exerciseName(locale, item.performedExerciseId)}</span>
                 <span className="shrink-0 tabular-nums text-muted">
-                  {item.sets[0]?.weightKg ? `${item.sets[0].weightKg} ${copy.workoutUnit} · ` : ""}
-                  {item.sets.map((set) => set.reps).join("·")}
+                  {(() => {
+                    const last = item.sets.at(-1);
+                    if (!last) return "";
+                    return `${last.weightKg > 0 ? `${last.weightKg} ${copy.workoutUnit} · ` : ""}${item.sets.map((set) => set.reps).join(" / ")}`;
+                  })()}
                 </span>
               </li>
             ))}
@@ -502,7 +515,7 @@ function WorkoutScreen() {
             <p className="mt-3 text-[15px] text-muted">{flow.easyCardio}</p>
           ) : prior ? (
             <p className="mt-3 text-[15px] text-muted">
-              {copy.workoutLast}: {prior.sets[0]?.weightKg} {copy.workoutUnit} · {prior.sets.map((set) => set.reps).join(" / ")}
+              {copy.workoutLast}: {prior.sets.map((set) => `${set.weightKg > 0 ? `${set.weightKg} ${copy.workoutUnit} · ` : ""}${set.reps}`).join(" · ")}
             </p>
           ) : (
             <p className="mt-3 text-[15px] text-muted">{flow.firstWeight}</p>
@@ -588,9 +601,10 @@ function WorkoutScreen() {
     if (profile) await rebuildProgram(profile, nextEquipment);
     const built = focus ? activeFromFocus(focus, nextEquipment, "main-gym") : null;
     if (!built) return;
-    await saveActive(built);
+    const seeded = seedOpenLoad(built, history);
+    await saveActive(seeded);
     setEquipment(nextEquipment);
-    setRecord(built);
+    setRecord(seeded);
     window.scrollTo(0, 0);
   }
 

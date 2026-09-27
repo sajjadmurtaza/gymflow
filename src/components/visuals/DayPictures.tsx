@@ -6,7 +6,7 @@ export type DayPictureId = "walk" | "plank" | "mind" | "meals" | "sleep";
 const FOCUS: Record<DayPictureId, string> = {
   walk: "object-[center_72%]",
   plank: "object-[46%_78%]",
-  mind: "object-[34%_center]",
+  mind: "origin-[42%_36%] scale-[2.15] object-[42%_36%]",
   meals: "object-center",
   sleep: "object-[72%_42%]",
 };

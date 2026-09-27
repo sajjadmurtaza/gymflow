@@ -5,7 +5,7 @@ import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases"
 import { elapsedMs, heldElapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
-export const FAST_SCHEDULES = ["6:18", "8:16", "10:14", "12:12", "14:10", "16:8"] as const;
+export const FAST_SCHEDULES = ["6:18", "8:16", "10:14", "12:12"] as const;
 export type FastPreset = (typeof FAST_SCHEDULES)[number];
 export type FastSchedule = FastPreset | "custom";
 export const FAST_HOUR_MIN = 1;

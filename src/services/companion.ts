@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { bitCount, dayKeyFromNumber, dayNumber, decodeDay, encodeDay } from "@/services/daily-facts";
 import { dayKey } from "@/services/day";
 import { mondayIndex } from "@/services/storage";
 
@@ -39,8 +40,6 @@ export type CompanionAggregate = {
   eligible: number;
   completed: number;
 };
-
-const EMPTY_TOTAL: CompanionAggregate = { id: "local", eligible: 0, completed: 0 };
 
 export function weekDateKeys(now: Date): string[] {
   const offset = mondayIndex(now);
@@ -173,8 +172,8 @@ export function showAllTime(earliest: string | null, weekStart: string, eligible
 }
 
 export async function earliestSummaryDate(): Promise<string | null> {
-  const row = await db.dailySummaries.orderBy("date").first();
-  return row?.date ?? null;
+  const row = await db.days.orderBy("day").first();
+  return row ? dayKeyFromNumber(row.day) : null;
 }
 
 export function weekShares(rows: DailySummary[]): { overall: number | null; modules: Record<CompanionModule, number | null> } {
@@ -193,14 +192,6 @@ export function weekShares(rows: DailySummary[]): { overall: number | null; modu
   };
 }
 
-export function nextAggregate(current: CompanionAggregate, previous: DailySummary | undefined, next: DailySummary): CompanionAggregate {
-  return {
-    id: "local",
-    eligible: Math.max(0, current.eligible - (previous?.enabledCount ?? 0) + next.enabledCount),
-    completed: Math.max(0, current.completed - (previous?.completedCount ?? 0) + next.completedCount),
-  };
-}
-
 export async function loadCompanionPrefs(): Promise<CompanionPreferences> {
   return (await db.companionPreferences.get("local")) ?? DEFAULT_COMPANION;
 }
@@ -211,22 +202,34 @@ export async function saveCompanionPrefs(next: CompanionPreferences): Promise<Co
   return saved;
 }
 
+function summaryOf(facts: { day: number; enabledMask: number; completedMask: number }): DailySummary {
+  const decoded = decodeDay(facts);
+  return {
+    date: decoded.date,
+    enabledCount: bitCount(facts.enabledMask),
+    completedCount: bitCount(facts.completedMask),
+    ...decoded.marks,
+  };
+}
+
+/** All-time totals come from the day rows. Nothing stores a percentage. */
 export async function loadCompanionAggregate(): Promise<CompanionAggregate> {
-  return (await db.companionAggregate.get("local")) ?? EMPTY_TOTAL;
+  let eligible = 0;
+  let completed = 0;
+  await db.days.orderBy("day").each((row) => {
+    eligible += bitCount(row.enabledMask);
+    completed += bitCount(row.completedMask);
+  });
+  return { id: "local", eligible, completed };
 }
 
 export async function loadDailySummaries(dates: string[]): Promise<DailySummary[]> {
-  const rows = await db.dailySummaries.bulkGet(dates);
-  return rows.filter((row): row is DailySummary => row !== undefined);
+  const keys = dates.map(dayNumber).filter((day) => Number.isInteger(day));
+  const rows = await db.days.bulkGet(keys);
+  return rows.filter((row) => row !== undefined).map((row) => summaryOf(row));
 }
 
 export async function commitCompanionDay(next: DailySummary): Promise<CompanionAggregate> {
-  return db.transaction("rw", db.dailySummaries, db.companionAggregate, async () => {
-    const previous = await db.dailySummaries.get(next.date);
-    const current = (await db.companionAggregate.get("local")) ?? EMPTY_TOTAL;
-    const saved = nextAggregate(current, previous, next);
-    await db.dailySummaries.put(next);
-    await db.companionAggregate.put(saved);
-    return saved;
-  });
+  await db.days.put(encodeDay(next.date, next));
+  return loadCompanionAggregate();
 }

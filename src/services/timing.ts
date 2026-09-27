@@ -42,7 +42,7 @@ export function formatClock(totalSeconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** Rough minutes left: unfinished sets, their rest, and a short move to the next exercise. */
+/** Same minutes as the plan: 45 seconds of work plus the rest, per set still to do. */
 export function remainingMinutes(
   slots: PlannedSlot[],
   exerciseIndex: number,
@@ -54,8 +54,7 @@ export function remainingMinutes(
     if (index < exerciseIndex) return;
     const done = index === exerciseIndex ? completedSetsOnCurrent : 0;
     const setsLeft = Math.max(0, slot.sets - done);
-    seconds += setsLeft * (40 + slot.restSeconds);
-    if (index < slots.length - 1 && setsLeft > 0) seconds += 20;
+    seconds += setsLeft * (45 + slot.restSeconds);
   });
   return Math.max(1, Math.round(seconds / 60));
 }

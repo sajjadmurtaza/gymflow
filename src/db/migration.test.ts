@@ -39,7 +39,7 @@ describe("dexie upgrade", () => {
     legacy.close();
 
     await db.open();
-    expect(db.verno).toBe(9);
+    expect(db.verno).toBe(10);
     expect(await db.routineTasks.count()).toBe(0);
     expect(await db.dailySummaries.count()).toBe(0);
     expect(await db.waterEntries.get("water")).toMatchObject({ amountMl: 250 });
@@ -94,6 +94,28 @@ describe("dexie upgrade", () => {
     prior.close();
     await db.open();
     expect(await db.companionPreferences.get("local")).toMatchObject({ water: false, mind: false, meals: false, fast: false });
+    await db.delete();
+  });
+
+  it("copies an older daily summary into one day record", async () => {
+    await db.delete();
+    const prior = new Dexie("GymFlowDB");
+    prior.version(9).stores({ dailySummaries: "date" });
+    await prior.open();
+    await prior.table("dailySummaries").put({
+      date: "2026-09-27",
+      enabledCount: 2,
+      completedCount: 1,
+      water: "done",
+      move: "open",
+      mind: "off",
+      meals: "off",
+      sleep: "off",
+      fast: "off",
+    });
+    prior.close();
+    await db.open();
+    expect(await db.days.get(20260927)).toEqual({ day: 20260927, enabledMask: 3, completedMask: 1 });
     await db.delete();
   });
 });

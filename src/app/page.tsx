@@ -33,7 +33,7 @@ import {
   recommendToday,
   seenExercises,
 } from "@/services/recommendations";
-import { activeFromDay, programFits, recoveryExercises, workoutPathForDay } from "@/services/session-plan";
+import { activeFromDay, localizePlanName, programFits, recoveryExercises, workoutPathForDay } from "@/services/session-plan";
 import {
   loadActive,
   loadDismissedAdvice,
@@ -303,9 +303,9 @@ export default function HomePage() {
   });
   const detail = firstExercise
     ? exerciseName(locale, firstExercise.exerciseId)
-    : upcoming
-      ? headline(upcoming.name, guide.upperBody, guide.lowerBody)
-      : "";
+      : upcoming
+        ? planName(upcoming.name, guide)
+        : "";
 
   async function startPlanned() {
     if (!today || !program) return;
@@ -326,7 +326,7 @@ export default function HomePage() {
     if (upcoming?.dayOfWeek !== undefined) router.push(href(workoutPathForDay(upcoming.dayOfWeek)));
   }
 
-  const sessionTitle = today && equipmentCount > 0 && today.exercises.length > 0 ? headline(today.name, guide.upperBody, guide.lowerBody) : "";
+  const sessionTitle = today && equipmentCount > 0 && today.exercises.length > 0 ? planName(today.name, guide) : "";
   const trainedToday = completedToday(history);
   const sessionDone = Boolean(today) && trainedToday;
   const loggedSets = active?.session.exercises.reduce((sum, log) => sum + log.sets.length, 0) ?? 0;
@@ -392,7 +392,7 @@ export default function HomePage() {
           <div className={`px-5 ${active ? "pb-5" : ""}`}>
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-2 flex items-center gap-2 text-[28px] font-semibold">
-              {headline(today.name, guide.upperBody, guide.lowerBody)}
+              {planName(today.name, guide)}
               {sessionDone ? <DoneCheck /> : null}
             </h2>
             <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
@@ -434,7 +434,7 @@ export default function HomePage() {
           <div className="px-5">
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-1 flex items-center gap-2 text-[28px] font-semibold">
-              {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
+              {recovery.length > 0 ? flow.easyCardio : planName(upcoming?.name ?? "", guide)}
             </h2>
             <p className="mt-2 text-[15px] text-muted">
               {recovery.length > 0
@@ -501,28 +501,31 @@ export default function HomePage() {
 
 function SessionMoves({ day }: { day: WorkoutDay }) {
   const { locale, flow, guide } = useCopy();
+  const [open, setOpen] = useState(false);
   const trainsAbs = day.exercises.some((slot) => getExercise(slot.exerciseId)?.primaryMuscles.includes("abs"));
   return (
-    <div className="mt-4">
-      {trainsAbs ? <p className="text-[14px] text-muted">{guide.absEvery}</p> : null}
-      <ul className="mt-3 space-y-2">
+    <div className="mt-3">
+      <button type="button" onClick={() => setOpen((current) => !current)} className="text-[14px] font-semibold text-lime">
+        {open ? flow.hideMoves : flow.showMoves}
+      </button>
+      {open && trainsAbs ? <p className="mt-3 text-[14px] text-muted">{guide.absEvery}</p> : null}
+      {open ? <ul className="mt-3 space-y-3">
         {day.exercises.map((slot) => {
           const exercise = getExercise(slot.exerciseId);
           const muscle = exercise?.primaryMuscles[0];
           return (
-            <li key={slot.exerciseId} className="flex items-center gap-3">
-              <ExerciseScene id={slot.exerciseId} className="h-14 w-20 shrink-0 rounded-[12px]" />
+            <li key={slot.exerciseId} className="flex items-center justify-between gap-3">
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold">{exerciseName(locale, slot.exerciseId)}</span>
-                <span className="mt-1 block text-[13px] text-muted">
-                  {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
-                  {muscle ? ` · ${muscleName(locale, muscle)}` : ""}
-                </span>
+                {muscle ? <span className="mt-0.5 block truncate text-[13px] text-muted">{muscleName(locale, muscle)}</span> : null}
+              </span>
+              <span className="shrink-0 rounded-full bg-lime px-2.5 py-1 text-[13px] font-semibold tabular-nums text-graphite">
+                {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
               </span>
             </li>
           );
         })}
-      </ul>
+      </ul> : null}
     </div>
   );
 }
@@ -550,9 +553,15 @@ function DoneCheck() {
   );
 }
 
-function headline(name: string, upper: string, lower: string): string {
-  if (/lower|leg/i.test(name)) return lower;
-  return upper;
+function planName(name: string, guide: { upperBody: string; lowerBody: string; fullBody: string; chest: string; back: string; legs: string }): string {
+  return localizePlanName(name, {
+    upper: guide.upperBody,
+    lower: guide.lowerBody,
+    full: guide.fullBody,
+    push: guide.chest,
+    pull: guide.back,
+    legs: guide.legs,
+  });
 }
 
 function WeekStrip({

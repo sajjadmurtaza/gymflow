@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { choiceClass, PageHeader } from "@/components/ui/chrome";
-import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, exerciseName, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
@@ -63,8 +62,7 @@ export default function ExercisesPage() {
         {list.map((exercise) => {
           const last = previousLoad(history, exercise.id);
           return (
-          <li key={exercise.id} className="flex items-center gap-3 rounded-[14px] bg-surface p-3">
-            <ExerciseScene id={exercise.id} className="h-16 w-24 shrink-0" />
+          <li key={exercise.id} className="rounded-[14px] bg-surface p-3">
             <div>
               <p className="text-[16px] font-semibold">{exerciseName(locale, exercise.id)}</p>
               <p className="text-[13px] text-muscle">

@@ -26,6 +26,8 @@ export type Flow = {
   nextExercise: string;
   openSession: string;
   again: string;
+  showMoves: string;
+  hideMoves: string;
   forYouToday: string;
   nextUp: string;
   easyCardio: string;
@@ -95,6 +97,8 @@ const en: Flow = {
   nextExercise: "Next exercise",
   openSession: "Start workout",
   again: "Do it again",
+  showMoves: "Show exercises",
+  hideMoves: "Hide exercises",
   forYouToday: "For you today",
   nextUp: "Next session",
   easyCardio: "Easy cardio and core",
@@ -167,6 +171,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Siguiente ejercicio",
     openSession: "Empezar el entreno",
     again: "Hacerlo otra vez",
+    showMoves: "Ver ejercicios",
+    hideMoves: "Ocultar ejercicios",
     forYouToday: "Para ti hoy",
     nextUp: "Próxima sesión",
     easyCardio: "Cardio suave y abdomen",
@@ -236,6 +242,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Exercice suivant",
     openSession: "Commencer l'entraînement",
     again: "Le refaire",
+    showMoves: "Voir les mouvements",
+    hideMoves: "Masquer les mouvements",
     forYouToday: "Pour vous aujourd'hui",
     nextUp: "Prochaine séance",
     easyCardio: "Cardio doux et gainage",
@@ -305,6 +313,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Nächste Übung",
     openSession: "Training starten",
     again: "Nochmal trainieren",
+    showMoves: "Übungen zeigen",
+    hideMoves: "Übungen ausblenden",
     forYouToday: "Heute für dich",
     nextUp: "Nächste Einheit",
     easyCardio: "Lockeres Cardio und Mitte",
@@ -374,6 +384,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Próximo exercício",
     openSession: "Começar o treino",
     again: "Fazer de novo",
+    showMoves: "Ver exercícios",
+    hideMoves: "Ocultar exercícios",
     forYouToday: "Para você hoje",
     nextUp: "Próxima sessão",
     easyCardio: "Cardio leve e abdômen",
@@ -443,6 +455,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "次の種目",
     openSession: "トレーニングを始める",
     again: "もう一度やる",
+    showMoves: "種目を見る",
+    hideMoves: "種目を隠す",
     forYouToday: "今日のおすすめ",
     nextUp: "次のセッション",
     easyCardio: "軽い有酸素と体幹",
@@ -512,6 +526,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "다음 동작",
     openSession: "운동 시작",
     again: "다시 하기",
+    showMoves: "동작 보기",
+    hideMoves: "동작 숨기기",
     forYouToday: "오늘을 위한 추천",
     nextUp: "다음 세션",
     easyCardio: "가벼운 유산소와 코어",
@@ -581,6 +597,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "下一个动作",
     openSession: "开始训练",
     again: "再练一次",
+    showMoves: "显示动作",
+    hideMoves: "收起动作",
     forYouToday: "今天给你的建议",
     nextUp: "下一次训练",
     easyCardio: "轻松有氧和核心",
@@ -650,6 +668,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "التمرين التالي",
     openSession: "ابدأ التمرين",
     again: "أعِده مرة أخرى",
+    showMoves: "أظهر التمارين",
+    hideMoves: "أخفِ التمارين",
     forYouToday: "لك اليوم",
     nextUp: "الحصة التالية",
     easyCardio: "كارديو خفيف وبطن",
@@ -719,6 +739,8 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "अगला व्यायाम",
     openSession: "ट्रेनिंग शुरू करें",
     again: "फिर से करें",
+    showMoves: "अभ्यास दिखाएँ",
+    hideMoves: "अभ्यास छिपाएँ",
     forYouToday: "आज आपके लिए",
     nextUp: "अगला सत्र",
     easyCardio: "हल्का कार्डियो और कोर",

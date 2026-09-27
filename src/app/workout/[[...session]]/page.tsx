@@ -14,7 +14,7 @@ import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
-import { activeFromDay, activeFromFocus, chooseSession, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { summarizeSessions, trainedMinutes } from "@/services/stats";
@@ -187,8 +187,7 @@ function WorkoutScreen() {
         </section>
         <ul className="mt-3 space-y-2">
           {record.session.exercises.map((log) => (
-            <li key={log.performedExerciseId} className="flex items-center gap-3 rounded-[16px] bg-surface p-3">
-              <ExerciseScene id={log.performedExerciseId} className="h-14 w-20 shrink-0" />
+            <li key={log.performedExerciseId} className="rounded-[16px] bg-surface p-3">
               <div className="min-w-0">
                 <p className="text-[16px] font-semibold">{exerciseName(locale, log.performedExerciseId)}</p>
                 <p className="text-[13px] text-muted">{log.sets.map((set) => set.reps).join(" · ")}</p>
@@ -631,12 +630,18 @@ function title(record: ActiveWorkoutRecord, guide: { upperBody: string; lowerBod
       shoulders: guide.shoulders,
       arms: guide.arms,
       full: guide.fullBody,
+      recovery: guide.quickTitle,
     };
-    return labels[record.focusId] ?? guide.quickTitle;
+    return labels[record.focusId] ?? labels[record.programLabel] ?? guide.quickTitle;
   }
-  if (record.headline === "lower") return guide.lowerBody;
-  if (record.headline === "full") return guide.fullBody;
-  return guide.upperBody;
+  return localizePlanName(record.programLabel, {
+    upper: guide.upperBody,
+    lower: guide.lowerBody,
+    full: guide.fullBody,
+    push: guide.chest,
+    pull: guide.back,
+    legs: guide.legs,
+  });
 }
 
 function lastLog(history: WorkoutSession[], exerciseId: string): ExerciseLog | null {

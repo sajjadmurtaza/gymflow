@@ -168,6 +168,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void loadProfile().then((profile) => applyFeel(profile?.feel));
   }, []);
 
+  useEffect(() => {
+    const inField = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest("input, textarea, select"));
+    const block = (event: Event) => {
+      if (inField(event.target)) return;
+      event.preventDefault();
+    };
+    const blockKeys = (event: KeyboardEvent) => {
+      if (inField(event.target)) return;
+      const key = event.key.toLowerCase();
+      const meta = event.metaKey || event.ctrlKey;
+      const inspect =
+        key === "f12" ||
+        (meta && event.shiftKey && (key === "i" || key === "j" || key === "c")) ||
+        (meta && event.altKey && (key === "i" || key === "j" || key === "u")) ||
+        (meta && key === "u");
+      const copy = meta && (key === "a" || key === "c" || key === "x");
+      if (inspect || copy) event.preventDefault();
+    };
+    document.addEventListener("contextmenu", block);
+    document.addEventListener("selectstart", block);
+    document.addEventListener("copy", block);
+    document.addEventListener("cut", block);
+    document.addEventListener("dragstart", block);
+    document.addEventListener("keydown", blockKeys);
+    return () => {
+      document.removeEventListener("contextmenu", block);
+      document.removeEventListener("selectstart", block);
+      document.removeEventListener("copy", block);
+      document.removeEventListener("cut", block);
+      document.removeEventListener("dragstart", block);
+      document.removeEventListener("keydown", blockKeys);
+    };
+  }, []);
+
   return (
     <div className={`relative mx-auto min-h-screen bg-graphite ${hideNav ? "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]" : `${frameClass} lg:flex`}`}>
       {!hideNav && <SideNav />}

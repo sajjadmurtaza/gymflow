@@ -81,6 +81,7 @@ describe("timing and history math", () => {
     const minutes = remainingMinutes([slot, slot], 1, 0, 30);
     expect(minutes).toBeGreaterThan(0);
     expect(remainingMinutes([slot], 0, 5, 0)).toBe(1);
+    expect(remainingMinutes([{ ...slot, sets: 4, restSeconds: 90 }], 0, 0, 0)).toBe(9);
     expect(remainingMinutes([slot, slot, slot], 0, 1, 0)).toBeGreaterThan(1);
   });
 
@@ -289,6 +290,80 @@ describe("local storage", () => {
         gymId: "main-gym",
       }),
     ).toBe(active);
+    const day = program.days[0]!;
+    const stale = activeFromDay({ ...day, exercises: day.exercises.slice(0, -1) }, "main-gym", program.id);
+    const opened = chooseSession({
+      focus: null,
+      dayId: null,
+      weekday: day.dayOfWeek,
+      active: stale,
+      days: program.days,
+      programId: program.id,
+      equipment: [],
+      gymId: "main-gym",
+    });
+    expect(opened?.slots.map((slot) => slot.exerciseId)).toEqual(day.exercises.map((slot) => slot.exerciseId));
+    const partial = {
+      ...stale,
+      restStartedAt: 5,
+      session: {
+        ...stale.session,
+        exercises: stale.session.exercises.map((item, index) =>
+          index === 0 ? { ...item, sets: [{ setNumber: 1, weightKg: 10, reps: 8, completedAt: new Date() }] } : item,
+        ),
+      },
+    };
+    const keptOpen = chooseSession({
+      focus: null,
+      dayId: null,
+      active: partial,
+      days: program.days,
+      programId: program.id,
+      equipment: [],
+      gymId: "main-gym",
+    });
+    expect(keptOpen?.slots).toHaveLength(day.exercises.length);
+    expect(keptOpen?.session.exercises[0]?.sets).toHaveLength(1);
+    expect(keptOpen?.session.startedAt).toBe(partial.session.startedAt);
+    expect(keptOpen?.exerciseIndex).toBe(0);
+    expect(keptOpen?.restStartedAt).toBe(5);
+    const moved = chooseSession({
+      focus: null,
+      dayId: day.id,
+      active: { ...partial, exerciseIndex: 9 },
+      days: [{ ...day, exercises: day.exercises.slice(-1) }],
+      programId: program.id,
+      equipment: [],
+      gymId: "main-gym",
+    });
+    expect(moved?.exerciseIndex).toBe(0);
+    expect(moved?.slots).toHaveLength(1);
+    const cleared = chooseSession({
+      focus: null,
+      dayId: day.id,
+      active: partial,
+      days: [{ ...day, exercises: [] }],
+      programId: program.id,
+      equipment: [],
+      gymId: "main-gym",
+    });
+    expect(cleared?.slots).toEqual([]);
+    expect(cleared?.exerciseIndex).toBe(0);
+    const orphan = { ...active, session: { ...active.session, workoutDayId: "gone" } };
+    expect(
+      chooseSession({
+        focus: null,
+        dayId: "gone",
+        active: orphan,
+        days: program.days,
+        programId: program.id,
+        equipment: [],
+        gymId: "main-gym",
+      }),
+    ).toBe(orphan);
+    expect(
+      chooseSession({ focus: null, dayId: null, active: orphan, days: [], programId: program.id, equipment: [], gymId: "main-gym" }),
+    ).toBe(orphan);
     expect(
       chooseSession({ focus: null, dayId: null, active: undefined, days: [], programId: program.id, equipment: [], gymId: "main-gym" }),
     ).toBeNull();
@@ -369,6 +444,7 @@ describe("local storage", () => {
     expect((await loadActive())?.id).toBe("current");
     const finished = { ...active.session, completedAt: new Date() };
     await saveCompleted(finished);
+    await saveCompleted({ ...finished, id: "still-open", completedAt: undefined });
     await saveSession(finished);
     expect((await loadHistory()).some((session) => session.id === finished.id)).toBe(true);
     expect(await getLastSessionForDay(program.id, program.days[0]!.id)).toBeTruthy();

@@ -1,185 +1,79 @@
 # GymFlow
 
-GymFlow is a visual gym coach that runs in the browser. The workout is the product. Between sessions it can show water, a short movement, guided breathing, a meal check-in, a sleep check-in, and an optional fast. Those extras stay on Today. They do not replace the session.
+GymFlow is a gym coach that runs in the browser. You pick a goal, name the equipment you have, and train the session that equipment can support. Between sessions, Today can hold water, a short movement, guided breathing, a meal check-in, sleep, and an optional fast. The session card stays first.
 
-## Product Principles
+There is no account and no server. Workouts and check-ins stay in this browser.
 
-- Beginner-first: the first path is pick a goal, name the gym, and start the session you already have equipment for.
-- Visual guidance: equipment, the water bottle, the fast ring, and the breathing phase are pictures, not only labels.
-- Workout-first: the session card stays above the day grid.
-- Private browser-local data: records stay in this browser. There is no account.
-- Show first, explain second.
+## What you can do
 
-## Current Feature Status
+- **Start.** Choose a goal, mark the gym's equipment, and open a generated plan. A woman or man feel only changes the shell accent.
+- **Today.** The next session shows its name, muscles, and length. Show exercises lists each move with its sets and rep range, then hides the list again. Start opens that same list. If a workout is already open, Resume continues it, including sets already logged.
+- **Workout.** Log weight and reps, rest from the saved timestamp, and finish the session. An open workout follows the current plan day, so the exercise count on Today and in the session match.
+- **Plan and Explore.** Plan shows the week. Explore lists exercise names from the catalog.
+- **Progress.** Week, module bars, water, training, a trend, and all-time are calculated when you open the page. The app does not save a weekly, monthly, or yearly report.
+- **Food calorie guide.** Search or pick a category, choose a portion, and see an approximate calorie figure. Prepared dishes show a range. The plate total lives in the page until you leave it. An optional "calories already eaten" figure on the meal card is saved with that day's meal check-in and does not, by itself, mark Meals done.
+- **Companions.** Water, Move, Mind, Meals, Sleep, and Fasting can each be turned off in Settings. A hidden module is not counted as a missed check-in. A fast keeps a start and an end because it can cross midnight. My Routine holds up to five personal items due on one day.
+- **Settings.** Switch language and feel, choose which companions appear, and erase this browser's GymFlow data by typing the confirmation word.
 
-**Implemented**
+Locales: English, Spanish, French, German, Portuguese, Japanese, Korean, Chinese, Arabic, and Hindi. The address is prefixed (`/en`, `/de`, and the rest).
 
-- Onboarding, goal, and a woman / man visual feel
-- Gym equipment selection and a generated plan
-- Workout logging, rest timing, and progress
-- Today recommendations from local data
-- Hydration with the filling bottle
-- Fasting with the day ring
-- Move suggestions that follow the training day, plus an optional daily plank
-- Guided breathing (relax, box, belly) with a phase color, label, and countdown
-- Meal check-in and a morning sleep check-in
-- Wind-down bedtime preference, separate from the sleep log
-- Settings: language, feel, companion modules, move preferences, and a typed erase of local data
-- My Routine: up to five personal items due on one day, stored only on this phone
-- Ten locales
+Selecting and copying page text is blocked outside text fields. The browser's own menu can still open developer tools.
 
-**Not implemented**
+## How data is stored
 
-- JSON backup export and import
-- A verified offline service worker
-- Browser end-to-end tests
-- Cloud sync, accounts, calorie tracking, or a medical score
+Database name: `GymFlowDB` (IndexedDB via Dexie, schema version 10). Screens write through services. Details are in [docs/storage.md](docs/storage.md) and [docs/architecture.md](docs/architecture.md).
 
-Sleep logged under 7 hours does not change weights, rest, or the plan.
+- One companion day is one row: a numeric date (`20260927`) plus two integers for which modules were on and which were finished. Percentages, charts, and bests are calculated from those rows and from finished workouts.
+- A finished workout is one session: exercise ids, set counts, weight, and reps. Names, photos, and instructions stay in the exercise catalog, not in the session.
+- Water additions stay as individual entries so a glass can be removed. Fasting, meals, sleep, movement, and breathing stay as their own records because you can still edit them.
+- The exercise catalog, food catalog, and images are app files. The food plate is not written to the database.
+- After a workout is finished, the app asks the browser to keep site data. The browser can still refuse, and clearing site data for this address deletes the gym, workouts, and check-ins. A different address starts empty.
+- Export and import are not built.
 
-## Technology Stack
-
-Next.js (App Router), React, TypeScript, Tailwind CSS, Dexie on IndexedDB, Vitest. Copy lives in `src/i18n`.
-
-## Architecture
-
-```text
-React UI
-   ↓
-Services / domain
-   ↓
-Dexie
-   ↓
-IndexedDB
-```
-
-Screens do not call Dexie tables directly. See [docs/architecture.md](docs/architecture.md).
-
-## Storage & Privacy
-
-User records are IndexedDB (`GymFlowDB`) in the current browser. There is no backend, no account, and no cloud profile. Clearing site data for this address deletes the gym, workouts, and wellbeing logs. A different address is a different empty database.
-
-## Dexie Schema
-
-Schema version 9. The store list and what each version added are in [docs/storage.md](docs/storage.md).
-
-Water, Move, and Sleep start on. Mind, Meals, and Fasting start off. My Routine starts on and stays empty until you keep a suggestion or add your own. The day count uses only the companion modules that are on, so a hidden module is not an incomplete check-in. Progress shows that week's percentage and an all-time percentage from the same counts. Earlier days keep the modules that were on then. There are no browser reminders.
-
-## Database Migrations
-
-Add a higher `this.version(n).stores(...)` entry that names only the new or changed stores. Do not delete the database to fix a schema. `src/db/migration.test.ts` seeds version 5 and opens the current schema.
-
-## Timer Architecture
-
-Workout rest, fasting, movement, plank, and breathing remaining time are `targetTimestamp - now`. The UI clock (`useWallClock`) only repaints. Pause duration is stored on the session and subtracted the next time the phase is derived.
-
-## Project Structure
-
-- `src/app` — routes
-- `src/services` — persistence and pure rules (`phases`, `timing`, `lifestyle`, `storage`, `recommendations`)
-- `src/engines` — program generation and progression
-- `src/components` — shell and visuals
-- `src/data` — exercise catalog
-- `src/db` — Dexie schema
-- `src/i18n` — locales
-- `docs` — architecture and storage notes
-
-## Installation
+## Setup
 
 ```bash
 npm install
-```
-
-## Development
-
-```bash
 npm run dev
 ```
 
-Next.js serves the app on port 3000 unless that port is already in use.
-
-## Type Checking
+Open the URL Next.js prints. A free machine uses [http://localhost:3000](http://localhost:3000). If that port is taken, Next.js prints the next free port.
 
 ```bash
 npx tsc --noEmit
-```
-
-`strict` and `noImplicitAny` are on.
-
-## Linting
-
-```bash
 npx eslint . --max-warnings 0
-```
-
-## Tests
-
-```bash
-npx vitest run --coverage
-```
-
-IndexedDB tests use `fake-indexeddb`, which is already a dev dependency.
-
-## Coverage
-
-The enforced gate is 100% statements, branches, functions, and lines for `src/engines`, `src/services`, `src/lib`, `src/db`, `src/middleware.ts`, and the listed `src/i18n` modules. Screens are not in that gate. Domain and storage tests still have to assert outcomes.
-
-## Production Build
-
-```bash
+npm test
 npm run build
 ```
 
-## Localization
+`npm test` runs Vitest with coverage. The gate is 100% statements, branches, functions, and lines for `src/engines`, `src/services`, `src/lib`, `src/db`, `src/middleware.ts`, and the i18n modules listed in `vitest.config.ts`. Screens are outside that gate. IndexedDB tests use `fake-indexeddb`.
 
-Locales: English, Spanish, French, German, Portuguese, Japanese, Korean, Chinese, Arabic, and Hindi. Routes are prefixed (`/en`, `/de`, …). New user-facing copy goes in the existing i18n modules, in every locale, and the i18n test rejects an English sentence left unchanged in another language. Component files are scanned so English text nodes are not committed inside JSX.
+Stack: Next.js App Router, React, TypeScript (`strict`), Tailwind CSS, Dexie.
 
-## Themes / Design System
+## Project layout
 
-`data-feel="man"` and `data-feel="woman"` switch the shell tokens (background, surface, accent). The woman feel is the same dark shell with a warm gold accent. Breathing phases use `--color-phase-inhale`, `--color-phase-hold`, `--color-phase-exhale`, and `--color-phase-paused`. The woman feel overrides those phase colors. Phase color is never the only signal: the phase name and countdown are always shown.
+- `src/app` — routes
+- `src/services` — persistence and rules
+- `src/engines` — program generation and progression
+- `src/components` — shell and visuals
+- `src/data` — exercise and food catalogs
+- `src/db` — Dexie schema
+- `src/i18n` — all ten locales
+- `docs` — architecture and storage
 
-## Accessibility
+## Changing the app
 
-New controls use buttons or links, at least a 44px target (`h-14` or `h-12`), and visible text. Breathing and plank timers respect `prefers-reduced-motion` by dropping the expand/contract animation.
+New user-facing copy goes in the matching i18n module, in every locale. The i18n test rejects an English sentence copied unchanged into another language.
 
-## PWA / Offline Status
+A new exercise goes in `src/data/exercises/catalog.ts` with a name in every locale. The plan only uses equipment saved on the gym.
 
-`src/app/webmanifest/route.ts` serves a web app manifest (standalone display, icons). A service worker is not registered. Offline launch after the browser has dropped the page cache has not been verified. Do not describe GymFlow as a finished offline PWA.
+A new table is a higher `this.version(n).stores(...)` that names only the new or changed stores. See [docs/storage.md](docs/storage.md).
 
-## Backup / Import / Reset Status
+Timed screens (rest, fasting, movement, plank, breathing) store a target timestamp and paint from `useWallClock`.
 
-Settings can erase the local database after the confirmation word for that locale is typed exactly once. Export and import are not implemented. Do not describe backup as supported.
+## Limits
 
-## Adding a Feature
-
-Keep the workout path working if the feature is off. Put rules in a service function that takes `now` when time matters. Persist through that service, immediately, on the user action. Render through existing locale copy and theme tokens.
-
-## Adding a Dexie Table
-
-Bump the schema version, declare the new store, keep old stores, and add a test that writes the previous version and reads it after open. See [docs/storage.md](docs/storage.md).
-
-## Adding an Exercise
-
-Add the exercise to `src/data/exercises/catalog.ts` and its name in every locale. The catalog test expects every id to have a label.
-
-## Adding Equipment
-
-Follow the existing equipment id in the catalog and gym screen. The plan generator only uses equipment the gym record contains.
-
-## Adding a Translation
-
-Add the locale to `src/i18n/locales.ts` and `next.config.ts`, then fill every copy module. The i18n test fails if a non-English locale still equals the English sentence.
-
-## Testing Strategy
-
-- Domain tests: phase boundaries, hydration, sleep benchmark, recommendations, progression. No React and no Dexie.
-- Storage tests: Dexie writes and the version 5 → 6 upgrade, using `fake-indexeddb`.
-- Interaction tests: breathing pause/end controls, and logging a sleep range. React Testing Library is already installed.
-- Browser end-to-end is not set up. Playwright is not a dependency.
-
-## Known Limitations
-
-- Closing the browser does not wake GymFlow for a 13:00 or bedtime alert.
-- Export, import, and a verified offline worker are not shipped.
-- Today and the movement screen still contain more layout than the breathing view.
-- IndexedDB data does not move with a new deployment hostname.
+- There is no cloud sync and no background reminder.
+- There is no JSON backup.
+- A service worker is not registered. The web app manifest is served from `src/app/webmanifest/route.ts`.
+- Sleep, meal, and water logs do not change the generated session's weights or exercise list.

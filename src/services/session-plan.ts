@@ -181,14 +181,14 @@ export function chooseSession(options: {
 }): ActiveWorkoutRecord | null {
   const { focus, dayId, weekday = null, active, days, programId, equipment, gymId } = options;
   if (dayId) {
-    if (active?.session.workoutDayId === dayId) return active;
     const day = days.find((item) => item.id === dayId);
+    if (active?.session.workoutDayId === dayId) return day ? followDay(active, day, gymId, programId) : active;
     if (day) return activeFromDay(day, gymId, programId);
   }
   if (weekday !== null) {
     const day = days.find((item) => item.dayOfWeek === weekday);
     if (!day) return null;
-    if (active?.session.workoutDayId === day.id) return active;
+    if (active?.session.workoutDayId === day.id) return followDay(active, day, gymId, programId);
     return activeFromDay(day, gymId, programId);
   }
   if (focus === "recovery") {
@@ -203,7 +203,27 @@ export function chooseSession(options: {
       active.slots.map((slot) => slot.exerciseId).join() === built.slots.map((slot) => slot.exerciseId).join();
     return same ? active : built;
   }
-  return active ?? null;
+  if (!active) return null;
+  const openDay = days.find((item) => item.id === active.session.workoutDayId);
+  return openDay ? followDay(active, openDay, gymId, programId) : active;
+}
+
+function followDay(active: ActiveWorkoutRecord, day: WorkoutDay, gymId: string, programId: string): ActiveWorkoutRecord {
+  const planned = day.exercises.map((slot) => slot.exerciseId).join("\0");
+  const current = active.slots.map((slot) => slot.exerciseId).join("\0");
+  if (planned === current) return active;
+  if (!active.session.exercises.some((log) => log.sets.length > 0)) return activeFromDay(day, gymId, programId);
+  const next = activeFromDay(day, gymId, programId);
+  const kept = new Map(active.session.exercises.map((log) => [log.exerciseId, log]));
+  const exercises = next.session.exercises.map((log) => kept.get(log.exerciseId) ?? log);
+  const openId = active.session.exercises[active.exerciseIndex]?.exerciseId;
+  const stillHere = exercises.findIndex((log) => log.exerciseId === openId);
+  return {
+    ...next,
+    exerciseIndex: stillHere >= 0 ? stillHere : Math.min(active.exerciseIndex, Math.max(exercises.length - 1, 0)),
+    restStartedAt: active.restStartedAt,
+    session: { ...next.session, id: active.session.id, startedAt: active.session.startedAt, exercises },
+  };
 }
 
 const RECOVERY_EQUIPMENT = ["treadmill", "exercise_bike", "ab_crunch_machine", "back_extension"] as const;

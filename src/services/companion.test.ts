@@ -11,7 +11,6 @@ import {
   loadDailySummaries,
   moduleMark,
   modulePace,
-  nextAggregate,
   saveCompanionPrefs,
   share,
   showAllTime,
@@ -55,10 +54,11 @@ describe("companion progress", () => {
     expect(await commitCompanionDay(tuesday)).toEqual({ id: "local", eligible: 6, completed: 3 });
     const revised = summaryFrom("2032-01-06", { ...savedChoice, water: false }, { ...flags, water: false });
     expect(await commitCompanionDay(revised)).toEqual({ id: "local", eligible: 5, completed: 3 });
-    expect(await loadDailySummaries(["2032-01-05", "2032-01-06", "missing"])).toEqual([monday, revised]);
+    expect(await loadDailySummaries(["2032-01-05", "2032-01-07", "2032-01-06", "missing"])).toEqual([monday, revised]);
     expect(await loadCompanionAggregate()).toEqual({ id: "local", eligible: 5, completed: 3 });
     expect(await earliestSummaryDate()).toBe("2032-01-05");
-    expect(nextAggregate({ id: "local", eligible: 1, completed: 1 }, { ...revised, enabledCount: 9, completedCount: 9 }, revised).eligible).toBe(0);
+    expect(await db.days.get(20320105)).toMatchObject({ day: 20320105 });
+    expect(await db.dailySummaries.count()).toBe(0);
   });
 
   it("derives week and all-time percentages without storing them", () => {

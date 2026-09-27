@@ -1,6 +1,7 @@
 import { generateProgram } from "@/engines/generator";
 import type { EquipmentId, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
+import { anchorSavedWork } from "@/services/durable";
 
 export type { ActiveWorkoutRecord };
 
@@ -59,6 +60,7 @@ export async function loadHistory(): Promise<WorkoutSession[]> {
 
 export async function saveCompleted(session: WorkoutSession): Promise<void> {
   await db.workoutSessions.put(session);
+  if (session.completedAt != null) await anchorSavedWork();
 }
 
 export async function loadActive(): Promise<ActiveWorkoutRecord | undefined> {

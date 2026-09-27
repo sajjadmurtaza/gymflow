@@ -7,7 +7,7 @@ import { choiceClass } from "@/components/ui/chrome";
 import { FastingDial, FastingKey } from "@/components/visuals/FastingDial";
 import { FastTimeline } from "@/components/visuals/FastTimeline";
 import { format } from "@/i18n";
-import { lifeCopy, type LifeCopy } from "@/i18n/lifestyle";
+import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import {
   FAST_SCHEDULES,
@@ -16,21 +16,12 @@ import {
   endFast,
   fastingClock,
   fastHours,
-  formatDuration,
   formatHoursMinutes,
   loadFasts,
   startFast,
-  type FastPhase,
   type FastingSession,
   type FastSchedule,
 } from "@/services/lifestyle";
-
-function fastLine(copy: LifeCopy, phase: FastPhase, remainingMs: number): string {
-  const time = formatHoursMinutes(remainingMs);
-  if (phase === "eating") return format(copy.closeIn, { time });
-  if (phase === "fasting") return format(copy.breakIn, { time });
-  return copy.fastComplete;
-}
 
 function clockLabel(locale: string, ms: number, now: number, today: string, yesterday: string): string {
   const time = new Date(ms).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
@@ -73,7 +64,7 @@ export default function FastingPage() {
       {latest?.phase === "done" && !current && <p className="mt-6 text-[20px] font-semibold text-ok">{copy.fastComplete}</p>}
       {current && clock && clock.phase !== "done" ? (
         <section className="mt-6 flex flex-col items-center">
-          <div className="relative mt-4 h-72 w-72">
+          <div className="relative mt-4 h-80 w-80">
             <FastingDial
               progress={clock.progress}
               fastingShare={fastHours(current.type) / 24}
@@ -81,11 +72,12 @@ export default function FastingPage() {
               className="h-full w-full text-ink"
             />
             <div className="absolute inset-0 flex flex-col items-center justify-center px-16 text-center">
-              <p className="text-[22px] font-semibold tabular-nums text-lime">{Math.round(clock.progress * 100)}%</p>
-              <p className="mt-2 text-[32px] font-semibold tabular-nums leading-none">{formatDuration(clock.remainingMs)}</p>
+              <p className="text-[13px] text-muted">{clock.phase === "eating" ? copy.eatingFor : copy.fastingFor}</p>
+              <p className="mt-2 text-[40px] font-semibold tabular-nums leading-none">{formatHoursMinutes(clock.elapsedMs)}</p>
+              <p className="mt-1 text-[15px] tabular-nums text-muted">{Math.floor((clock.elapsedMs / 1000) % 60)}s</p>
+              <p className="mt-3 text-[14px] text-lime">{format(copy.leftFor, { time: formatHoursMinutes(clock.remainingMs) })}</p>
             </div>
           </div>
-          <p className="mt-4 text-[15px] text-lime">{fastLine(copy, clock.phase, clock.remainingMs)}</p>
           <div className="mt-5">
             <FastingKey fasting={copy.fasting} eating={copy.eating} />
           </div>

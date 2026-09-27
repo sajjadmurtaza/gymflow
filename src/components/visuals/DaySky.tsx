@@ -67,9 +67,21 @@ export function heroMoment(input: {
   return "light";
 }
 
-export function headerScene(moment: HeroMoment): string {
+export function headerScene(moment: HeroMoment, feel?: "woman" | "man"): string {
+  if (feel === "woman") return WOMAN[moment];
   return HERO[moment];
 }
+
+const WOMAN: Record<HeroMoment, string> = {
+  upper: "/day/hero/woman/run.jpg",
+  lower: "/day/hero/woman/run.jpg",
+  home: "/day/hero/woman/run.jpg",
+  light: "/day/hero/woman/run.jpg",
+  done: "/day/hero/woman/done.jpg",
+  evening: "/day/hero/woman/evening.jpg",
+  morning: "/day/hero/woman/morning.jpg",
+  sleep: "/day/hero/sleep.jpg",
+};
 
 function heroTint(moment: HeroMoment): string {
   if (moment === "upper" || moment === "lower" || moment === "home") return "rgba(204, 255, 0, 0.07)";
@@ -80,11 +92,16 @@ function heroTint(moment: HeroMoment): string {
 export function TimeScene({ src, moment }: { src: string; moment: HeroMoment }) {
   const veil = [
     `linear-gradient(120deg, ${heroTint(moment)} 0%, transparent 46%)`,
-    "linear-gradient(90deg, #09090b 0%, rgba(9,9,11,0.97) 30%, rgba(17,19,23,0.72) 52%, rgba(17,19,23,0.28) 74%, rgba(17,19,23,0) 100%)",
+    "linear-gradient(90deg, #09090b 0%, rgba(9,9,11,0.96) 26%, rgba(17,19,23,0.45) 46%, rgba(17,19,23,0) 62%)",
   ].join(", ");
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
-      <Image src={src} alt="" fill sizes="100vw" className="object-cover object-[62%_42%]" />
+      <div
+        className="absolute bottom-5 end-4 top-5 w-[46%]"
+        style={{ maskImage: "linear-gradient(90deg, transparent 0%, #000 28%, #000 100%)", WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 28%, #000 100%)" }}
+      >
+        <Image src={src} alt="" fill sizes="40vw" className="object-contain object-right" />
+      </div>
       <div className="absolute inset-0" style={{ backgroundImage: veil }} />
     </div>
   );

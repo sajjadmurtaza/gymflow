@@ -28,13 +28,12 @@ export function FastingDial({
   percent?: number;
   className?: string;
 }) {
-  const radius = 42;
-  const width = 16;
+  const radius = 44;
+  const width = 12;
   const circumference = 2 * Math.PI * radius;
   const fast = Math.min(0.95, Math.max(0.05, fastingShare));
   const amount = Math.min(1, Math.max(0, progress));
   const turn = phase === "eating" ? fast + amount * (1 - fast) : amount * fast;
-  const mark = phase === "eating" ? "var(--color-eat)" : "var(--color-lime)";
 
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
@@ -46,8 +45,9 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-window)"
         strokeWidth={width}
-        strokeDasharray={`${circumference * (1 - fast)} ${circumference * fast}`}
-        strokeDashoffset={-(circumference * fast)}
+        strokeLinecap="round"
+        strokeDasharray={`${circumference * (1 - fast) - 8} ${circumference}`}
+        strokeDashoffset={-(circumference * fast + 4)}
         transform="rotate(-90 60 60)"
       />
       <circle
@@ -57,11 +57,15 @@ export function FastingDial({
         fill="none"
         stroke="var(--color-lime)"
         strokeWidth={width}
-        strokeDasharray={`${circumference * fast} ${circumference * (1 - fast)}`}
+        strokeLinecap="round"
+        strokeDasharray={`${circumference * fast - 8} ${circumference}`}
+        strokeDashoffset={4}
         transform="rotate(-90 60 60)"
       />
+      <path d="M48 9.2 68 16 48 22.8Z" fill="#f7f8fa" />
       <g className="fast-head" style={{ transform: `rotate(${turn * 360}deg)` }}>
-        <circle cx="60" cy="18" r="8" fill="var(--color-ink)" stroke={mark} strokeWidth="3" />
+        <circle cx="60" cy="16" r="11" fill="#f7f8fa" stroke="#09090b" strokeWidth="1.5" />
+        <path d="M60 23.2c.9-2.4 3.4-3.8 3.4-6.4 0-2.1-1.6-3.4-2.4-5.8-.8 2.4-2.4 3.7-2.4 5.8 0 2.6 2.5 4 2.4 6.4Z" fill="var(--color-eat)" />
       </g>
       {percent !== undefined ? (
         <text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="650">

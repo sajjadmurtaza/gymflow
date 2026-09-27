@@ -4,8 +4,8 @@ export type DayPictureId = "walk" | "plank" | "mind" | "meals" | "sleep";
 
 /** Crop so the subject stays in both the square tile and the wide hero. No color wash. */
 const FOCUS: Record<DayPictureId, string> = {
-  walk: "object-center",
-  plank: "object-[center_58%]",
+  walk: "object-[center_72%]",
+  plank: "object-[46%_78%]",
   mind: "object-[34%_center]",
   meals: "object-center",
   sleep: "object-[72%_42%]",

@@ -21,12 +21,14 @@ import { useCopy } from "@/i18n/client";
 import { goalLabel } from "@/i18n/guide";
 import { lifeCopy } from "@/i18n/lifestyle";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
-import { dayPart, greetPart, greetTone, solarMinutes, type SolarClock } from "@/services/day";
+import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
 import { dayChecks } from "@/services/lifestyle";
+import { onSaved } from "@/services/saved";
 import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
   completedToday,
+  exercisePoint,
   plannedWeek,
   recommendToday,
   seenExercises,
@@ -89,8 +91,10 @@ export default function HomePage() {
     };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
+    const stopSaved = onSaved(load);
     return () => {
       live = false;
+      stopSaved();
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("focus", onShow);
     };
@@ -109,8 +113,10 @@ export default function HomePage() {
     };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
+    const stopSaved = onSaved(load);
     return () => {
       live = false;
+      stopSaved();
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("focus", onShow);
     };
@@ -307,6 +313,8 @@ export default function HomePage() {
 
   const sessionTitle = today && equipmentCount > 0 && today.exercises.length > 0 ? headline(today.name, guide.upperBody, guide.lowerBody) : "";
   const trainedToday = completedToday(history);
+  const loggedSets = active?.session.exercises.reduce((sum, log) => sum + log.sets.length, 0) ?? 0;
+  const exercisePercent = exercisePoint(loggedSets, today ? workingSets(today) : 0, trainedToday);
   const dayCopy = lifeCopy(locale);
   const context = sessionTitle && trainedToday
     ? format(dayCopy.sessionDone, { name: sessionTitle })
@@ -366,6 +374,7 @@ export default function HomePage() {
           <div className="px-5 pb-5">
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-2 text-[28px] font-semibold">{headline(today.name, guide.upperBody, guide.lowerBody)}</h2>
+            <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
             <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
             <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
             {!active && (
@@ -405,6 +414,7 @@ export default function HomePage() {
             <h2 className="mt-1 text-[28px] font-semibold">
               {recovery.length > 0 ? flow.easyCardio : headline(upcoming?.name ?? "", guide.upperBody, guide.lowerBody)}
             </h2>
+            <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
             <p className="mt-2 text-[15px] text-muted">
               {recovery.length > 0
                 ? recovery.map((exercise) => exerciseName(locale, exercise.id)).join(" · ")
@@ -472,7 +482,7 @@ export default function HomePage() {
         todayIndex={mondayIndex(clock)}
         marks={plannedWeek(program?.days ?? [], history, clock)}
         label={guide.thisWeek}
-        count={`${stats.thisWeek} / ${program?.days.length || profile.daysPerWeek}`}
+        count={`${stats.thisWeek} / ${program?.days.length || profile.daysPerWeek} · ${pointPercent(stats.thisWeek, program?.days.length || profile.daysPerWeek)}%`}
       />
 
       {stats.last?.completedAt && (

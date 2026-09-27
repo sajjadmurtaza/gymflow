@@ -5,7 +5,7 @@ import { useWallClock } from "@/components/shell/useWallClock";
 import { format } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy } from "@/i18n/lifestyle";
-import { moveCopyKey, moveForTraining, moveVisual, planByKind, sessionLeft, trainingFocus, type MoveKind, type MovePlan } from "@/services/day";
+import { moveCopyKey, moveForTraining, moveVisual, planByKind, pointPercent, sessionLeft, trainingFocus, type MoveKind, type MovePlan } from "@/services/day";
 import { getExercise } from "@/data/exercises/catalog";
 import { DayPicture } from "@/components/visuals/DayPictures";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
@@ -31,6 +31,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
   const hold = session ? { pausedAt: session.pausedAt, totalPausedMs: session.totalPausedMs } : undefined;
   const left = session && activePlan ? sessionLeft(session.startedAt, session.durationSeconds, now, hold) : (activePlan?.seconds ?? 0) * 1000;
   const tracked = session ? heldElapsedMs(session.startedAt, session.endedAt ?? now, hold) : 0;
+  const sessionPercent = !session ? 0 : session.endedAt ? 100 : pointPercent(tracked, session.durationSeconds * 1000);
 
   useEffect(() => {
     void Promise.all([openMove(), loadProgram(), loadHistory(), loadProfile()]).then(async ([open, program, history, saved]) => {
@@ -82,6 +83,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
           {session ? formatClock(phaseSeconds(plankFrame?.phaseRemainingMs ?? 0)) : format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: 30 })}
         </p>
         <p className="text-[13px] text-muted">{copy.holdTime}</p>
+        <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{sessionPercent}%</p>
         {plankFrame?.id === "rest" ? null : (
           <p className="mt-3 text-[14px] text-muted">{format(copy.nextRest, { seconds: 30 })}</p>
         )}
@@ -147,6 +149,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
           {formatDuration(done ? 0 : left)}
         </p>
       </div>
+      <p className="mt-4 text-[15px] font-semibold tabular-nums text-lime">{sessionPercent}%</p>
       {session && (
         <p className="mt-4 text-[15px] text-muted">
           {copy.elapsed} · {formatClock(Math.floor(tracked / 1000))}

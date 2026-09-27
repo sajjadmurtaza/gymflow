@@ -44,6 +44,13 @@ export function seenExercises(
   return [...new Set(ids)];
 }
 
+/** Finished training is 100. An open session is the share of planned sets already logged. */
+export function exercisePoint(loggedSets: number, plannedSets: number, finished: boolean): number {
+  if (finished) return 100;
+  if (!Number.isFinite(loggedSets) || !Number.isFinite(plannedSets) || plannedSets <= 0) return 0;
+  return Math.round(Math.min(100, Math.max(0, (loggedSets / plannedSets) * 100)));
+}
+
 export function completedToday(
   sessions: { completedAt?: Date | string }[],
   now = new Date(),

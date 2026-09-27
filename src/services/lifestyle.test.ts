@@ -43,6 +43,10 @@ import {
   fastCheckedIn,
   finishedToday,
   lifestyleMarks,
+  buildDayPoints,
+  loadDayPoints,
+  loadMindRows,
+  loadMoveRows,
   loadFasts,
   loadMeal,
   loadSleep,
@@ -324,5 +328,64 @@ describe("lifestyle visuals", () => {
     expect(await dayChecks(now + 60_000)).toEqual({ done: 0, total: 0 });
     expect((await loadFasts()).length).toBeGreaterThan(0);
     expect(await loadCompanionPrefs()).toMatchObject({ water: false, mind: false, fast: false });
+  });
+
+  it("keeps each saved activity at its own percent", async () => {
+    await db.delete();
+    await db.open();
+    const now = Date.parse("2026-09-27T10:00:00");
+    const day = dayKey(new Date(now));
+    const empty = buildDayPoints({ now, waterMl: 0, fasts: [], moves: [], minds: [], mealLogged: false });
+    expect(empty).toEqual({ water: 0, sleep: 0, fast: 0, walk: 0, plank: 0, mind: 0, meals: 0 });
+    expect(buildDayPoints({ now, waterMl: 10, waterGoalMl: 0, fasts: [], moves: [], minds: [], mealLogged: true }).meals).toBe(100);
+    const started = now - 2 * 3_600_000;
+    const running = buildDayPoints({
+      now,
+      waterMl: 0,
+      fasts: [{ id: "fast", startedAt: started, ...planFast(started, "14:10") }],
+      moves: [
+        { id: "walk", kind: "walk10", startedAt: now - 120_000, durationSeconds: 600 },
+        { id: "plank", kind: "plank", startedAt: now - 400_000, durationSeconds: 180, endedAt: now - 200_000 },
+        { id: "side", kind: "side", startedAt: now - 30_000, durationSeconds: 180 },
+      ],
+      minds: [{ id: "mind", startedAt: now - 60_000, durationSeconds: 180, pausedAt: now - 30_000, totalPausedMs: 0 }],
+      mealLogged: false,
+      sleepMinutes: 210,
+    });
+    expect(running.walk).toBe(20);
+    expect(running.plank).toBe(100);
+    expect(running.mind).toBe(17);
+    expect(running.sleep).toBe(50);
+    expect(running.fast).toBe(14);
+    expect(
+      buildDayPoints({
+        now,
+        waterMl: 0,
+        fasts: [{ id: "done", startedAt: started, ...planFast(started, "16:8"), endedAt: now - 1000 }],
+        moves: [{ id: "zero", kind: "walk5", startedAt: now - 10_000, durationSeconds: 0 }],
+        minds: [],
+        mealLogged: false,
+      }).fast,
+    ).toBe(100);
+
+    const plank = await beginMove("plank", 180, now - 400_000, 3);
+    await finishMove(plank.id, now - 200_000);
+    await beginMove("walk10", 600, now - 120_000);
+    const saved = await loadDayPoints(now);
+    expect(saved.plank).toBe(100);
+    expect(saved.walk).toBe(20);
+    expect((await loadMoveRows()).some((row) => row.kind === "walk10")).toBe(true);
+    expect(await loadMindRows()).toEqual([]);
+    await saveSleepCheckin({ id: day, date: day, durationMinutes: 210, loggedAt: now });
+    await addWater(1250, now);
+    await saveMeal({ id: day, day, fruit: false, protein: true, goal: false });
+    expect((await loadDayPoints(now)).meals).toBe(100);
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: true });
+    expect((await loadDayPoints(now)).meals).toBe(100);
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: false });
+    expect((await loadDayPoints(now)).meals).toBe(0);
+    const logged = await loadDayPoints(now);
+    expect(logged.sleep).toBe(50);
+    expect(logged.water).toBe(50);
   });
 });

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { watchSavedTables } from "@/services/saved";
 import type {
   UserProfile,
   GymProfile,
@@ -115,6 +116,21 @@ export class GymFlowDB extends Dexie {
 }
 
 export const db = new GymFlowDB();
+
+// Derived summaries stay out of this list. A refresh that rewrites them would loop.
+watchSavedTables([
+  db.waterEntries,
+  db.fastingSessions,
+  db.movementSessions,
+  db.mindfulnessSessions,
+  db.mealCheckins,
+  db.sleepCheckins,
+  db.workoutSessions,
+  db.activeWorkout,
+  db.routineCompletions,
+  db.companionPreferences,
+  db.movePreferences,
+]);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

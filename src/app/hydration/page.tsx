@@ -16,6 +16,7 @@ import {
   removeWater,
   type WaterEntry,
 } from "@/services/lifestyle";
+import { onSaved } from "@/services/saved";
 
 export default function HydrationPage() {
   const { copy: app, href, locale } = useCopy();
@@ -33,8 +34,14 @@ export default function HydrationPage() {
     void loadWater().then((rows) => {
       if (live) setEntries(rows);
     });
+    const stop = onSaved(() => {
+      void loadWater().then((rows) => {
+        if (live) setEntries(rows);
+      });
+    });
     return () => {
       live = false;
+      stop();
     };
   }, []);
 

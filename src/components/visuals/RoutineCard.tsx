@@ -8,6 +8,7 @@ import { routineCopy } from "@/i18n/routine";
 import { useCopy } from "@/i18n/client";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { dayKey } from "@/services/day";
+import { onSaved } from "@/services/saved";
 import {
   ROUTINE_DAY_CAP,
   acceptStarter,
@@ -74,8 +75,18 @@ export function RoutineCard() {
     };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
+    const stopSaved = onSaved(() => {
+      void Promise.all([loadRoutinePrefs(), loadRoutineTasks(), loadRoutineCompletions(dayKey(new Date()))]).then(([prefs, stored, completions]) => {
+        if (cancel) return;
+        setEnabled(prefs.enabled);
+        setStarterSeen(prefs.starterSeen);
+        setTasks(stored);
+        setDoneIds(new Set(completions.map((row) => row.taskId)));
+      });
+    });
     return () => {
       cancel = true;
+      stopSaved();
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("focus", onShow);
     };

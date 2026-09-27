@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   completedToday,
+  exercisePoint,
   plannedWeek,
   recommendToday,
   seenExercises,
@@ -82,6 +83,10 @@ describe("daily recommendations", () => {
 
   it("reads this week's plan and today's completion from local history", () => {
     const now = new Date(2026, 8, 27, 12);
+    expect(exercisePoint(2, 8, false)).toBe(25);
+    expect(exercisePoint(2, 8, true)).toBe(100);
+    expect(exercisePoint(3, 0, false)).toBe(0);
+    expect(exercisePoint(Number.NaN, 8, false)).toBe(0);
     expect(completedToday([{ completedAt: new Date(2026, 8, 26) }], now)).toBe(false);
     expect(completedToday([{ completedAt: "2026-09-27T01:00:00" }], now)).toBe(true);
     expect(completedToday([{}], now)).toBe(false);

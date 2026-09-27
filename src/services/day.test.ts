@@ -14,6 +14,7 @@ import {
   moveForTraining,
   moveVisual,
   planByKind,
+  pointPercent,
   presence,
   recentDayKeys,
   sessionLeft,
@@ -47,6 +48,13 @@ describe("daily layer", () => {
     expect(moveForTraining("recovery", sunday, "very").kind).toBe("stretch");
     expect(moveForTraining("lower", sunday, "moderate").kind).toBe(lower.kind);
     expect(planByKind("plank").seconds).toBe(180);
+    expect(pointPercent(0, 10)).toBe(0);
+    expect(pointPercent(-4, 10)).toBe(0);
+    expect(pointPercent(Number.NaN, 10)).toBe(0);
+    expect(pointPercent(3, 0)).toBe(0);
+    expect(pointPercent(3, Number.NaN)).toBe(0);
+    expect(pointPercent(1, 3)).toBe(33);
+    expect(pointPercent(8, 4)).toBe(100);
     expect(moveVisual("walk5")).toEqual({ picture: "walk" });
     expect(moveVisual("walk10")).toEqual({ picture: "walk" });
     expect(moveVisual("plank")).toEqual({ picture: "plank" });

@@ -10,6 +10,7 @@ import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
+import { onSaved } from "@/services/saved";
 import { useCopy } from "@/i18n/client";
 import type { ActivityLevel, EquipmentId } from "@/types";
 import { dayKey, daySignal, moveCopyKey, moveForTraining, moveVisual, trainingFocus } from "@/services/day";
@@ -21,8 +22,10 @@ import {
   MIND_SECONDS,
   WATER_GOAL_ML,
   activeFast,
+  activityPoint,
   addWater,
   bottleRatio,
+  buildDayPoints,
   consumedToday,
   fastingClock,
   fastSpanHours,
@@ -34,7 +37,9 @@ import {
   formatSleepMinutes,
   loadFasts,
   loadMeal,
+  loadMindRows,
   loadMovePrefs,
+  loadMoveRows,
   loadSleep,
   loadSleepCheckin,
   loadWater,
@@ -43,6 +48,8 @@ import {
   type MovePreferences,
   type SleepCheckin,
   type FastingSession,
+  type MindSession,
+  type MovementSession,
   type SleepPreferences,
   type WaterEntry,
 } from "@/services/lifestyle";
@@ -70,6 +77,8 @@ export function TodayLifestyle({
   const [movePrefs, setMovePrefs] = useState<MovePreferences>(DEFAULT_MOVE);
   const [companion, setCompanion] = useState<CompanionPreferences>(DEFAULT_COMPANION);
   const [sleepLog, setSleepLog] = useState<SleepCheckin | undefined>(undefined);
+  const [moves, setMoves] = useState<MovementSession[]>([]);
+  const [minds, setMinds] = useState<MindSession[]>([]);
   const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false });
   const [note, setNote] = useState("");
   const now = useWallClock(true);
@@ -90,11 +99,15 @@ export function TodayLifestyle({
         loadMovePrefs(),
         loadSleepCheckin(day),
         loadCompanionPrefs(),
-      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs]) => {
+        loadMoveRows(),
+        loadMindRows(),
+      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs, moveRows, mindRows]) => {
         setEntries(water);
         setFasts(sessions);
         setSleep(prefs);
         setMovePrefs(moves);
+        setMoves(moveRows);
+        setMinds(mindRows);
         setCompanion(companionPrefs);
         setSleepLog(logged);
         setFlags({ movement, mind, meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)), wind });
@@ -106,7 +119,9 @@ export function TodayLifestyle({
     };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
+    const stopSaved = onSaved(load);
     return () => {
+      stopSaved();
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("focus", onShow);
     };
@@ -114,6 +129,15 @@ export function TodayLifestyle({
 
   const current = activeFast(fasts, now);
   const drank = consumedToday(entries, now);
+  const points = buildDayPoints({
+    now,
+    waterMl: drank,
+    sleepMinutes: sleepLog?.durationMinutes,
+    fasts,
+    moves,
+    minds,
+    mealLogged: flags.meals,
+  });
   const left = Math.max(0, WATER_GOAL_ML - drank);
   const clock = current ? fastingClock(current, now) : null;
   const clockLine =
@@ -172,6 +196,7 @@ export function TodayLifestyle({
             <WaterBottle ratio={bottleRatio(drank)} className="h-20 w-14 shrink-0" />
             <div>
               <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.water}</p>
+              <p className="mt-1 text-[22px] font-semibold tabular-nums leading-none">{points.water}%</p>
               <p className="mt-1 text-[16px] font-semibold">
                 {formatLiters(drank, 2)}
                 <span className="text-[12px] text-muted"> / {formatLiters(WATER_GOAL_ML, 2)}</span>
@@ -201,6 +226,7 @@ export function TodayLifestyle({
                   kicker: copy.move,
                   title: copy[moveCopyKey(plan.kind)],
                   detail: format(copy.minutesShort, { count: Math.round(plan.seconds / 60) }),
+                  percent: plan.kind === "walk5" || plan.kind === "walk10" ? points.walk : activityPoint(moves, now, [plan.kind]),
                 }
               : null,
             companion.move && movePrefs.dailyPlank
@@ -211,6 +237,7 @@ export function TodayLifestyle({
                   kicker: copy.plank,
                   title: copy.plankTitle,
                   detail: format(copy.plankCard, { rounds: PLANK_ROUNDS, seconds: PLANK_HOLD_MS / 1000 }),
+                  percent: points.plank,
                 }
               : null,
             companion.mind
@@ -220,6 +247,7 @@ export function TodayLifestyle({
               picture: "mind",
               kicker: copy.mind,
               title: format(copy.minutesShort, { count: MIND_SECONDS / 60 }),
+              percent: points.mind,
             }
               : null,
             companion.meals
@@ -229,6 +257,7 @@ export function TodayLifestyle({
               picture: "meals",
               kicker: copy.meals,
               title: flags.meals ? copy.mealDone : copy.notLogged,
+              percent: points.meals,
             }
               : null,
             companion.sleep
@@ -239,6 +268,7 @@ export function TodayLifestyle({
               kicker: copy.sleep,
               title: sleepLog ? formatSleepMinutes(sleepLog.durationMinutes) : copy.checkIn,
               detail: sleepLog ? (meetsSleepBenchmark(sleepLog.durationMinutes) ? copy.sleepMark : copy.sleepUnder) : undefined,
+              percent: points.sleep,
             }
               : null,
           ])}
@@ -293,6 +323,7 @@ type DayCard = {
   kicker: string;
   title: string;
   detail?: string;
+  percent?: number;
 };
 
 function enabledCards(cards: Array<DayCard | null>): DayCard[] {
@@ -316,6 +347,7 @@ function DayTile({
   kicker,
   title,
   detail,
+  percent,
   layout,
 }: DayCard & { layout: "tile" | "wide" }) {
   const wide = layout === "wide";
@@ -332,6 +364,7 @@ function DayTile({
       <span className="min-w-0">
         <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-muted">{kicker}</span>
         <span className="mt-1 block truncate text-[14px] font-semibold leading-tight">{title}</span>
+        {percent !== undefined ? <span className="mt-1 block text-[13px] font-semibold tabular-nums text-lime">{percent}%</span> : null}
         {detail ? <span className="mt-1 block truncate text-[13px] text-muted">{detail}</span> : null}
       </span>
     </Link>

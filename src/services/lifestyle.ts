@@ -1,8 +1,8 @@
 import { db } from "@/db";
-import { dayKey, type MoveKind } from "@/services/day";
+import { dayKey, pointPercent, type MoveKind } from "@/services/day";
 import { commitCompanionDay, loadCompanionPrefs, summaryFrom } from "@/services/companion";
 import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
-import { elapsedMs, remainingMs } from "@/services/timing";
+import { elapsedMs, heldElapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
 export const FAST_SCHEDULES = ["16:8", "14:10", "12:12"] as const;
@@ -466,6 +466,99 @@ export async function loadSleepCheckin(day: string): Promise<SleepCheckin | unde
 export async function saveSleepCheckin(entry: SleepCheckin): Promise<SleepCheckin> {
   await db.sleepCheckins.put(entry);
   return entry;
+}
+
+const WALK_KINDS = ["walk5", "walk10"] as const;
+const PLANK_KINDS = ["plank"] as const;
+
+type TimedRow = {
+  kind?: MoveKind;
+  startedAt: number;
+  durationSeconds: number;
+  endedAt?: number;
+  pausedAt?: number;
+  totalPausedMs?: number;
+};
+
+export type DayPoints = {
+  water: number;
+  sleep: number;
+  fast: number;
+  walk: number;
+  plank: number;
+  mind: number;
+  meals: number;
+};
+
+/** Highest point reached today for these sessions. A finished session is 100, and pause time stays out. */
+export function activityPoint(rows: TimedRow[], now: number, kinds?: readonly MoveKind[]): number {
+  const start = dayStart(now);
+  const today = rows.filter(
+    (row) => row.startedAt >= start && (kinds === undefined || (row.kind !== undefined && kinds.includes(row.kind))),
+  );
+  if (today.length === 0) return 0;
+  return Math.max(
+    ...today.map((row) =>
+      row.endedAt !== undefined ? 100 : pointPercent(heldElapsedMs(row.startedAt, now, row), row.durationSeconds * 1000),
+    ),
+  );
+}
+
+/** Percents for today, derived from the records already saved. Nothing here is stored twice. */
+export function buildDayPoints(input: {
+  now: number;
+  waterMl: number;
+  waterGoalMl?: number;
+  sleepMinutes?: number;
+  fasts: FastingSession[];
+  moves: MovementSession[];
+  minds: MindSession[];
+  mealLogged: boolean;
+}): DayPoints {
+  const current = activeFast(input.fasts, input.now);
+  const fast = fastCheckedIn(input.fasts, input.now)
+    ? 100
+    : current
+      ? pointPercent(fastingClock(current, input.now).progress, 1)
+      : 0;
+  return {
+    water: pointPercent(input.waterMl, input.waterGoalMl ?? WATER_GOAL_ML),
+    sleep: input.sleepMinutes === undefined ? 0 : pointPercent(input.sleepMinutes, SLEEP_BENCHMARK_MINUTES),
+    fast,
+    walk: activityPoint(input.moves, input.now, WALK_KINDS),
+    plank: activityPoint(input.moves, input.now, PLANK_KINDS),
+    mind: activityPoint(input.minds, input.now),
+    meals: input.mealLogged ? 100 : 0,
+  };
+}
+
+export async function loadMoveRows(): Promise<MovementSession[]> {
+  return db.movementSessions.toArray();
+}
+
+export async function loadMindRows(): Promise<MindSession[]> {
+  return db.mindfulnessSessions.toArray();
+}
+
+export async function loadDayPoints(now = Date.now()): Promise<DayPoints> {
+  const date = dayKey(new Date(now));
+  const [water, fasts, sleep, moves, minds, meal] = await Promise.all([
+    loadWater(),
+    loadFasts(),
+    loadSleepCheckin(date),
+    db.movementSessions.toArray(),
+    db.mindfulnessSessions.toArray(),
+    loadMeal(date),
+  ]);
+  return buildDayPoints({
+    now,
+    waterMl: consumedToday(water, now),
+    sleepMinutes: sleep?.durationMinutes,
+    fasts,
+    moves,
+    minds,
+    mealLogged: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
+  });
 }
 
 export async function dayChecks(now = Date.now()): Promise<{ done: number; total: number }> {

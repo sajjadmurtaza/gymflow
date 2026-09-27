@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui/chrome";
+import { useWallClock } from "@/components/shell/useWallClock";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
 import { exerciseName, format, muscleName } from "@/i18n";
@@ -9,14 +10,15 @@ import { progressCopy } from "@/i18n/progress";
 import { stateCopy } from "@/i18n/states";
 import { useCopy } from "@/i18n/client";
 import type { Goal, Program, WorkoutSession } from "@/types";
-import { plannedWeek } from "@/services/recommendations";
+import { completedToday, exercisePoint, plannedWeek } from "@/services/recommendations";
 import { loggedExercises, monthCells, mostImproved, muscleBars, tracksLoad } from "@/services/progress-view";
 import { summarizeSessions } from "@/services/stats";
 import { recentDayKeys } from "@/services/day";
-import { dayChecks, dayWaterRatios, goalDaysReached, loadWater } from "@/services/lifestyle";
+import { dayChecks, dayWaterRatios, goalDaysReached, loadDayPoints, loadMovePrefs, loadWater, type DayPoints } from "@/services/lifestyle";
 import { COMPANION_MODULES, loadCompanionAggregate, loadCompanionPrefs, loadDailySummaries, share, weekDateKeys, weekShares } from "@/services/companion";
 import { lifeCopy } from "@/i18n/lifestyle";
-import { loadHistory, loadProfile, loadProgram } from "@/services/storage";
+import { loadActive, loadHistory, loadProfile, loadProgram, mondayIndex } from "@/services/storage";
+import { onSaved } from "@/services/saved";
 
 function dayLabel(locale: string, dayOfWeek: number): string {
   const monday = new Date(2026, 0, 5);
@@ -36,13 +38,22 @@ export default function ProgressPage() {
   const [waterDays, setWaterDays] = useState<string[]>([]);
   const [waterRatios, setWaterRatios] = useState<number[]>([]);
   const [goalDays, setGoalDays] = useState(0);
+  const [points, setPoints] = useState<DayPoints | null>(null);
+  const [exercisePercent, setExercisePercent] = useState(0);
+  const [showWalk, setShowWalk] = useState(true);
+  const [showPlank, setShowPlank] = useState(true);
+  const [shown, setShown] = useState({ water: true, mind: false, meals: false, sleep: true, fast: false });
   const [ready, setReady] = useState(false);
+  const now = useWallClock(true);
 
   useEffect(() => {
-    const days = recentDayKeys(new Date());
-    void dayChecks(Date.now()).then(() =>
-      Promise.all([loadHistory(), loadProgram(), loadProfile(), loadWater(), loadDailySummaries(weekDateKeys(new Date())), loadCompanionAggregate(), loadCompanionPrefs()]),
-    ).then(([sessions, saved, profile, water, summaries, aggregate, prefs]) => {
+    let live = true;
+    const load = () => {
+      const days = recentDayKeys(new Date());
+      void dayChecks(Date.now()).then(() =>
+        Promise.all([loadHistory(), loadProgram(), loadProfile(), loadWater(), loadDailySummaries(weekDateKeys(new Date())), loadCompanionAggregate(), loadCompanionPrefs(), loadDayPoints(), loadMovePrefs(), loadActive()]),
+      ).then(([sessions, saved, profile, water, summaries, aggregate, prefs, todayPoints, moves, active]) => {
+        if (!live) return;
         setHistory(sessions);
         setProgram(saved ?? null);
         setGoal(profile?.goal ?? "muscle_gain");
@@ -52,9 +63,34 @@ export default function ProgressPage() {
         setWaterDays(days);
         setWaterRatios(dayWaterRatios(water, days));
         setGoalDays(goalDaysReached(water));
+        setPoints(todayPoints);
+        setShowWalk(prefs.move && moves.dailyMove);
+        setShowPlank(prefs.move && moves.dailyPlank);
+        setShown({ water: prefs.water, mind: prefs.mind, meals: prefs.meals, sleep: prefs.sleep, fast: prefs.fast });
+        const todayPlan = saved?.days.find((day) => day.dayOfWeek === mondayIndex(new Date()));
+        const plannedSets = todayPlan?.exercises.reduce((sum, slot) => sum + slot.sets, 0) ?? 0;
+        const loggedSets = active?.session.exercises.reduce((sum, log) => sum + log.sets.length, 0) ?? 0;
+        setExercisePercent(exercisePoint(loggedSets, plannedSets, completedToday(sessions)));
         setReady(true);
       });
+    };
+    load();
+    const stop = onSaved(load);
+    return () => {
+      live = false;
+      stop();
+    };
   }, [locale]);
+
+  useEffect(() => {
+    let live = true;
+    void loadDayPoints(now).then((todayPoints) => {
+      if (live) setPoints(todayPoints);
+    });
+    return () => {
+      live = false;
+    };
+  }, [now]);
 
   const stats = summarizeSessions(history);
   const logged = loggedExercises(history);
@@ -70,6 +106,24 @@ export default function ProgressPage() {
   return (
     <main className="px-5 pb-8 pt-2">
       <PageHeader title={copy.progressTitle} />
+      {ready && points ? (
+        <section className="mt-6 rounded-[20px] bg-surface p-5">
+          <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{lifeCopy(locale).today}</p>
+          <ul className="mt-4 space-y-3">
+            {progressRows(locale, points, exercisePercent, guide.exercisesToday, {
+              ...shown,
+              walk: showWalk,
+              plank: showPlank,
+              fast: shown.fast || points.fast > 0,
+            }).map((row) => (
+              <li key={row.label} className="flex items-center justify-between gap-3">
+                <p className="text-[15px] font-semibold">{row.label}</p>
+                <p className="text-[15px] font-semibold tabular-nums text-lime">{row.percent}%</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {!ready ? null : stats.total === 0 ? (
         <section className="mt-8">
           <h2 className="text-[24px] font-semibold">{stateCopy(locale).progressEmptyTitle}</h2>
@@ -235,6 +289,26 @@ export default function ProgressPage() {
       ) : null}
     </main>
   );
+}
+
+function progressRows(
+  locale: Parameters<typeof lifeCopy>[0],
+  points: DayPoints,
+  exercises: number,
+  exerciseLabel: string,
+  on: { water: boolean; walk: boolean; plank: boolean; mind: boolean; meals: boolean; sleep: boolean; fast: boolean },
+): { label: string; percent: number }[] {
+  const life = lifeCopy(locale);
+  const rows: { label: string; percent: number }[] = [];
+  if (on.water) rows.push({ label: life.water, percent: points.water });
+  if (on.walk) rows.push({ label: life.move, percent: points.walk });
+  if (on.plank) rows.push({ label: life.plank, percent: points.plank });
+  if (on.sleep) rows.push({ label: life.sleep, percent: points.sleep });
+  if (on.fast) rows.push({ label: life.fasting, percent: points.fast });
+  if (on.mind) rows.push({ label: life.mind, percent: points.mind });
+  if (on.meals) rows.push({ label: life.meals, percent: points.meals });
+  rows.push({ label: exerciseLabel, percent: exercises });
+  return rows;
 }
 
 function weekdayNarrow(locale: string, key: string): string {

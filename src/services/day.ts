@@ -109,6 +109,12 @@ export function planByKind(kind: MoveKind): MovePlan {
   return PLAN_BY_KIND[kind];
 }
 
+/** A saved amount against its target, capped from 0 to 100. A missing target is 0. */
+export function pointPercent(amount: number, total: number): number {
+  if (!Number.isFinite(amount) || !Number.isFinite(total) || total <= 0) return 0;
+  return Math.round(Math.min(100, Math.max(0, (amount / total) * 100)));
+}
+
 export function bedtimeMinutes(value: string): number {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
   if (!match) return DEFAULT_BEDTIME;

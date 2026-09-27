@@ -38,15 +38,57 @@ Selecting and copying page text is blocked outside text fields. The browser's ow
 
 ## How data is stored
 
-Database name: `GymFlowDB` (IndexedDB via Dexie, schema version 11). Screens write through services. Details are in [docs/storage.md](docs/storage.md) and [docs/architecture.md](docs/architecture.md).
+Three kinds of data stay separate. Details are in [docs/storage.md](docs/storage.md) and [docs/architecture.md](docs/architecture.md).
 
-- One companion day is one row: a numeric date (`20260927`) plus two integers for which modules were on and which were finished. Percentages, charts, and bests are calculated from those rows and from finished workouts.
-- A finished workout is one session: exercise ids, set counts, weight, and reps. Names, photos, and instructions stay in the exercise catalog, not in the session.
-- Water additions stay as individual entries so a glass can be removed. Fasting, meals, sleep, movement, and breathing stay as their own records because you can still edit them.
-- The exercise catalog, food catalog, and images are app files. The food plate is not written to the database.
-- Settings can turn on a privacy lock. The passphrase derives an AES-GCM key that stays in memory. IndexedDB then keeps the record id and date in the clear and stores the health details as ciphertext. GymFlow cannot recover a forgotten passphrase. Erase still deletes the local database.
-- After a workout is finished, the app asks the browser to keep site data. The browser can still refuse, and clearing site data for this address deletes the gym, workouts, and check-ins. A different address starts empty.
-- Export and import are not built. There is no account and no third-party analytics script. Local storage is not a legal compliance certificate.
+```text
+Static app data
+├─ exercise catalog
+└─ food catalog
+
+Temporary UI state
+└─ food plate being built
+
+Persistent user data
+└─ GymFlowDB / Dexie / IndexedDB, schema version 11
+```
+
+Opening an existing `GymFlowDB` keeps its rows. A schema upgrade does not reset the database. Companion days saved before the day-row schema are copied into one `days` record per date. The privacy store is added beside those rows. Earlier workouts, water, and settings remain.
+
+Companion progress is one small record per local calendar date: a number such as `20260927`, plus two integers for which modules were on and which were finished. GymFlow does not store separate weekly, monthly, yearly, or all-time report records. Those views, including percentages and graph points, are calculated from the relevant daily records when Progress is opened.
+
+Workout history remains detailed because sets, reps, load, and exercise progression are needed for training history. Exercise names, photos, and instructions stay in the catalog. The session stores ids.
+
+Water additions stay as individual entries so a glass can be removed. Fasting, meals, sleep, movement, and breathing stay as their own records because those screens edit them.
+
+```text
+Food catalog
+→ bundled static reference data
+
+Current plate being assembled
+→ temporary UI state
+
+Calories already eaten / meal check-in
+→ user data in GymFlowDB
+```
+
+The plate disappears when you leave the food guide. The optional "calories already eaten" figure is saved with that day's meal check-in and does not, by itself, mark Meals done.
+
+Privacy Lock is implemented. It is optional, and it is separate from browser-local storage. Turning it on derives an AES-GCM key from the passphrase. The key stays in memory. IndexedDB then keeps the record id and date in the clear and stores the health details as ciphertext. GymFlow cannot recover a forgotten passphrase. With the lock off, records sit in this browser's `GymFlowDB` without that extra encryption. Erase deletes the local database, including the lock.
+
+GymFlow asks the browser for persistent storage after you have completed a workout. Browser support and approval vary. Clearing this site's data still removes the local copy, and GymFlow currently has no cloud backup or export/import recovery. A different address starts empty.
+
+There is no third-party analytics script. Local storage is not a legal compliance certificate. A service worker is not registered, so the app is not a fully offline install.
+
+### What is not stored
+
+GymFlow calculates these from their source data instead of saving them:
+
+- week, month, year, and all-time percentages
+- graph points
+- timer ticks and animation state
+- derived personal records
+- temporary food-guide plates
+- copies of exercise names, images, and instructions
 
 ## Setup
 
@@ -92,6 +134,7 @@ Timed screens (rest, fasting, movement, plank, breathing) store a target timesta
 ## Limits
 
 - There is no cloud sync and no background reminder.
-- There is no JSON backup.
-- A service worker is not registered. The web app manifest is served from `src/app/webmanifest/route.ts`.
+- There is no export or import. Clearing site data removes the only copy.
+- A service worker is not registered. The web app manifest is served from `src/app/webmanifest/route.ts`. The manifest alone does not make the app available offline.
 - Sleep, meal, and water logs do not change the generated session's weights or exercise list.
+- Asking the browser to persist site data is separate from Privacy Lock. One is a storage hint. The other is optional encryption.

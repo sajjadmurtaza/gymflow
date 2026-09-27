@@ -24,7 +24,7 @@ export function DayPicture({
 }) {
   return (
     <span className={`relative block overflow-hidden bg-elevated ${className}`}>
-      <Image src={dayPicture(id)} alt="" fill sizes="(min-width: 768px) 480px, 240px" className={`object-cover ${FOCUS[id]}`} loading="eager" />
+      <Image src={dayPicture(id)} alt="" fill sizes="(min-width: 768px) 480px, 240px" className={`object-cover ${FOCUS[id]}`} />
     </span>
   );
 }

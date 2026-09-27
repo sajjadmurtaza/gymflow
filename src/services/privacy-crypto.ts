@@ -74,15 +74,18 @@ export function installVault(database: Dexie): void {
 
 async function sealMutate(table: DBCoreTable, req: DBCoreMutateRequest, paths: string[]) {
   if (!sessionKey || req.type === "delete" || req.type === "deleteRange") return table.mutate(req);
-  const values = await Promise.all(req.values.map((value) => sealValue(value, paths)));
+  const open = req.values.some((value) => !isSealed(value));
+  const values = open
+    ? await Dexie.waitFor(Promise.all(req.values.map((value) => (isSealed(value) ? value : sealValue(value as Plain, paths)))))
+    : req.values;
   return table.mutate({ ...req, values });
 }
 
-async function sealValue(value: unknown, paths: string[]): Promise<unknown> {
-  if (!sessionKey || !isPlain(value) || isSealed(value)) return value;
+async function sealValue(value: Plain, paths: string[]): Promise<unknown> {
+  const key = sessionKey!;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const payload = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sessionKey, new TextEncoder().encode(encodeRecord(value))),
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(encodeRecord(value))),
   );
   const shell: Plain = { vault: { version: 1, iv, payload } };
   for (const path of paths) {

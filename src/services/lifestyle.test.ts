@@ -135,6 +135,7 @@ describe("lifestyle visuals", () => {
     expect(planFastHours(startedAt, 0).plannedEndAt).toBe(startedAt + 3600_000);
     expect(planFastHours(startedAt, 40).plannedEndAt).toBe(startedAt + 23 * 3600_000);
     expect(clampFastHours(Number.NaN)).toBe(6);
+    expect(fastSpanHours({ type: "12:12", startedAt, plannedEndAt: startedAt })).toBe(12);
     expect(fastSpanHours({ type: "custom", startedAt, plannedEndAt: startedAt + 16 * 3600_000 })).toBe(16);
     expect(fastSpanHours({ type: "custom", startedAt, plannedEndAt: startedAt + 4 * 3600_000 })).toBe(4);
     const mid = fastingClock(session, startedAt + 11 * 3600_000 + 18 * 60_000);

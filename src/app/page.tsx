@@ -382,7 +382,7 @@ export default function HomePage() {
         <section className="relative mt-3 overflow-hidden rounded-[24px] bg-surface">
           {firstExercise && (
             <div className="relative">
-              <ExerciseScene id={firstExercise.exerciseId} className="h-48 w-full object-cover md:h-64" flush />
+              <ExerciseScene id={firstExercise.exerciseId} className="h-48 w-full object-cover md:h-64" flush eager />
               <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-surface to-transparent px-5 pb-3 pt-14 text-[13px]">
                 <span>{format(guide.workingSets, { count: planned })}</span>
                 <span>{format(guide.aboutMinutes, { count: sessionMinutes(today.exercises) })}</span>

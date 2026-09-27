@@ -87,10 +87,12 @@ export function ExerciseScene({
   id,
   className = "aspect-[4/3] w-full object-cover",
   flush = false,
+  eager = false,
 }: {
   id: string;
   className?: string;
   flush?: boolean;
+  eager?: boolean;
 }) {
   const { guide, locale } = useCopy();
   const [failed, setFailed] = useState(false);
@@ -117,7 +119,7 @@ export function ExerciseScene({
         fill
         sizes="360px"
         className={`object-cover ${scenePhoto(id).focus}`}
-        loading="eager"
+        loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}
       />
     </span>

@@ -225,10 +225,28 @@ describe("local storage", () => {
     ]);
     expect(previousLoad([], exerciseId)).toBeNull();
     expect(previousLoad([earlier, latest], exerciseId)).toEqual({ weightKg: 22.5, reps: 6 });
+    expect(previousLoad([{ ...earlier, completedAt: undefined }, { ...latest, completedAt: undefined }], exerciseId)).toEqual({
+      weightKg: 22.5,
+      reps: 6,
+    });
     expect(previousLoad([latest], "missing")).toBeNull();
     const seeded = seedOpenLoad(active, [latest]);
     expect(seeded.draftWeightKg).toBe(22.5);
     expect(seeded.draftReps).toBe(6);
+    const emptySlots = { ...active, slots: [] };
+    expect(seedOpenLoad(emptySlots, [latest])).toBe(emptySlots);
+    expect(seedOpenLoad({ ...active, exerciseIndex: 40 }, []).draftWeightKg).toBe(active.draftWeightKg);
+    expect(seedOpenLoad({ ...active, session: { ...active.session, exercises: [] } }, [latest]).draftReps).toBe(6);
+    const unnamed = {
+      ...active,
+      session: {
+        ...active.session,
+        exercises: active.session.exercises.map((item, index) =>
+          index === 0 ? { ...item, performedExerciseId: undefined as unknown as string, sets: [] } : item,
+        ),
+      },
+    };
+    expect(seedOpenLoad(unnamed, [latest]).draftReps).toBe(6);
     expect(seedOpenLoad({ ...active, draftWeightKg: 30 }, [latest]).draftWeightKg).toBe(30);
     const logged = {
       ...active,
@@ -395,6 +413,24 @@ describe("local storage", () => {
         })),
       };
       expect(programFits({ ...program, days: [repeated] }, [...press.equipment, ...echoed.equipment])).toBe(false);
+    }
+    const push = EXERCISES.find((exercise) => exercise.id === "pike_pushup");
+    if (push) {
+      const shoulders = {
+        ...program.days[0]!,
+        targetMuscles: push.primaryMuscles,
+        exercises: [
+          {
+            exerciseId: push.id,
+            sets: 4,
+            repRange: push.repRanges.hypertrophy,
+            restSeconds: 90,
+            warmUpSets: 1,
+            order: 1,
+          },
+        ],
+      };
+      expect(programFits({ ...program, days: [shoulders] }, [...push.equipment, "bodyweight"])).toBe(false);
     }
     expect(
       chooseSession({

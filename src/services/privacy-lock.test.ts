@@ -85,6 +85,11 @@ describe("privacy lock", () => {
     const shell = await readRaw("userProfiles", "local-user");
     await db.userProfiles.put(shell as never);
     expect((await db.userProfiles.get("local-user"))?.name).toBe("secret-weight-marker");
+    await db.userProfiles.bulkPut([
+      shell as never,
+      { id: "plain-extra", name: "second-marker", createdAt } as never,
+    ]);
+    expect((await db.userProfiles.get("plain-extra"))?.name).toBe("second-marker");
 
     clearPrivacyKey();
     expect(await privacyStatus()).toBe("locked");

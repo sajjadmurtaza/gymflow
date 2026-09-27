@@ -15,7 +15,7 @@ export function EquipmentIcon({
 }) {
   return (
     <span className={`relative block overflow-hidden ${className}`}>
-      <Image src={equipmentPhoto(id)} alt="" fill sizes="200px" className="object-cover" loading="eager" />
+      <Image src={equipmentPhoto(id)} alt="" fill sizes="200px" className="object-cover" />
     </span>
   );
 }

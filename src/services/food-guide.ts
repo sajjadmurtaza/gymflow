@@ -18,12 +18,13 @@ function round10(value: number): number {
 }
 
 export function guideFoods(query: string, group: FoodGroup | null): Food[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle && !group) return [];
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0 && !group) return [];
   return FOODS.filter((item) => {
     if (group && !item.groups.includes(group)) return false;
-    if (!needle) return true;
-    return [item.name, ...item.aliases].some((part) => part.toLowerCase().includes(needle));
+    if (words.length === 0) return true;
+    const haystack = [item.name, ...item.aliases, ...item.groups].join(" ").toLowerCase();
+    return words.every((word) => haystack.includes(word));
   });
 }
 

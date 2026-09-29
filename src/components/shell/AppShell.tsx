@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { localeFromPath, useCopy } from "@/i18n/client";
+import { localizeDigits } from "@/i18n/locales";
 import { PrivacyLockScreen } from "@/components/shell/PrivacyLock";
 import { privacyStatus } from "@/services/privacy-lock";
 import { loadProfile } from "@/services/storage";
@@ -166,6 +167,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hideNav = bare.startsWith("/workout");
   const topLevel = TOP_LEVEL.has(bare);
   const [gate, setGate] = useState<"checking" | "open" | "locked">("checking");
+
+  useLayoutEffect(() => {
+    if (locale !== "ar") return;
+    const skip = new Set(["INPUT", "TEXTAREA", "SCRIPT", "STYLE"]);
+    function paint(node: Text) {
+      const parent = node.parentElement;
+      if (!parent || skip.has(parent.tagName)) return;
+      const next = localizeDigits("ar", node.data);
+      if (next !== node.data) node.data = next;
+    }
+    function walk(node: Node) {
+      if (node instanceof Text) paint(node);
+      else node.childNodes.forEach(walk);
+    }
+    walk(document.body);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "characterData" && record.target instanceof Text) paint(record.target);
+        record.addedNodes.forEach(walk);
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
+  }, [locale]);
 
   useEffect(() => {
     void privacyStatus().then((status) => {

@@ -16,6 +16,7 @@ export type FoodCopy = {
   approx: string;
   approxRange: string;
   noMatch: string;
+  moreFoods: string;
   japanese: string;
   pakistani: string;
   german: string;
@@ -51,6 +52,7 @@ const copy = {
     approx: "~{count} kcal",
     approxRange: "~{low}–{high} kcal",
     noMatch: "No matching foods",
+    moreFoods: "Showing {shown} of {total}",
     japanese: "Japanese",
     pakistani: "Pakistani",
     german: "German",
@@ -84,6 +86,7 @@ const copy = {
     approx: "unas {count} kcal",
     approxRange: "unas {low}–{high} kcal",
     noMatch: "Ningún alimento coincide",
+    moreFoods: "Mostrando {shown} de {total}",
     japanese: "Japonesa",
     pakistani: "Pakistaní",
     german: "Alemana",
@@ -117,6 +120,7 @@ const copy = {
     approx: "environ {count} kcal",
     approxRange: "environ {low}–{high} kcal",
     noMatch: "Aucun aliment correspondant",
+    moreFoods: "{shown} sur {total}",
     japanese: "Japonais",
     pakistani: "Pakistanais",
     german: "Allemand",
@@ -150,6 +154,7 @@ const copy = {
     approx: "rund {count} kcal",
     approxRange: "rund {low}–{high} kcal",
     noMatch: "Kein passendes Essen",
+    moreFoods: "{shown} von {total}",
     japanese: "Japanisch",
     pakistani: "Pakistanisch",
     german: "Deutsch",
@@ -183,6 +188,7 @@ const copy = {
     approx: "cerca de {count} kcal",
     approxRange: "cerca de {low}–{high} kcal",
     noMatch: "Nenhum alimento encontrado",
+    moreFoods: "Mostrando {shown} de {total}",
     japanese: "Japonesa",
     pakistani: "Paquistanesa",
     german: "Alemã",
@@ -216,6 +222,7 @@ const copy = {
     approx: "約{count} kcal",
     approxRange: "約{low}〜{high} kcal",
     noMatch: "合う食べ物がありません",
+    moreFoods: "{total}件中 {shown}件",
     japanese: "日本",
     pakistani: "パキスタン",
     german: "ドイツ",
@@ -249,6 +256,7 @@ const copy = {
     approx: "약 {count} kcal",
     approxRange: "약 {low}–{high} kcal",
     noMatch: "맞는 음식이 없습니다",
+    moreFoods: "{total}개 중 {shown}개",
     japanese: "일본",
     pakistani: "파키스탄",
     german: "독일",
@@ -282,6 +290,7 @@ const copy = {
     approx: "约 {count} 千卡",
     approxRange: "约 {low}–{high} 千卡",
     noMatch: "没有匹配的食物",
+    moreFoods: "显示 {shown} / {total}",
     japanese: "日本",
     pakistani: "巴基斯坦",
     german: "德国",
@@ -315,6 +324,7 @@ const copy = {
     approx: "~{count} سعرة",
     approxRange: "~{low}–{high} سعرة",
     noMatch: "لا يوجد طعام مطابق",
+    moreFoods: "عرض {shown} من {total}",
     japanese: "ياباني",
     pakistani: "باكستاني",
     german: "ألماني",
@@ -348,6 +358,7 @@ const copy = {
     approx: "~{count} कैलोरी",
     approxRange: "~{low}–{high} कैलोरी",
     noMatch: "कोई खाना नहीं मिला",
+    moreFoods: "{total} में से {shown}",
     japanese: "जापानी",
     pakistani: "पाकिस्तानी",
     german: "जर्मन",

@@ -23,7 +23,7 @@ import { progressCopy } from "@/i18n/progress";
 import { privacyCopy } from "@/i18n/privacy";
 import { routineCopy } from "@/i18n/routine";
 import { stateCopy } from "@/i18n/states";
-import { localeFlag, negotiateLocale, locales, type Locale } from "@/i18n/locales";
+import { localeFlag, localizeDigits, negotiateLocale, locales, type Locale } from "@/i18n/locales";
 
 const SHARED = new Set(["workoutUnit"]);
 
@@ -54,6 +54,10 @@ describe("locale negotiation and templates", () => {
   it("fills placeholders and leaves unknown ones", () => {
     expect(format("Set {set}", { set: 2 })).toBe("Set 2");
     expect(format("Keep {missing}", {})).toBe("Keep {missing}");
+    expect(localizeDigits("en", "4 × 10–15 · 2.5")).toBe("4 × 10–15 · 2.5");
+    expect(localizeDigits("ar", 2026)).toBe("٢٠٢٦");
+    expect(format("Set {set} · {kg} kg", { set: 4, kg: "12.5" }, "ar")).toBe("Set ٤ · ١٢.٥ kg");
+    expect(format("Set {set}", { set: 4 }, "en")).toBe("Set 4");
   });
 
   it("translates catalog names, muscles, equipment, and progression", () => {

@@ -8,6 +8,7 @@ describe("food calorie guide", () => {
     expect(new Set(FOODS.flatMap((item) => item.groups))).toEqual(new Set(FOOD_GROUPS));
     expect(guideFoods("  ", null)).toEqual([]);
     expect(guideFoods("rice", null).some((item) => item.id === "white-rice")).toBe(true);
+    expect(guideFoods("pakistani roti", null).some((item) => item.id === "roti")).toBe(true);
     expect(guideFoods("rice", "pakistani").every((item) => item.groups.includes("pakistani"))).toBe(true);
     expect(guideFoods("zzznone", "japanese")).toEqual([]);
     expect(guideFoods("", "fruits").length).toBeGreaterThan(5);

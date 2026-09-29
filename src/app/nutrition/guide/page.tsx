@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeader, choiceClass } from "@/components/ui/chrome";
 import { FOODS, FOOD_GROUPS, type FoodGroup, type PortionSize, type PortionVessel } from "@/data/foods";
 import { format } from "@/i18n";
@@ -10,6 +10,8 @@ import { dayKey } from "@/services/day";
 import { guideFoods, plateEnergy, portionEnergy, type PlateLine } from "@/services/food-guide";
 import { loadMeal, saveTodayFoods } from "@/services/lifestyle";
 
+const VISIBLE_FOODS = 8;
+
 export default function FoodGuidePage() {
   const { locale } = useCopy();
   const copy = foodCopy(locale);
@@ -18,7 +20,9 @@ export default function FoodGuidePage() {
   const [foodId, setFoodId] = useState<string | null>(null);
   const [portionIndex, setPortionIndex] = useState(1);
   const [lines, setLines] = useState<PlateLine[]>([]);
+  const addPanel = useRef<HTMLElement>(null);
   const shown = guideFoods(query, group);
+  const visible = shown.slice(0, VISIBLE_FOODS);
   const selected = FOODS.find((item) => item.id === foodId) ?? null;
   const energy = selected ? portionEnergy(selected, portionIndex) : null;
   const total = plateEnergy(lines);
@@ -33,6 +37,11 @@ export default function FoodGuidePage() {
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!foodId) return;
+    addPanel.current?.scrollIntoView({ block: "nearest" });
+  }, [foodId]);
 
   function remember(next: PlateLine[]) {
     setLines(next);
@@ -59,20 +68,20 @@ export default function FoodGuidePage() {
         className="mt-2 h-12 w-full rounded-[14px] bg-elevated px-4 text-[16px] outline-none"
       />
       <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">{copy.chooseCategory}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex gap-2 overflow-x-auto">
         {FOOD_GROUPS.map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setGroup((current) => (current === item ? null : item))}
-            className={`h-10 rounded-full px-4 text-[14px] font-semibold ${choiceClass(group === item)}`}
+            className={`h-10 shrink-0 rounded-full px-4 text-[14px] font-semibold ${choiceClass(group === item)}`}
           >
             {groupLabel(copy, item)}
           </button>
         ))}
       </div>
-      <ul className="mt-4 space-y-2">
-        {shown.map((item) => (
+      <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto">
+        {visible.map((item) => (
           <li key={item.id}>
             <button
               type="button"
@@ -88,8 +97,11 @@ export default function FoodGuidePage() {
         ))}
       </ul>
       {query.trim() && shown.length === 0 ? <p className="mt-4 text-[15px] text-muted">{copy.noMatch}</p> : null}
+      {shown.length > visible.length ? (
+        <p className="mt-2 text-[13px] text-muted">{format(copy.moreFoods, { shown: visible.length, total: shown.length })}</p>
+      ) : null}
       {selected && energy ? (
-        <section className="mt-6 rounded-[20px] bg-surface p-5">
+        <section ref={addPanel} className="mt-4 rounded-[20px] bg-surface p-5">
           <h2 className="text-[22px] font-semibold">{selected.name}</h2>
           <p className="mt-4 text-[13px] font-medium tracking-[0.14em] text-muted">{copy.portion}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">

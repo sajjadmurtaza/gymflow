@@ -26,6 +26,15 @@ const LOCALE_FLAG: Record<Locale, string> = {
   hi: "🇮🇳",
 };
 
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** Arabic uses ٠–٩. Other languages keep 0–9. */
+export function localizeDigits(locale: string, value: string | number): string {
+  const text = String(value);
+  if (locale !== "ar") return text;
+  return text.replace(/[0-9]/g, (digit) => ARABIC_DIGITS[digit.charCodeAt(0) - 48]!);
+}
+
 export function localeFlag(locale: Locale): string {
   return LOCALE_FLAG[locale];
 }

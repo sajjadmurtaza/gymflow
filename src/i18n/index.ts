@@ -1,6 +1,6 @@
 import { EXERCISES } from "@/data/exercises/catalog";
 import { dictionaries, type Copy } from "./dictionaries";
-import { locales, type Locale } from "./locales";
+import { localizeDigits, locales, type Locale } from "./locales";
 
 export { locales, isLocale, negotiateLocale } from "./locales";
 export { dictionaries } from "./dictionaries";
@@ -412,11 +412,12 @@ const glossary: Record<Exclude<Locale, "en">, Record<string, string>> = {
   },
 };
 
-export function format(template: string, values: Record<string, string | number> = {}): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+export function format(template: string, values: Record<string, string | number> = {}, locale?: string): string {
+  const filled = template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const value = values[key];
     return value === undefined ? match : String(value);
   });
+  return locale ? localizeDigits(locale, filled) : filled;
 }
 
 export function t(locale: Locale, key: keyof Copy): string {

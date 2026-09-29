@@ -540,7 +540,7 @@ function SessionMoves({ day }: { day: WorkoutDay }) {
               {exerciseName(locale, slot.exerciseId)}
               {chip ? <span className="ms-2 text-[13px] font-medium text-muted">· {chip}</span> : null}
             </span>
-            <span className="flex h-7 w-[92px] min-w-[92px] shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-semibold text-graphite">
+            <span className="inline-flex h-9 w-[92px] min-w-[92px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#303741] bg-[#20252d] text-[13px] font-semibold tabular-nums text-lime">
               {format(flow.setsLine, { sets: slot.sets, range: repLabel(slot.repRange) })}
             </span>
           </li>

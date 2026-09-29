@@ -1,7 +1,7 @@
 import { CATALOG_VERSION, EXERCISES, gearCovers, getExercise, needsGear } from "@/data/exercises/catalog";
 import type { ActiveWorkoutRecord } from "@/db";
 import { freeWeightRepeatsMachine, repRangeFor } from "@/engines/generator";
-import { DEFAULT_WORKING_SETS } from "@/engines/load-rules";
+import { DEFAULT_WORKING_SETS, WORKOUT_LIMITS } from "@/engines/load-rules";
 import type { EquipmentId, Exercise, ExperienceLevel, Goal, MuscleId, Program, WorkoutDay, WorkoutExercise, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
@@ -99,6 +99,15 @@ export function withDefaultPrescription(program: Program): Program {
   return changed ? { ...program, days } : program;
 }
 
+/** A broken or empty rep count opens at 4. A number the person already chose stays. */
+export function usableReps(value: number | undefined): number {
+  const fallback = 4;
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const whole = Math.round(value);
+  if (whole < WORKOUT_LIMITS.reps.min || whole > WORKOUT_LIMITS.reps.max) return fallback;
+  return whole;
+}
+
 /** An open workout picks up 4 working sets. A rep count the person already typed stays. */
 export function alignOpenWorkout(record: ActiveWorkoutRecord, goal: Goal = "muscle_gain"): ActiveWorkoutRecord {
   if (record.slots.length === 0) return record;
@@ -116,7 +125,8 @@ export function alignOpenWorkout(record: ActiveWorkoutRecord, goal: Goal = "musc
   const before = record.slots[index]!;
   const done = record.session.exercises[index]?.sets.length ?? 0;
   const nextRange = slots[index]!.repRange;
-  const draftReps = done === 0 && record.draftReps === before.repRange.min ? nextRange.min : record.draftReps;
+  const kept = done === 0 && record.draftReps === before.repRange.min ? nextRange.min : record.draftReps;
+  const draftReps = usableReps(kept);
   if (!changed && draftReps === record.draftReps) return record;
   return { ...record, slots, draftReps };
 }
@@ -132,7 +142,7 @@ export function seedOpenLoad(record: ActiveWorkoutRecord, history: WorkoutSessio
   const previous = previousLoad(history, id);
   if (!previous) return record;
   if (record.draftWeightKg !== starterWeightKg(id) || record.draftReps !== slot.repRange.min) return record;
-  return { ...record, draftWeightKg: previous.weightKg, draftReps: previous.reps };
+  return { ...record, draftWeightKg: previous.weightKg, draftReps: usableReps(previous.reps) };
 }
 
 const FOCUS: Record<string, MuscleId[]> = {

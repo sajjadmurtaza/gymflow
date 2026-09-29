@@ -5,6 +5,7 @@ import { db, getActiveProgram, getDefaultGymProfile, getLastSessionForDay, getPe
 import { repRangeFor } from "@/engines/generator";
 import {
   alignOpenWorkout,
+  usableReps,
   activeFromDay,
   activeFromFocus,
   activeFromRecovery,
@@ -710,6 +711,11 @@ describe("local storage", () => {
     expect(alignOpenWorkout({ ...stale, session: { ...stale.session, exercises: [] } }, goal).slots[0]?.sets).toBe(4);
     expect(aligned.slots.every((slot) => slot.sets === 4 && slot.repRange.min > 0)).toBe(true);
     expect(alignOpenWorkout({ ...stale, draftReps: 10 }, goal).draftReps).toBe(10);
+    expect(alignOpenWorkout({ ...stale, draftReps: Number.NaN }, goal).draftReps).toBe(4);
+    expect(usableReps(undefined)).toBe(4);
+    expect(usableReps(0)).toBe(4);
+    expect(usableReps(101)).toBe(4);
+    expect(usableReps(10)).toBe(10);
     const done = Array.from({ length: 5 }, (_, index) => ({
       setNumber: index + 1,
       weightKg: 6,

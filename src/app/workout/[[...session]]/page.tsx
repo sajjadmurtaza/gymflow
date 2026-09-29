@@ -16,7 +16,7 @@ import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
-import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad, usableReps } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { describeSetError, teachCopy } from "@/i18n/teach";
@@ -236,13 +236,18 @@ function WorkoutScreen() {
   const tracking = exercise ? trackingOf(exercise).trackingType : "weight_reps";
   const timed = tracking === "duration";
   const loadRules = exercise ? getExerciseLoadRules(exercise) : null;
+  const reps = timed
+    ? typeof record.draftReps === "number" && Number.isFinite(record.draftReps) && record.draftReps >= 1
+      ? Math.round(record.draftReps)
+      : 4
+    : usableReps(record.draftReps);
   const setCheck = exercise
     ? validateSet({
         exercise: { ...exercise, trackingType: tracking },
         weight: record.draftWeightKg,
-        reps: record.draftReps,
+        reps,
         assistanceKg: tracking === "assisted_reps" ? record.draftWeightKg : undefined,
-        durationMinutes: timed ? record.draftReps : undefined,
+        durationMinutes: timed ? reps : undefined,
       })
     : null;
   const weightIssue = setCheck?.errors.find((issue) => issue.field === "weight" || issue.field === "assistance");
@@ -270,7 +275,7 @@ function WorkoutScreen() {
       exerciseIndex: target,
       restStartedAt: null,
       draftWeightKg: logged?.weightKg ?? nextPrior?.weightKg ?? starterWeightKg(nextId),
-      draftReps: logged?.reps ?? nextPrior?.reps ?? upcoming.repRange.min,
+      draftReps: usableReps(logged?.reps ?? nextPrior?.reps ?? upcoming.repRange.min),
     });
   }
 
@@ -283,9 +288,9 @@ function WorkoutScreen() {
         {
           setNumber: log.sets.length + 1,
           weightKg: tracking === "assisted_reps" || tracking === "bodyweight_reps" || tracking === "reps_only" || timed ? 0 : record!.draftWeightKg,
-          reps: record!.draftReps,
+          reps: reps,
           assistanceKg: tracking === "assisted_reps" ? record!.draftWeightKg : undefined,
-          durationMinutes: timed ? record!.draftReps : undefined,
+          durationMinutes: timed ? reps : undefined,
           completedAt: new Date(),
         },
       ],
@@ -293,7 +298,7 @@ function WorkoutScreen() {
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
     const session = { ...record!.session, exercises };
     if (nextLog.sets.length < slot.sets) {
-      commit({ ...record!, session, restStartedAt: record!.pausedAt ?? stampRef.current, restDurationSeconds: slot.restSeconds });
+      commit({ ...record!, session, draftReps: reps, restStartedAt: record!.pausedAt ?? stampRef.current, restDurationSeconds: slot.restSeconds });
       return;
     }
     if (index < record!.slots.length - 1) {
@@ -306,7 +311,7 @@ function WorkoutScreen() {
         exerciseIndex: index + 1,
         restStartedAt: null,
         draftWeightKg: nextPrior?.weightKg ?? starterWeightKg(nextId),
-        draftReps: nextPrior?.reps ?? upcoming.repRange.min,
+        draftReps: usableReps(nextPrior?.reps ?? upcoming.repRange.min),
       });
       return;
     }
@@ -351,7 +356,7 @@ function WorkoutScreen() {
       slots,
       session: { ...record!.session, exercises },
       draftWeightKg: swapped?.weightKg ?? starterWeightKg(id),
-      draftReps: swapped?.reps ?? record!.slots[index]!.repRange.min,
+      draftReps: usableReps(swapped?.reps ?? record!.slots[index]!.repRange.min),
       restStartedAt: null,
     });
     setSwapOpen(false);
@@ -504,7 +509,7 @@ function WorkoutScreen() {
                     key={setIndex}
                     type="button"
                     disabled={!old}
-                    onClick={() => old && commit({ ...record, draftWeightKg: old.weightKg, draftReps: old.reps })}
+                    onClick={() => old && commit({ ...record, draftWeightKg: old.weightKg, draftReps: usableReps(old.reps) })}
                     className="grid w-full grid-cols-3 border-t border-white/5 px-3 py-3 text-left text-[15px] disabled:opacity-60"
                   >
                     <span>{setIndex + 1}</span>
@@ -526,13 +531,13 @@ function WorkoutScreen() {
           {timed ? (
             <Adjuster
               label={flow.howLong}
-              value={record.draftReps}
+              value={reps}
               step={1}
               min={1}
               max={360}
-              hint={format(guide.minutes, { count: record.draftReps })}
+              hint={format(guide.minutes, { count: reps })}
               error={repIssue ? describeSetError(locale, repIssue, loadRules?.equipmentType) : undefined}
-              onChange={(value) => commit({ ...record, draftWeightKg: 0, draftReps: value })}
+              onChange={(value) => commit({ ...record, draftWeightKg: 0, draftReps: Number.isFinite(value) && value >= 1 ? Math.round(value) : 4 })}
             />
           ) : (
             <>
@@ -553,13 +558,13 @@ function WorkoutScreen() {
           )}
           <Adjuster
             label={copy.workoutReps}
-            value={record.draftReps}
+            value={reps}
             step={1}
             min={1}
             max={100}
             hint={guide.typeWeight}
             error={repIssue ? describeSetError(locale, repIssue, loadRules?.equipmentType) : undefined}
-            onChange={(value) => commit({ ...record, draftReps: value })}
+            onChange={(value) => commit({ ...record, draftReps: usableReps(value) })}
           />
             </>
           )}
@@ -737,6 +742,7 @@ function Adjuster({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
+  const current = typeof value === "number" && Number.isFinite(value) ? value : 4;
   return (
     <div className="mt-4">
       <p className="text-[13px] text-muted">{label}</p>
@@ -745,8 +751,8 @@ function Adjuster({
           type="button"
           className="h-12 w-12 rounded-[14px] bg-elevated text-xl"
           onClick={() => {
-            if (min !== undefined && value - step < min) return;
-            onChange(round(value - step));
+            if (min !== undefined && current - step < min) return;
+            onChange(round(current - step));
           }}
         >
           −
@@ -769,16 +775,16 @@ function Adjuster({
             className="w-36 bg-transparent text-center text-[28px] font-semibold outline-none"
           />
         ) : (
-          <button type="button" className="text-[28px] font-semibold tabular-nums" onClick={() => { setDraft(String(value)); setEditing(true); }}>
-            {value}{unit ? ` ${unit}` : ""}
+          <button type="button" className="text-[28px] font-semibold tabular-nums" onClick={() => { setDraft(String(current)); setEditing(true); }}>
+            {current}{unit ? ` ${unit}` : ""}
           </button>
         )}
         <button
           type="button"
           className="h-12 w-12 rounded-[14px] bg-elevated text-xl"
           onClick={() => {
-            if (max !== undefined && value + step > max) return;
-            onChange(round(value + step));
+            if (max !== undefined && current + step > max) return;
+            onChange(round(current + step));
           }}
         >
           +

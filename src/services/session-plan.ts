@@ -3,7 +3,7 @@ import type { ActiveWorkoutRecord } from "@/db";
 import { freeWeightRepeatsMachine, repRangeFor } from "@/engines/generator";
 import { DEFAULT_WORKING_SETS, WORKOUT_LIMITS } from "@/engines/load-rules";
 import type { EquipmentId, Exercise, ExperienceLevel, Goal, MuscleId, Program, WorkoutDay, WorkoutExercise, WorkoutSession } from "@/types";
-import { starterWeightKg } from "./timing";
+import { starterWeightKg, snapToStep } from "./timing";
 
 const ARM_OR_CORE = new Set<MuscleId>(["biceps", "triceps", "forearms", "abs"]);
 
@@ -127,8 +127,10 @@ export function alignOpenWorkout(record: ActiveWorkoutRecord, goal: Goal = "musc
   const nextRange = slots[index]!.repRange;
   const kept = done === 0 && record.draftReps === before.repRange.min ? nextRange.min : record.draftReps;
   const draftReps = usableReps(kept);
-  if (!changed && draftReps === record.draftReps) return record;
-  return { ...record, slots, draftReps };
+  const performed = record.session.exercises[index]?.performedExerciseId ?? before.exerciseId;
+  const draftWeightKg = done === 0 ? snapToStep(performed, record.draftWeightKg) : record.draftWeightKg;
+  if (!changed && draftReps === record.draftReps && draftWeightKg === record.draftWeightKg) return record;
+  return { ...record, slots, draftReps, draftWeightKg };
 }
 
 /** Keep a number the user already changed. Otherwise start from the last completed set. */

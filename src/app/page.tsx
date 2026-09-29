@@ -46,6 +46,7 @@ import {
   rebuildProgram,
   saveActive,
   saveProfile,
+  STORED_NOTE_LIMIT,
 } from "@/services/storage";
 
 export default function HomePage() {
@@ -169,7 +170,8 @@ export default function HomePage() {
           {flow.yourName}
           <input
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            maxLength={STORED_NOTE_LIMIT}
+            onChange={(event) => setName(event.target.value.slice(0, STORED_NOTE_LIMIT))}
             className="mt-2 h-14 w-full rounded-[14px] bg-surface px-4 text-[17px] text-ink outline-none"
           />
         </label>

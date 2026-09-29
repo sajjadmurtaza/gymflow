@@ -8,7 +8,7 @@ import { equipmentName, exerciseName, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { previousPerformance, workoutPathForFocus } from "@/services/session-plan";
 import { teachCopy } from "@/i18n/teach";
-import { loadGym, loadHistory, saveCustomExercise } from "@/services/storage";
+import { loadGym, loadHistory, saveCustomExercise, STORED_NOTE_LIMIT } from "@/services/storage";
 import type { CustomExercise, EquipmentId, MovementPattern, MuscleId, WorkoutSession } from "@/types";
 
 const FOCUSES: { id: string; muscles: MuscleId[] }[] = [
@@ -149,7 +149,8 @@ export default function ExercisesPage() {
         <p className="text-[13px] text-muted">{teachCopy(locale).addCustom}</p>
         <input
           value={customName}
-          onChange={(event) => setCustomName(event.target.value)}
+          maxLength={STORED_NOTE_LIMIT}
+          onChange={(event) => setCustomName(event.target.value.slice(0, STORED_NOTE_LIMIT))}
           placeholder={teachCopy(locale).customName}
           className="mt-3 h-12 w-full rounded-[14px] bg-elevated px-4 text-[16px] text-ink"
         />

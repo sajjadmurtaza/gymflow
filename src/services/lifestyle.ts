@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { dayKey, pointPercent, type MoveKind } from "@/services/day";
 import { commitCompanionDay, loadCompanionPrefs, summaryFrom } from "@/services/companion";
 import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
+import { plateEnergy } from "@/services/food-guide";
 import { elapsedMs, heldElapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
@@ -284,6 +285,8 @@ export type MealCheckin = {
   protein: boolean;
   goal: boolean;
   eatenKcal?: number;
+  /** Foods added today. The calorie number is their estimate. */
+  plate?: { foodId: string; portionIndex: number }[];
 };
 
 export type SleepPreferences = {
@@ -476,10 +479,39 @@ export async function saveEatenKcal(day: string, kcal: number | null): Promise<n
     }
     const next = { ...current };
     delete next.eatenKcal;
+    delete next.plate;
     await db.mealCheckins.put(next);
     return null;
   }
   const eatenKcal = Math.max(0, Math.round(kcal));
+  const next = {
+    id: current?.id ?? day,
+    day,
+    fruit: current?.fruit ?? false,
+    protein: current?.protein ?? false,
+    goal: current?.goal ?? false,
+    eatenKcal,
+  };
+  await db.mealCheckins.put(next);
+  return eatenKcal;
+}
+
+/** Remember the foods added today and the calorie estimate they add up to. */
+export async function saveTodayFoods(day: string, lines: { foodId: string; portionIndex: number }[]): Promise<number | null> {
+  const current = await loadMeal(day);
+  if (lines.length === 0) {
+    if (!current) return null;
+    if (!current.fruit && !current.protein && !current.goal) {
+      await db.mealCheckins.delete(current.id);
+      return null;
+    }
+    const next = { ...current };
+    delete next.eatenKcal;
+    delete next.plate;
+    await db.mealCheckins.put(next);
+    return null;
+  }
+  const eatenKcal = plateEnergy(lines).kcal;
   await db.mealCheckins.put({
     id: current?.id ?? day,
     day,
@@ -487,6 +519,7 @@ export async function saveEatenKcal(day: string, kcal: number | null): Promise<n
     protein: current?.protein ?? false,
     goal: current?.goal ?? false,
     eatenKcal,
+    plate: lines,
   });
   return eatenKcal;
 }

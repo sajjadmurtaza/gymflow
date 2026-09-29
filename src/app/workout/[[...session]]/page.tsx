@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ExerciseFormGuide, FormDetails } from "@/components/workout/ExerciseFormGuide";
+import { ExerciseFormGuide, FormDetails, howToGuide } from "@/components/workout/ExerciseFormGuide";
 import { ExerciseScene, howKey, sceneForExercise } from "@/components/visuals/ExerciseScene";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { getExercise, trackingOf } from "@/data/exercises/catalog";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { barClass, sheetClass } from "@/components/shell/AppShell";
-import type { ActiveWorkoutRecord } from "@/services/storage";
+import { STORED_NOTE_LIMIT, type ActiveWorkoutRecord } from "@/services/storage";
 import { getExerciseLoadRules, validateRestSeconds, validateSet } from "@/engines/load-rules";
 import { findSubstitutions } from "@/engines/substitution";
 import { recommendProgression } from "@/engines/progression";
@@ -27,6 +27,7 @@ import {
   remainingMinutes,
   restRemaining,
   starterWeightKg,
+  snapToStep,
   weightStep,
 } from "@/services/timing";
 import {
@@ -130,6 +131,11 @@ function WorkoutScreen() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [record?.exerciseIndex]);
+
+  useEffect(() => {
+    if (record?.restStartedAt == null) return;
+    document.getElementById("set-log")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [record?.restStartedAt]);
 
   useEffect(() => {
     const tick = () => {
@@ -241,18 +247,20 @@ function WorkoutScreen() {
       ? Math.round(record.draftReps)
       : 4
     : usableReps(record.draftReps);
+  const completed = log?.sets.length ?? 0;
+  const bodyOnly = timed || tracking === "bodyweight_reps" || tracking === "reps_only" || loadRules?.allowsExternalLoad === false;
+  const weight = bodyOnly ? 0 : completed === 0 ? snapToStep(exerciseId, record.draftWeightKg) : record.draftWeightKg;
   const setCheck = exercise
     ? validateSet({
         exercise: { ...exercise, trackingType: tracking },
-        weight: record.draftWeightKg,
+        weight,
         reps,
-        assistanceKg: tracking === "assisted_reps" ? record.draftWeightKg : undefined,
+        assistanceKg: tracking === "assisted_reps" ? weight : undefined,
         durationMinutes: timed ? reps : undefined,
       })
     : null;
   const weightIssue = setCheck?.errors.find((issue) => issue.field === "weight" || issue.field === "assistance");
   const repIssue = setCheck?.errors.find((issue) => issue.field === "reps" || issue.field === "duration");
-  const completed = log?.sets.length ?? 0;
   const life = lifeCopy(locale);
   const teach = teachCopy(locale);
   const armAddOn = slot.accessoryType === "arms" || slot.reason === "arms";
@@ -280,16 +288,16 @@ function WorkoutScreen() {
   }
 
   function completeSet() {
-    if (!log || !setCheck?.valid) return;
+    if (!log || (bodyOnly ? Boolean(repIssue) : !setCheck?.valid)) return;
     const nextLog: ExerciseLog = {
       ...log,
       sets: [
         ...log.sets,
         {
           setNumber: log.sets.length + 1,
-          weightKg: tracking === "assisted_reps" || tracking === "bodyweight_reps" || tracking === "reps_only" || timed ? 0 : record!.draftWeightKg,
+          weightKg: tracking === "assisted_reps" || tracking === "bodyweight_reps" || tracking === "reps_only" || timed ? 0 : weight,
           reps: reps,
-          assistanceKg: tracking === "assisted_reps" ? record!.draftWeightKg : undefined,
+          assistanceKg: tracking === "assisted_reps" ? weight : undefined,
           durationMinutes: timed ? reps : undefined,
           completedAt: new Date(),
         },
@@ -298,7 +306,7 @@ function WorkoutScreen() {
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
     const session = { ...record!.session, exercises };
     if (nextLog.sets.length < slot.sets) {
-      commit({ ...record!, session, draftReps: reps, restStartedAt: record!.pausedAt ?? stampRef.current, restDurationSeconds: slot.restSeconds });
+      commit({ ...record!, session, draftReps: reps, draftWeightKg: weight, restStartedAt: record!.pausedAt ?? stampRef.current, restDurationSeconds: slot.restSeconds });
       return;
     }
     if (index < record!.slots.length - 1) {
@@ -465,15 +473,18 @@ function WorkoutScreen() {
         <p className="mt-2 text-[14px] text-muted">{teach.perSide}</p>
       ) : null}
       <p id="how-to" className="mt-4 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.howTo}</p>
-      {exercise?.formGuide ? (
-        <ExerciseFormGuide guide={exercise.formGuide} cuesLabel={teach.keyCues} enlargeLabel={teach.enlarge} />
-      ) : (
-        <p className="mt-3 text-[15px]">
-          <span className="text-muted">{teach.basicGuide}. </span>
-          {steps.slice(0, 3).join(" · ")}
-        </p>
-      )}
+      <ExerciseFormGuide
+        key={exerciseId}
+        guide={exercise ? howToGuide(exercise) : {
+          overviewImage: `/exercise-guides/${exerciseId.replaceAll("_", "-")}/overview.webp`,
+          positions: steps.slice(0, 3).map((callout, index) => ({ key: String(index), label: callout.split(" ").slice(0, 3).join(" "), callout })),
+          checks: steps.slice(0, 3),
+        }}
+        cuesLabel={teach.keyCues}
+        enlargeLabel={teach.enlarge}
+      />
 
+      <div id="set-log">
       {restOpen ? (
         <RestCountdown
           record={record}
@@ -541,12 +552,10 @@ function WorkoutScreen() {
             />
           ) : (
             <>
-          {tracking === "bodyweight_reps" || tracking === "reps_only" ? (
-            weightIssue ? <p className="mt-3 text-[13px] text-amber-300">⚠ {describeSetError(locale, weightIssue, loadRules?.equipmentType)}</p> : null
-          ) : (
+          {tracking === "bodyweight_reps" || tracking === "reps_only" || bodyOnly ? null : (
           <Adjuster
             label={copy.workoutWeight}
-            value={record.draftWeightKg}
+            value={weight}
             step={loadRules?.step ?? weightStep(exerciseId)}
             min={loadRules?.minWeight}
             max={loadRules?.maxWeight}
@@ -580,9 +589,10 @@ function WorkoutScreen() {
               <label className="block">
                 {flow.seatPosition}
                 <input
-                  value={seat}
+                  value={seat.slice(0, STORED_NOTE_LIMIT)}
+                  maxLength={STORED_NOTE_LIMIT}
                   placeholder={flow.addPosition}
-                  onChange={(event) => editSeat(event.target.value)}
+                  onChange={(event) => editSeat(event.target.value.slice(0, STORED_NOTE_LIMIT))}
                   onBlur={() => void remember(exerciseId, seat, backrest)}
                   className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
                 />
@@ -590,9 +600,10 @@ function WorkoutScreen() {
               <label className="block">
                 {flow.backrestPosition}
                 <input
-                  value={backrest}
+                  value={backrest.slice(0, STORED_NOTE_LIMIT)}
+                  maxLength={STORED_NOTE_LIMIT}
                   placeholder={flow.addPosition}
-                  onChange={(event) => editBackrest(event.target.value)}
+                  onChange={(event) => editBackrest(event.target.value.slice(0, STORED_NOTE_LIMIT))}
                   onBlur={() => void remember(exerciseId, seat, backrest)}
                   className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
                 />
@@ -610,7 +621,7 @@ function WorkoutScreen() {
             mistakesLabel={teach.mistakes}
           />
           <div className={`fixed bottom-0 left-1/2 z-20 -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 ${barClass}`}>
-            <button type="button" onClick={completeSet} disabled={!setCheck?.valid} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40">
+            <button type="button" onClick={completeSet} disabled={bodyOnly ? Boolean(repIssue) : !setCheck?.valid} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40">
               {copy.workoutCompleteSet}
             </button>
             <button type="button" className="mt-2 h-11 w-full text-[14px] text-muted" onClick={() => setSwapOpen(true)}>
@@ -619,6 +630,7 @@ function WorkoutScreen() {
           </div>
         </>
       )}
+      </div>
 
       {swapOpen && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">

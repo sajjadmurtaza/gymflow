@@ -65,7 +65,7 @@ export const EXERCISES: Exercise[] = [
     sideTracking: "none",
     trackingType: "weight_reps",
     equipmentType: "machine",
-    loadRules: { maxWeight: 250, loadMeaning: "total" },
+    loadRules: { loadMeaning: "total" },
     contentStatus: "reviewed",
     formGuide: {
       status: "reviewed",
@@ -791,10 +791,10 @@ export const EXERCISES: Exercise[] = [
       status: "reviewed",
       overviewImage: "/exercise-guides/preacher-curl/overview.webp",
       positions: [
-        { key: "setup", label: "Setup", callout: "Chest near the top of the pad", image: "/form/preacher_curl/setup.webp" },
-        { key: "start", label: "Start", callout: "Elbows nearly straight, still on the pad", image: "/form/preacher_curl/start.webp" },
-        { key: "curl", label: "Curl", callout: "Bend only at the elbows", image: "/form/preacher_curl/curl.webp" },
-        { key: "return", label: "Lower", callout: "Lower slowly, arms stay down", image: "/form/preacher_curl/return.webp" },
+        { key: "setup", label: "Setup", callout: "Upper arms on pad", image: "/form/preacher_curl/setup.webp" },
+        { key: "start", label: "Bottom", callout: "Don't lock", image: "/form/preacher_curl/start.webp" },
+        { key: "curl", label: "Curl", callout: "Elbows stay down", image: "/form/preacher_curl/curl.webp" },
+        { key: "return", label: "Lower", callout: "Control it", image: "/form/preacher_curl/return.webp" },
       ],
       checks: ["Upper arms stay on the pad", "Wrists stay in line with the forearms", "Torso stays still"],
     },
@@ -1077,7 +1077,7 @@ export const EXERCISES: Exercise[] = [
     secondaryMuscles: ["traps", "quads", "forearms"],
     equipment: ["barbell"],
     equipmentType: "barbell",
-    loadRules: { maxWeight: 250, loadMeaning: "total" },
+    loadRules: { loadMeaning: "total" },
     capabilities: ["barbell", "plates", "floor_space"],
     difficulty: "intermediate",
     techniqueRisk: "high",
@@ -1130,7 +1130,7 @@ export const EXERCISES: Exercise[] = [
     loadMeaning: "per_side",
     equipmentType: "dumbbell",
     trackingType: "weight_reps",
-    loadRules: { maxWeight: 60, loadMeaning: "per_side" },
+    loadRules: { loadMeaning: "per_side" },
     contentStatus: "reviewed",
     formGuide: {
       positions: [

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader, choiceClass } from "@/components/ui/chrome";
 import { FOODS, FOOD_GROUPS, type FoodGroup, type PortionSize, type PortionVessel } from "@/data/foods";
 import { format } from "@/i18n";
 import { foodCopy, type FoodCopy } from "@/i18n/foods";
 import { useCopy } from "@/i18n/client";
+import { dayKey } from "@/services/day";
 import { guideFoods, plateEnergy, portionEnergy, type PlateLine } from "@/services/food-guide";
+import { loadMeal, saveTodayFoods } from "@/services/lifestyle";
 
 export default function FoodGuidePage() {
   const { locale } = useCopy();
@@ -21,6 +23,21 @@ export default function FoodGuidePage() {
   const energy = selected ? portionEnergy(selected, portionIndex) : null;
   const total = plateEnergy(lines);
   const hasRange = total.low !== total.high;
+
+  useEffect(() => {
+    let live = true;
+    void loadMeal(dayKey()).then((meal) => {
+      if (live && meal?.plate?.length) setLines(meal.plate);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  function remember(next: PlateLine[]) {
+    setLines(next);
+    void saveTodayFoods(dayKey(), next);
+  }
 
   return (
     <main className="px-5 pb-4 pt-2">
@@ -89,7 +106,7 @@ export default function FoodGuidePage() {
           <button
             type="button"
             onClick={() => {
-              setLines((current) => [...current, { foodId: selected.id, portionIndex }]);
+              remember([...lines, { foodId: selected.id, portionIndex }]);
               setFoodId(null);
             }}
             className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
@@ -128,7 +145,7 @@ export default function FoodGuidePage() {
           <p className="mt-2 text-[28px] font-semibold leading-none">
             {hasRange ? format(copy.approxRange, { low: total.low, high: total.high }) : format(copy.approx, { count: total.kcal })}
           </p>
-          <button type="button" onClick={() => setLines([])} className="mt-5 text-[15px] font-semibold text-muted">
+          <button type="button" onClick={() => remember([])} className="mt-5 text-[15px] font-semibold text-muted">
             {copy.clearMeal}
           </button>
         </section>

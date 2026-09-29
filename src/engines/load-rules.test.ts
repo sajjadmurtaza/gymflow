@@ -58,13 +58,16 @@ describe("set validation", () => {
     const result = validateSet({ exercise: exercise!, weight: 600, reps: 8 });
     expect(result.valid).toBe(false);
     expect(result.rules.loadMeaning).toBe("per_side");
-    expect(result.rules.maxWeight).toBe(60);
-    expect(result.errors[0]).toMatchObject({ field: "weight", code: "above_max", limit: 60 });
+    expect(result.rules.maxWeight).toBe(200);
+    expect(result.errors[0]).toMatchObject({ field: "weight", code: "above_max", limit: 200 });
   });
 
   it("rejects a 300 kg deadlift and an off-step barbell load", () => {
     const exercise = getExercise("barbell_deadlift");
-    expect(validateSet({ exercise: exercise!, weight: 300, reps: 5 }).errors[0]).toMatchObject({ code: "above_max", limit: 250 });
+    expect(validateSet({ exercise: exercise!, weight: 300, reps: 5 }).errors[0]).toMatchObject({ code: "above_max", limit: 200 });
+    expect(validateSet({ exercise: exercise!, weight: 1, reps: 5 }).valid).toBe(true);
+    expect(validateSet({ exercise: exercise!, weight: 200, reps: 5 }).valid).toBe(true);
+    expect(validateSet({ exercise: exercise!, weight: 0, reps: 5 }).errors[0]?.code).toBe("below_min");
     expect(validateSet({ exercise: exercise!, weight: 73.184, reps: 5 }).errors[0]?.code).toBe("increment");
     expect(isValidIncrement(22.5, 2.5)).toBe(true);
   });

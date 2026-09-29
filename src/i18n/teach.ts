@@ -45,6 +45,7 @@ type Teach = {
   preferNot: string;
   workoutList: string;
   weightNegative: string;
+  weightBounds: string;
   weightMaxDumbbell: string;
   weightMaxSupported: string;
   repsAtLeast: string;
@@ -103,6 +104,7 @@ const EN: Teach = {
   preferNot: "Prefer not to say",
   workoutList: "This workout",
   weightNegative: "Weight cannot be negative.",
+  weightBounds: "Use {min}–{max} kg.",
   weightMaxDumbbell: "Maximum allowed for dumbbell exercises is {max} kg.",
   weightMaxSupported: "Maximum weight currently supported is {max} kg.",
   repsAtLeast: "Enter at least 1 rep.",
@@ -161,6 +163,7 @@ const JA: Teach = {
   preferNot: "答えない",
   workoutList: "今日の種目",
   weightNegative: "重量は0未満にできません。",
+  weightBounds: "{min}〜{max} kg の範囲で入れてください。",
   weightMaxDumbbell: "ダンベルは {max} kg までです。",
   weightMaxSupported: "いま設定できる最大重量は {max} kg です。",
   repsAtLeast: "1回以上入れてください。",
@@ -182,6 +185,11 @@ export function describeSetError(locale: Locale, issue: SetIssue, equipmentType?
     return copy.durationRange.replace("{min}", String(WORKOUT_LIMITS.durationMinutes.min)).replace("{max}", String(WORKOUT_LIMITS.durationMinutes.max));
   }
   if (issue.code === "negative") return copy.weightNegative;
+  if ((issue.field === "weight" || issue.field === "assistance") && (issue.code === "above_max" || issue.code === "below_min")) {
+    const min = issue.code === "below_min" ? limit : "1";
+    const max = issue.code === "above_max" ? limit : "200";
+    return copy.weightBounds.replace("{min}", min).replace("{max}", max);
+  }
   if (issue.code === "external") return copy.noExternalWeight;
   if (issue.code === "increment") return copy.weightStep.replace("{step}", limit);
   if (issue.field === "reps" && issue.code === "below_min") return copy.repsAtLeast;

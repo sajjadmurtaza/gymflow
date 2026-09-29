@@ -37,7 +37,7 @@ export type FoodCopy = {
 const copy = {
   en: {
     foodGuide: "Food calorie guide",
-    estimateNote: "Approximate. This is not a meal log.",
+    estimateNote: "Approximate. It is added to today's calories.",
     chooseCategory: "Choose category",
     searchFood: "Search food",
     portion: "Portion",
@@ -70,7 +70,7 @@ const copy = {
   },
   es: {
     foodGuide: "Guía de calorías",
-    estimateNote: "Es una cifra aproximada, no un registro de comidas.",
+    estimateNote: "Es una cifra aproximada y se suma a las calorías de hoy.",
     chooseCategory: "Elige una categoría",
     searchFood: "Buscar comida",
     portion: "Porción",
@@ -103,7 +103,7 @@ const copy = {
   },
   fr: {
     foodGuide: "Guide des calories",
-    estimateNote: "Chiffre approximatif, pas un journal des repas.",
+    estimateNote: "Chiffre approximatif, ajouté aux calories du jour.",
     chooseCategory: "Choisir une catégorie",
     searchFood: "Chercher un aliment",
     portion: "Part",
@@ -136,7 +136,7 @@ const copy = {
   },
   de: {
     foodGuide: "Kalorienführer",
-    estimateNote: "Nur eine Schätzung, kein Essprotokoll.",
+    estimateNote: "Nur eine Schätzung. Sie zählt zu den Kalorien von heute.",
     chooseCategory: "Kategorie wählen",
     searchFood: "Essen suchen",
     portion: "Menge",
@@ -169,7 +169,7 @@ const copy = {
   },
   pt: {
     foodGuide: "Guia de calorias",
-    estimateNote: "Valor aproximado, não um diário de refeições.",
+    estimateNote: "Valor aproximado, somado às calorias de hoje.",
     chooseCategory: "Escolha a categoria",
     searchFood: "Buscar alimento",
     portion: "Porção",
@@ -202,7 +202,7 @@ const copy = {
   },
   ja: {
     foodGuide: "カロリーの目安",
-    estimateNote: "目安です。食事の記録ではありません。",
+    estimateNote: "目安です。今日のカロリーに加算されます。",
     chooseCategory: "種類を選ぶ",
     searchFood: "食べ物を検索",
     portion: "量",
@@ -235,7 +235,7 @@ const copy = {
   },
   ko: {
     foodGuide: "칼로리 안내",
-    estimateNote: "대략적인 값입니다. 식사 기록이 아닙니다.",
+    estimateNote: "대략적인 값이며 오늘 칼로리에 더해집니다.",
     chooseCategory: "분류를 고르세요",
     searchFood: "음식 검색",
     portion: "양",
@@ -268,7 +268,7 @@ const copy = {
   },
   zh: {
     foodGuide: "热量参考",
-    estimateNote: "这是大约数字，不是饮食记录。",
+    estimateNote: "这是大约数字，会计入今天的热量。",
     chooseCategory: "选择分类",
     searchFood: "搜索食物",
     portion: "分量",
@@ -301,7 +301,7 @@ const copy = {
   },
   ar: {
     foodGuide: "دليل السعرات",
-    estimateNote: "رقم تقريبي، وليس سجل وجبات.",
+    estimateNote: "رقم تقريبي، ويُضاف إلى سعرات اليوم.",
     chooseCategory: "اختر المجموعة",
     searchFood: "ابحث عن طعام",
     portion: "الحصة",
@@ -334,7 +334,7 @@ const copy = {
   },
   hi: {
     foodGuide: "कैलोरी गाइड",
-    estimateNote: "यह अनुमान है, भोजन की डायरी नहीं।",
+    estimateNote: "यह अनुमान है और आज की कैलोरी में जुड़ता है।",
     chooseCategory: "श्रेणी चुनें",
     searchFood: "खाना खोजें",
     portion: "मात्रा",

@@ -1,5 +1,5 @@
 import { getExercise } from "@/data/exercises/catalog";
-import { EQUIPMENT_LIMITS, getExerciseLoadRules } from "@/engines/load-rules";
+import { EQUIPMENT_LIMITS, getExerciseLoadRules, isValidIncrement } from "@/engines/load-rules";
 import type { RepRange } from "@/types";
 
 export interface PlannedSlot {
@@ -67,10 +67,24 @@ export function weightStep(exerciseId: string): number {
   return getExerciseLoadRules(exercise).step;
 }
 
-export function starterWeightKg(exerciseId: string): number {
+function preferredStart(exerciseId: string): number {
   if (exerciseId.includes("dumbbell") || exerciseId.includes("lateral") || exerciseId.includes("curl")) return 6;
   if (exerciseId.includes("barbell") || exerciseId.includes("squat") || exerciseId.includes("deadlift")) return 20;
   if (exerciseId === "pushup" || exerciseId === "pull_up" || exerciseId === "dips") return 0;
   if (exerciseId === "treadmill_walk" || exerciseId === "bike_cycle" || exerciseId === "back_extension_raise") return 0;
   return 15;
+}
+
+/** Keep an open draft on a half-kilo step. A number outside 1–200 kg stays so the logger can reject it. */
+export function snapToStep(exerciseId: string, value: number): number {
+  const step = weightStep(exerciseId);
+  const start = Number.isFinite(value) && value >= 0 ? value : preferredStart(exerciseId);
+  if (isValidIncrement(start, step)) return start;
+  return Math.round(Math.floor((start + 1e-9) / step) * step * 1000) / 1000;
+}
+
+export function starterWeightKg(exerciseId: string): number {
+  const exercise = getExercise(exerciseId);
+  if (exercise && !getExerciseLoadRules(exercise).allowsExternalLoad) return 0;
+  return snapToStep(exerciseId, preferredStart(exerciseId));
 }

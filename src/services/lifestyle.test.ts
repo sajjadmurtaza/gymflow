@@ -62,6 +62,7 @@ import {
   removeWater,
   saveMeal,
   saveEatenKcal,
+  saveTodayFoods,
   saveSleep,
   startFast,
   windMarked,
@@ -416,5 +417,27 @@ describe("lifestyle visuals", () => {
     expect(await saveEatenKcal("2026-09-28", 1200)).toBe(1200);
     expect(await saveEatenKcal("2026-09-28", null)).toBeNull();
     expect(await loadMeal("2026-09-28")).toBeUndefined();
+  });
+
+  it("keeps today's foods and their calorie estimate", async () => {
+    const day = "2026-09-27";
+    expect(await saveTodayFoods(day, [{ foodId: "roti", portionIndex: 1 }])).toBe(200);
+    expect(await loadMeal(day)).toMatchObject({ eatenKcal: 200, plate: [{ foodId: "roti", portionIndex: 1 }] });
+    expect(await saveTodayFoods(day, [
+      { foodId: "roti", portionIndex: 1 },
+      { foodId: "roti", portionIndex: 1 },
+    ])).toBe(400);
+    await saveMeal({ id: day, day, fruit: true, protein: false, goal: false, eatenKcal: 400, plate: [{ foodId: "roti", portionIndex: 1 }] });
+    expect(await saveTodayFoods(day, [])).toBeNull();
+    expect(await loadMeal(day)).toEqual({ id: day, day, fruit: true, protein: false, goal: false });
+    expect(await saveTodayFoods(day, [{ foodId: "roti", portionIndex: 1 }])).toBe(200);
+    expect(await saveTodayFoods(day, [])).toBeNull();
+    expect(await loadMeal(day)).toMatchObject({ fruit: true });
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: false, eatenKcal: 200 });
+    expect(await saveTodayFoods(day, [])).toBeNull();
+    expect(await loadMeal(day)).toBeUndefined();
+    expect(await saveTodayFoods("2026-09-29", [])).toBeNull();
+    expect(await saveTodayFoods("2026-10-01", [{ foodId: "roti", portionIndex: 1 }])).toBe(200);
+    expect(await loadMeal("2026-10-01")).toMatchObject({ id: "2026-10-01", eatenKcal: 200, fruit: false, protein: false, goal: false });
   });
 });

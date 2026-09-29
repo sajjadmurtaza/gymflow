@@ -35,10 +35,10 @@ export const WORKOUT_LIMITS = {
 export const DEFAULT_WORKING_SETS = WORKOUT_LIMITS.sets.default;
 
 export const EQUIPMENT_LIMITS: Record<LoadEquipment, Omit<LoadRules, "equipmentType">> = {
-  dumbbell: { minWeight: 0, maxWeight: 60, step: 1, unit: "kg", loadMeaning: "per_side", allowsExternalLoad: true },
-  barbell: { minWeight: 0, maxWeight: 250, step: 2.5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
-  machine: { minWeight: 0, maxWeight: 250, step: 5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
-  cable: { minWeight: 0, maxWeight: 200, step: 2.5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
+  dumbbell: { minWeight: 1, maxWeight: 200, step: 0.5, unit: "kg", loadMeaning: "per_side", allowsExternalLoad: true },
+  barbell: { minWeight: 1, maxWeight: 200, step: 0.5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
+  machine: { minWeight: 1, maxWeight: 200, step: 0.5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
+  cable: { minWeight: 1, maxWeight: 200, step: 0.5, unit: "kg", loadMeaning: "total", allowsExternalLoad: true },
   bodyweight: { minWeight: 0, maxWeight: 0, step: 1, unit: "kg", loadMeaning: "total", allowsExternalLoad: false },
 };
 

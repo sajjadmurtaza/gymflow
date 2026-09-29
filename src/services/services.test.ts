@@ -30,7 +30,7 @@ import {
   workoutPathForFocus,
 } from "@/services/session-plan";
 import { daysAgo, summarizeSessions, trainedMinutes, weekTraining } from "@/services/stats";
-import { elapsedMs, elapsedSeconds, formatClock, heldElapsedMs, remainingMinutes, remainingMs, restRemaining, starterWeightKg, weightStep } from "@/services/timing";
+import { elapsedMs, elapsedSeconds, formatClock, heldElapsedMs, remainingMinutes, remainingMs, restRemaining, snapToStep, starterWeightKg, weightStep } from "@/services/timing";
 import {
   adviceDay,
   adviceTimerStart,
@@ -56,6 +56,8 @@ import {
   saveCompleted,
   saveCustomExercise,
   saveProfile,
+  MACHINE_SETUP_CAP,
+  STORED_NOTE_LIMIT,
 } from "@/services/storage";
 import type { EquipmentId, WorkoutDay, WorkoutSession } from "@/types";
 
@@ -72,26 +74,37 @@ describe("timing and history math", () => {
     expect(remainingMs(5_000, 1_000)).toBe(4_000);
     expect(remainingMs(1_000, 5_000)).toBe(0);
     expect(formatClock(61)).toBe("01:01");
-    expect(weightStep("dumbbell_curl")).toBe(1);
-    expect(weightStep("machine_chest_press")).toBe(5);
-    expect(weightStep("lat_pulldown")).toBe(5);
-    expect(weightStep("leg_press")).toBe(5);
-    expect(weightStep("hack_squat")).toBe(5);
-    expect(weightStep("pec_deck_fly")).toBe(5);
-    expect(weightStep("cable_row")).toBe(2.5);
-    expect(weightStep("barbell_squat")).toBe(2.5);
-    expect(weightStep("not-a-lift")).toBe(2.5);
+    expect(weightStep("dumbbell_curl")).toBe(0.5);
+    expect(weightStep("machine_chest_press")).toBe(0.5);
+    expect(weightStep("lat_pulldown")).toBe(0.5);
+    expect(weightStep("leg_press")).toBe(0.5);
+    expect(weightStep("hack_squat")).toBe(0.5);
+    expect(weightStep("pec_deck_fly")).toBe(0.5);
+    expect(weightStep("cable_row")).toBe(0.5);
+    expect(weightStep("barbell_squat")).toBe(0.5);
+    expect(weightStep("not-a-lift")).toBe(0.5);
     expect(starterWeightKg("dumbbell_curl")).toBe(6);
     expect(starterWeightKg("preacher_curl")).toBe(6);
+    expect(snapToStep("preacher_curl", 6)).toBe(6);
+    expect(snapToStep("preacher_curl", 6.2)).toBe(6);
+    expect(snapToStep("preacher_curl", 10)).toBe(10);
+    expect(snapToStep("preacher_curl", 888343843848)).toBe(888343843848);
+    expect(snapToStep("preacher_curl", Number.NaN)).toBe(6);
     expect(starterWeightKg("barbell_squat")).toBe(20);
     expect(starterWeightKg("deadlift")).toBe(20);
     expect(starterWeightKg("pushup")).toBe(0);
     expect(starterWeightKg("pull_up")).toBe(0);
     expect(starterWeightKg("dips")).toBe(0);
+    expect(snapToStep("pushup", Number.NaN)).toBe(0);
+    expect(snapToStep("pull_up", Number.NaN)).toBe(0);
+    expect(snapToStep("dips", Number.NaN)).toBe(0);
     expect(starterWeightKg("treadmill_walk")).toBe(0);
     expect(starterWeightKg("bike_cycle")).toBe(0);
     expect(starterWeightKg("back_extension_raise")).toBe(0);
     expect(starterWeightKg("lat_pulldown")).toBe(15);
+    expect(starterWeightKg("floor_row")).toBe(0);
+    expect(starterWeightKg("superman_raise")).toBe(0);
+    expect(starterWeightKg("not-a-lift")).toBe(15);
     const slot = { exerciseId: "a", sets: 2, repRange: { min: 8, max: 12 }, restSeconds: 60 };
     const minutes = remainingMinutes([slot, slot], 1, 0, 30);
     expect(minutes).toBeGreaterThan(0);
@@ -716,6 +729,24 @@ describe("local storage", () => {
     expect(usableReps(0)).toBe(4);
     expect(usableReps(101)).toBe(4);
     expect(usableReps(10)).toBe(10);
+    const curl = {
+      ...stale,
+      exerciseIndex: 0,
+      draftWeightKg: 6,
+      slots: [{ ...stale.slots[0]!, exerciseId: "preacher_curl" }],
+      session: {
+        ...stale.session,
+        exercises: [{ exerciseId: "preacher_curl", performedExerciseId: "preacher_curl", wasSwapped: false, sets: [] }],
+      },
+    };
+    expect(alignOpenWorkout(curl, goal).draftWeightKg).toBe(6);
+    expect(alignOpenWorkout({
+      ...curl,
+      session: {
+        ...curl.session,
+        exercises: [{ ...curl.session.exercises[0]!, sets: [{ setNumber: 1, weightKg: 5, reps: 8, completedAt: new Date() }] }],
+      },
+    }).draftWeightKg).toBe(6);
     const done = Array.from({ length: 5 }, (_, index) => ({
       setNumber: index + 1,
       weightKg: 6,
@@ -801,6 +832,70 @@ describe("local storage", () => {
     expect(await loadActive()).toBeUndefined();
     expect(await loadCoachDismissed()).toBe(false);
     expect(await loadDismissedAdvice(today)).toEqual([]);
+  });
+});
+
+describe("stored text limits", () => {
+  it("keeps seat notes short and one setup per exercise", async () => {
+    const now = new Date();
+    const long = "x".repeat(STORED_NOTE_LIMIT + 25);
+    const profile = await saveProfile({
+      id: "other",
+      name: `  ${long}`,
+      goal: "muscle_gain",
+      experience: "beginner",
+      daysPerWeek: 3,
+      sessionDurationMinutes: 45,
+      trainingPreference: "machines",
+      bodyFocus: "balanced",
+      excludedExercises: [],
+      limitations: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(profile.name).toHaveLength(STORED_NOTE_LIMIT);
+    expect((await loadProfile())?.name).toBe(profile.name);
+    await saveCustomExercise({
+      id: "custom-long",
+      name: `  ${long}`,
+      source: "custom",
+      movementPattern: null,
+      primaryMuscles: [],
+      equipment: [],
+      trackingType: "weight_reps",
+      allowInPlans: false,
+      createdAt: now,
+    });
+    expect((await db.customExercises.get("custom-long"))?.name).toHaveLength(STORED_NOTE_LIMIT);
+    const stamp = now;
+    const setups = [
+      { exerciseId: "preacher_curl", seatPosition: long, savedAt: stamp },
+      { exerciseId: "blank", seatPosition: "   ", notes: "  ", savedAt: stamp },
+      ...Array.from({ length: MACHINE_SETUP_CAP }, (_, index) => ({
+        exerciseId: `lift-${index}`,
+        seatPosition: long,
+        savedAt: stamp,
+      })),
+      { exerciseId: "pin", seatPosition: "   ", backPadPosition: "pin 3", savedAt: stamp },
+      { exerciseId: "preacher_curl", seatPosition: "hole 4", savedAt: stamp },
+    ];
+    await saveGym({
+      id: "notes-gym",
+      name: `  ${long}`,
+      availableEquipment: ["machine"],
+      machineSetups: setups,
+      isDefault: true,
+      createdAt: stamp,
+      updatedAt: stamp,
+    });
+    const gym = await loadGym();
+    expect(gym?.name).toHaveLength(STORED_NOTE_LIMIT);
+    expect(gym?.machineSetups).toHaveLength(MACHINE_SETUP_CAP);
+    expect(gym?.machineSetups.find((item) => item.exerciseId === "preacher_curl")?.seatPosition).toBe("hole 4");
+    expect(gym?.machineSetups.find((item) => item.exerciseId === "pin")?.seatPosition).toBeUndefined();
+    expect(gym?.machineSetups.find((item) => item.exerciseId === "pin")?.backPadPosition).toBe("pin 3");
+    expect(gym?.machineSetups.every((item) => (item.seatPosition?.length ?? 0) <= STORED_NOTE_LIMIT)).toBe(true);
+    expect(gym?.machineSetups.some((item) => item.exerciseId === "blank" || item.exerciseId === "lift-0" || item.exerciseId === "lift-1")).toBe(false);
   });
 });
 

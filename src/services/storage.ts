@@ -2,12 +2,36 @@ import { getExercise } from "@/data/exercises/catalog";
 import { generateProgram } from "@/engines/generator";
 import { loggedSetProblems } from "@/engines/load-rules";
 import { alignOpenWorkout, withDefaultPrescription } from "@/services/session-plan";
-import type { CustomExercise, EquipmentId, Exercise, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
+import type { CustomExercise, EquipmentId, Exercise, GymProfile, MachineSetup, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
 import { anchorSavedWork } from "@/services/durable";
 import { clearPrivacyKey } from "@/services/privacy-lock";
 
 export type { ActiveWorkoutRecord };
+
+/** Short notes such as a seat hole or a backrest pin. Longer text is not stored. */
+export const STORED_NOTE_LIMIT = 40;
+/** One setup per exercise. Extra rows are dropped so the gym profile stays small. */
+export const MACHINE_SETUP_CAP = 80;
+
+function clipNote(value: string | undefined): string | undefined {
+  const next = value?.trim().slice(0, STORED_NOTE_LIMIT);
+  return next ? next : undefined;
+}
+
+function clipMachineSetups(setups: MachineSetup[]): MachineSetup[] {
+  const byExercise = new Map<string, MachineSetup>();
+  for (const item of setups) {
+    const seatPosition = clipNote(item.seatPosition);
+    const backPadPosition = clipNote(item.backPadPosition);
+    const handlePosition = clipNote(item.handlePosition);
+    const notes = clipNote(item.notes);
+    if (!seatPosition && !backPadPosition && !handlePosition && !notes) continue;
+    byExercise.delete(item.exerciseId);
+    byExercise.set(item.exerciseId, { ...item, seatPosition, backPadPosition, handlePosition, notes });
+  }
+  return [...byExercise.values()].slice(-MACHINE_SETUP_CAP);
+}
 
 const EMPTY_PREFERENCES: AppPreferences = {
   id: "local",
@@ -37,7 +61,7 @@ export async function loadProfile(): Promise<UserProfile | undefined> {
 }
 
 export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
-  const saved = { ...profile, id: "local-user", updatedAt: new Date() };
+  const saved = { ...profile, id: "local-user", name: profile.name.trim().slice(0, STORED_NOTE_LIMIT), updatedAt: new Date() };
   await db.userProfiles.put(saved);
   return saved;
 }
@@ -56,7 +80,7 @@ export async function saveGym(gym: GymProfile): Promise<void> {
     const rows = await loadGyms();
     await Promise.all(rows.filter((row) => row.id !== gym.id && row.isDefault).map((row) => db.gymProfiles.put({ ...row, isDefault: false })));
   }
-  await db.gymProfiles.put(gym);
+  await db.gymProfiles.put({ ...gym, name: gym.name.trim().slice(0, STORED_NOTE_LIMIT), machineSetups: clipMachineSetups(gym.machineSetups) });
 }
 
 export async function allowedCustomIds(): Promise<string[]> {
@@ -68,7 +92,7 @@ export async function loadCustomExercises(): Promise<CustomExercise[]> {
 }
 
 export async function saveCustomExercise(exercise: CustomExercise): Promise<void> {
-  await db.customExercises.put(exercise);
+  await db.customExercises.put({ ...exercise, name: exercise.name.trim().slice(0, STORED_NOTE_LIMIT) });
 }
 
 export function customReady(item: CustomExercise): boolean {

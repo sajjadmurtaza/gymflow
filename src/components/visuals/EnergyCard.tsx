@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FOODS } from "@/data/foods";
 import { format } from "@/i18n";
 import { goalLabel } from "@/i18n/guide";
 import { foodCopy } from "@/i18n/foods";
@@ -9,6 +10,7 @@ import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
 import { dayKey } from "@/services/day";
 import type { EnergyPlan } from "@/services/energy";
+import { portionEnergy } from "@/services/food-guide";
 import { loadMeal, saveEatenKcal } from "@/services/lifestyle";
 
 export function EnergyCard({ plan }: { plan: EnergyPlan }) {
@@ -18,11 +20,14 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
   const delta = plan.start - plan.maintenance;
   const [eaten, setEaten] = useState("");
   const [saved, setSaved] = useState<number | null>(null);
+  const [plate, setPlate] = useState<{ foodId: string; portionIndex: number }[]>([]);
 
   useEffect(() => {
     let live = true;
     void loadMeal(dayKey()).then((meal) => {
-      if (!live || meal?.eatenKcal === undefined) return;
+      if (!live) return;
+      setPlate(meal?.plate ?? []);
+      if (meal?.eatenKcal === undefined) return;
       setSaved(meal.eatenKcal);
       setEaten(String(meal.eatenKcal));
     });
@@ -35,6 +40,7 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
     const trimmed = nextValue.trim();
     if (!trimmed) {
       setSaved(null);
+      setPlate([]);
       void saveEatenKcal(dayKey(), null);
       return;
     }
@@ -63,6 +69,21 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
       <p className="mt-1 text-[14px] text-muted">
         {copy.maintenance} · {format(copy.kcalDay, { count: plan.maintenance })}
       </p>
+      {plate.length > 0 ? (
+        <ul className="mt-4 space-y-2">
+          {plate.map((line, index) => {
+            const food = FOODS.find((item) => item.id === line.foodId);
+            const lineEnergy = food ? portionEnergy(food, line.portionIndex) : null;
+            if (!food || !lineEnergy) return null;
+            return (
+              <li key={`${line.foodId}-${index}`} className="flex items-center justify-between text-[15px]">
+                <span>{food.name}</span>
+                <span className="font-semibold tabular-nums">{format(foods.approx, { count: lineEnergy.kcal })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       <label className="mt-5 block text-[13px] font-medium text-muted" htmlFor="eaten-kcal">
         {copy.eatenToday}
       </label>
@@ -78,6 +99,7 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
           if (!/^\d{1,5}$/.test(trimmed)) return;
           const next = Math.min(20000, Number(trimmed));
           setSaved(next);
+          setPlate([]);
           void saveEatenKcal(dayKey(), next);
         }}
         onBlur={() => remember()}

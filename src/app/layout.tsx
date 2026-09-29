@@ -73,7 +73,7 @@ export default async function RootLayout({
   const locale = isLocale(requested) ? requested : "en";
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={inter.variable}>
-      <body className="antialiased bg-graphite text-ink">
+      <body className="antialiased bg-graphite text-ink tabular-nums">
         <AppShell>{children}</AppShell>
       </body>
     </html>

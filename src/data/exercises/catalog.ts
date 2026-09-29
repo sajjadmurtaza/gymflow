@@ -367,6 +367,7 @@ export const EXERCISES: Exercise[] = [
     },
     alternatives: ["seated_cable_row", "barbell_row", "machine_row"],
     movementSimilarityGroup: "horizontal_pull",
+    variantGroup: "dumbbell-horizontal-row",
     formCues: [
       "Elbow close to body",
       "Pull to hip",
@@ -1145,6 +1146,7 @@ export const EXERCISES: Exercise[] = [
     },
     alternatives: ["dumbbell_row", "seated_cable_row", "barbell_row"],
     movementSimilarityGroup: "horizontal_pull",
+    variantGroup: "dumbbell-horizontal-row",
     setupInstructions: ["One hand and the same-side knee on a bench, or hinge and brace the free hand on your thigh", "Dumbbell hangs under the shoulder"],
     formCues: ["Brace on a bench or on your free hand", "Start with the arm long under the shoulder", "Pull the elbow back to the hip", "Lower until the arm is long again"],
     commonMistakes: ["Curling the dumbbell toward the shoulder", "Twisting the torso to lift more weight", "Shrugging the shoulder toward the ear"],

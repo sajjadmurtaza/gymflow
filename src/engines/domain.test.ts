@@ -57,8 +57,17 @@ describe("frozen domain rules", () => {
     expect(ids).toContain("barbell_deadlift");
   });
 
+  it("keeps one dumbbell row when the two-arm and single-arm versions both fit", () => {
+    const program = generateProgram(profile({ experience: "intermediate" }), gym(["dumbbell", "bench", "bodyweight"]));
+    for (const day of program.days) {
+      const ids = day.exercises.map((slot) => slot.exerciseId);
+      expect(ids.includes("dumbbell_row") && ids.includes("single_arm_dumbbell_row")).toBe(false);
+    }
+    expect(program.days.some((day) => day.exercises.some((slot) => slot.exerciseId === "dumbbell_row" || slot.exerciseId === "single_arm_dumbbell_row"))).toBe(true);
+  });
+
   it("does not fill a horizontal pull with a dumbbell curl", () => {
-    const program = generateProgram(profile({ experience: "intermediate" }), gym(["dumbbell", "cable", "barbell"]));
+    const program = generateProgram(profile({ experience: "intermediate" }), gym(["dumbbell", "cable_station", "barbell"]));
     const pull = program.days.find((day) => day.name === "Pull");
     const horizontal = pull?.exercises.filter((slot) => getExercise(slot.exerciseId)?.movementPattern === "horizontal_pull") ?? [];
     expect(horizontal.length).toBeGreaterThan(0);

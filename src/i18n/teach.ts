@@ -24,6 +24,10 @@ type Teach = {
   detailedGuide: string;
   basicGuide: string;
   whyAccessory: string;
+  whyHere: string;
+  armChip: string;
+  coreChip: string;
+  backChip: string;
   search: string;
   previous: string;
   today: string;
@@ -50,6 +54,9 @@ type Teach = {
   durationRange: string;
   howTo: string;
   findMachine: string;
+  keyCues: string;
+  moreDetails: string;
+  enlarge: string;
 };
 
 const EN: Teach = {
@@ -74,7 +81,11 @@ const EN: Teach = {
   equipment: "Equipment",
   detailedGuide: "Detailed form guide",
   basicGuide: "Basic movement guidance",
-  whyAccessory: "Added after the main lifts. It is arm or core work, not the back, chest, or leg movement.",
+  whyAccessory: "Added after the main lifts.",
+  whyHere: "Why it's here",
+  armChip: "Arm",
+  coreChip: "Core",
+  backChip: "Back",
   search: "Search exercises",
   previous: "Previous",
   today: "Today",
@@ -101,6 +112,9 @@ const EN: Teach = {
   durationRange: "Duration must be between {min} and {max} minutes.",
   howTo: "How to do it",
   findMachine: "Find this machine",
+  keyCues: "Key cues",
+  moreDetails: "Show detailed instructions",
+  enlarge: "Tap to enlarge",
 };
 
 const JA: Teach = {
@@ -125,7 +139,11 @@ const JA: Teach = {
   equipment: "器具",
   detailedGuide: "確認済みのフォーム",
   basicGuide: "基本の動き",
-  whyAccessory: "メインの種目のあとに足した腕か体幹の種目です。背中・胸・脚の動作ではありません。",
+  whyAccessory: "メインの種目のあとに足しています。",
+  whyHere: "入っている理由",
+  armChip: "腕",
+  coreChip: "体幹",
+  backChip: "背中",
   search: "種目を検索",
   previous: "前回",
   today: "今日",
@@ -152,6 +170,9 @@ const JA: Teach = {
   durationRange: "時間は {min}〜{max} 分です。",
   howTo: "やり方",
   findMachine: "この器具を探す",
+  keyCues: "要点",
+  moreDetails: "詳しい説明",
+  enlarge: "タップして拡大",
 };
 
 export function describeSetError(locale: Locale, issue: SetIssue, equipmentType?: string): string {

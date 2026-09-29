@@ -121,6 +121,8 @@ export interface Exercise {
   alternatives: string[];
   /** Similarity score key used by substitution engine */
   movementSimilarityGroup: string;
+  /** Near-duplicates. A workout keeps one exercise from the group. */
+  variantGroup?: string;
   animationUrl?: string;
   setupInstructions?: string[];
   formCues?: string[];
@@ -150,6 +152,8 @@ export interface Exercise {
    * The sentences stay outside the image so they can be translated.
    */
   formGuide?: {
+    /** Reviewed means the composite picture has been checked against the movement. */
+    status?: "reviewed";
     overview?: string;
     positions: {
       key: string;

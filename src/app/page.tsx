@@ -29,7 +29,6 @@ import { onSaved } from "@/services/saved";
 import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
   completedToday,
-  exercisePoint,
   plannedWeek,
   recommendToday,
   seenExercises,
@@ -355,8 +354,6 @@ export default function HomePage() {
   const sessionTitle = today && equipmentCount > 0 && today.exercises.length > 0 ? planName(today.name, guide) : "";
   const trainedToday = completedToday(history);
   const sessionDone = Boolean(today) && trainedToday;
-  const loggedSets = active?.session.exercises.reduce((sum, log) => sum + log.sets.length, 0) ?? 0;
-  const exercisePercent = exercisePoint(loggedSets, today ? workingSets(today) : 0, sessionDone);
   const dayCopy = lifeCopy(locale);
   const context = sessionTitle && trainedToday
     ? format(dayCopy.sessionDone, { name: sessionTitle })
@@ -421,10 +418,8 @@ export default function HomePage() {
               {planName(today.name, guide)}
               {sessionDone ? <DoneCheck /> : null}
             </h2>
-            <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
-            <MuscleSplit day={today} />
+            <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
             <SessionMoves day={today} />
-            <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: mainMuscleLine(today, locale) })}</p>
           </div>
           {!active && (
             <button
@@ -526,75 +521,32 @@ export default function HomePage() {
 }
 
 function SessionMoves({ day }: { day: WorkoutDay }) {
-  const { locale, flow, guide } = useCopy();
+  const { locale, flow } = useCopy();
   const teach = teachCopy(locale);
-  const bands = [
-    ["main", teach.primary],
-    ["back", teach.backAccessory],
-    ["arm", teach.armAccessory],
-    ["core", teach.coreAccessory],
-  ] as const;
-  const trainsAbs = day.exercises.some((slot) => getExercise(slot.exerciseId)?.primaryMuscles.includes("abs"));
+  const chipFor = (slot: WorkoutDay["exercises"][number]) => {
+    const band = slot.accessoryType === "arms" ? "arm" : slot.accessoryType === "core" ? "core" : slot.accessoryType === "back" ? "back" : accessoryBand(day, slot);
+    if (band === "arm") return teach.armChip;
+    if (band === "core") return teach.coreChip;
+    if (band === "back") return teach.backChip;
+    return null;
+  };
   return (
-    <div className="mt-3">
-      {trainsAbs ? <p className="text-[14px] text-muted">{guide.absEvery}</p> : null}
-      {bands.map(([band, label]) => {
-        const rows = day.exercises.filter((slot) => {
-          if (slot.accessoryType === "arms") return band === "arm";
-          if (slot.accessoryType === "core") return band === "core";
-          if (slot.accessoryType === "back") return band === "back";
-          if (slot.role === "main") return band === "main";
-          return accessoryBand(day, slot) === band;
-        });
-        if (rows.length === 0) return null;
+    <ul className="mt-4 space-y-3">
+      {day.exercises.map((slot) => {
+        const chip = chipFor(slot);
         return (
-          <div key={band} className="mt-3">
-            <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{label}</p>
-            <ul className="mt-2 space-y-3">
-              {rows.map((slot) => (
-                <li key={slot.exerciseId} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate text-[15px] font-semibold">{exerciseName(locale, slot.exerciseId)}</span>
-                  <span className="shrink-0 rounded-full bg-lime px-2.5 py-1 text-[13px] font-semibold tabular-nums text-graphite">
-                    {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <li key={slot.exerciseId} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate text-[15px] font-semibold">
+              {exerciseName(locale, slot.exerciseId)}
+              {chip ? <span className="ms-2 text-[13px] font-medium text-muted">· {chip}</span> : null}
+            </span>
+            <span className="flex h-7 w-[92px] min-w-[92px] shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-semibold text-graphite">
+              {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
+            </span>
+          </li>
         );
       })}
-      {day.exercises.some((slot) => accessoryBand(day, slot) !== "main") ? (
-        <p className="mt-3 text-[14px] text-muted">{teach.whyAccessory}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function MuscleSplit({ day }: { day: WorkoutDay }) {
-  const { locale } = useCopy();
-  const teach = teachCopy(locale);
-  const main = new Set<string>();
-  const extra = new Set<string>();
-  for (const slot of day.exercises) {
-    const exercise = getExercise(slot.exerciseId);
-    const bucket = slotRole(day, slot) === "accessory" ? extra : main;
-    for (const id of exercise?.primaryMuscles ?? []) bucket.add(muscleName(locale, id));
-  }
-  return (
-    <div className="mt-2 space-y-1 text-[15px]">
-      {main.size > 0 ? (
-        <p>
-          <span className="text-muted">{teach.primary} </span>
-          <span className="text-muscle">{[...main].join(" · ")}</span>
-        </p>
-      ) : null}
-      {extra.size > 0 ? (
-        <p>
-          <span className="text-muted">{teach.accessory} </span>
-          <span className="text-muscle-soft">{[...extra].join(" · ")}</span>
-        </p>
-      ) : null}
-    </div>
+    </ul>
   );
 }
 
@@ -608,12 +560,6 @@ function workingSets(day: WorkoutDay): number {
 }
 
 function muscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): string {
-  const trained = day.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
-  const ids = trained.length > 0 ? trained : day.targetMuscles;
-  return [...new Set(ids)].map((id) => muscleName(locale, id)).join(" · ");
-}
-
-function mainMuscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): string {
   const trained = day.exercises
     .filter((slot) => slotRole(day, slot) === "main")
     .flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);

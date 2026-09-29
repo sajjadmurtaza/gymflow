@@ -89,7 +89,7 @@ function customToExercise(item: CustomExercise): Exercise | null {
     jointDemand: "low",
     repRanges: { strength: range, hypertrophy: range, endurance: { min: 12, max: 20 } },
     alternatives: [],
-    movementSimilarityGroup: item.movementPattern,
+    movementSimilarityGroup: pattern,
     formCues: ["Use the setup you saved for this machine"],
     muscleMap: Object.fromEntries(item.primaryMuscles.map((muscle) => [muscle, "primary"])),
     contentStatus: "draft",

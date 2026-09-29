@@ -136,7 +136,7 @@ export default function ExercisesPage() {
             id: `custom_${crypto.randomUUID()}`,
             name,
             source: "custom",
-            movementPattern: ready ? customPattern : null,
+            movementPattern: ready && customPattern ? customPattern : null,
             primaryMuscles: ready && customMuscle ? [customMuscle] : [],
             equipment: ready && customGear ? [customGear] : [],
             trackingType: "weight_reps",

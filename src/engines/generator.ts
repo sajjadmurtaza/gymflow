@@ -348,10 +348,16 @@ function buildWorkoutDay(
   // Pick top exercises, one per movement pattern where possible
   const coveredPatterns = new Set<MovementPattern>();
   const coveredByMachines = new Set<MuscleId>();
+  const coveredVariants = new Set<string>();
+  const sameVariant = (exercise: Exercise) => exercise.variantGroup != null && coveredVariants.has(exercise.variantGroup);
+  const rememberVariant = (exercise: Exercise) => {
+    if (exercise.variantGroup) coveredVariants.add(exercise.variantGroup);
+  };
 
   for (const { exercise } of scored) {
     if (selected.length >= exerciseCount) break;
     if (repeatsAMachine(exercise, coveredByMachines)) continue;
+    if (sameVariant(exercise)) continue;
 
     // Prefer variety across movement patterns
     const alreadyHasPattern = coveredPatterns.has(exercise.movementPattern);
@@ -374,6 +380,7 @@ function buildWorkoutDay(
     });
 
     selectedIds.add(exercise.id);
+    rememberVariant(exercise);
     coveredPatterns.add(exercise.movementPattern);
     if (usesDedicatedMachine(exercise)) {
       for (const muscle of exercise.primaryMuscles) coveredByMachines.add(muscle);
@@ -386,6 +393,7 @@ function buildWorkoutDay(
       if (selected.length >= exerciseCount) break;
       if (selectedIds.has(exercise.id)) continue;
       if (repeatsAMachine(exercise, coveredByMachines)) continue;
+      if (sameVariant(exercise)) continue;
 
       const repRange = selectRepRange(goal, exercise);
       selected.push({
@@ -398,6 +406,7 @@ function buildWorkoutDay(
         order: selected.length + 1,
       });
       selectedIds.add(exercise.id);
+      rememberVariant(exercise);
       if (usesDedicatedMachine(exercise)) {
         for (const muscle of exercise.primaryMuscles) coveredByMachines.add(muscle);
       }

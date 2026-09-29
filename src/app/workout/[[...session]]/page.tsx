@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ExerciseFormGuide } from "@/components/workout/ExerciseFormGuide";
+import { ExerciseFormGuide, FormDetails } from "@/components/workout/ExerciseFormGuide";
 import { ExerciseScene, howKey, sceneForExercise } from "@/components/visuals/ExerciseScene";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
 import { getExercise, trackingOf } from "@/data/exercises/catalog";
@@ -366,7 +366,7 @@ function WorkoutScreen() {
   const mistakes = exercise?.instructions?.mistakes ?? exercise?.commonMistakes ?? [];
 
   return (
-    <main className="min-h-screen px-5 pb-28 pt-6">
+    <main className="min-h-screen px-5 pb-40 pt-6">
       {coach && (
         <section className="mb-4 rounded-[20px] bg-surface p-4">
           <p className="text-[16px] font-semibold">{guide.firstTimeTitle}</p>
@@ -454,69 +454,19 @@ function WorkoutScreen() {
       <h1 className="mt-4 text-[24px] font-semibold">{exerciseName(locale, exerciseId)}</h1>
       <p className="mt-1 text-[15px] text-muscle">
         {exercise?.primaryMuscles.map((id) => muscleName(locale, id)).join(" · ")}
+        {armAddOn ? <span className="text-muted"> · {teach.armAccessory}</span> : slot.accessoryType === "core" ? <span className="text-muted"> · {teach.coreAccessory}</span> : null}
       </p>
-      {armAddOn ? <p className="mt-2 text-[14px] text-muted">{teach.whyAccessory}</p> : null}
       {exercise?.loadMeaning === "per_side" || exercise?.sideTracking === "per_side" || exercise?.trackingSide === "both" ? (
         <p className="mt-2 text-[14px] text-muted">{teach.perSide}</p>
       ) : null}
       <p id="how-to" className="mt-4 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.howTo}</p>
       {exercise?.formGuide ? (
-        <ExerciseFormGuide
-          guide={exercise.formGuide}
-          setup={exercise.instructions?.setup ?? []}
-          movement={exercise.instructions?.execution ?? []}
-          mistakes={mistakes}
-          setupLabel={copy.workoutSetup}
-          movementLabel={copy.workoutMovement}
-          mistakesLabel={teach.mistakes}
-        />
+        <ExerciseFormGuide guide={exercise.formGuide} cuesLabel={teach.keyCues} enlargeLabel={teach.enlarge} />
       ) : (
-        <div className="mt-3 space-y-2 text-[15px]">
-          <p className="text-[13px] uppercase tracking-[0.12em] text-muted">
-            {exercise?.contentStatus === "reviewed" && exercise.instructions ? teach.detailedGuide : teach.basicGuide}
-          </p>
-          {steps.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          {mistakes.map((line) => (
-            <p key={line}>✕ {line}</p>
-          ))}
-        </div>
-      )}
-
-      <p className="mt-6 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.findMachine}</p>
-      <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
-        <div className="w-20 shrink-0 overflow-hidden rounded-[10px]">
-          <ExerciseScene id={exerciseId} className="aspect-square w-full object-cover" />
-        </div>
-        <div>
-          <p className="text-[14px]">{guide.usuallyLooks}</p>
-          <p className="mt-1 text-[13px] text-muted">{guide.findMachine}</p>
-        </div>
-      </div>
-      {exercise?.equipment.every((id) => id === "bodyweight") ? null : (
-        <div className="mt-3 space-y-3 text-[15px]">
-          <label className="block">
-            {flow.seatPosition}
-            <input
-              value={seat}
-              placeholder={flow.addPosition}
-              onChange={(event) => editSeat(event.target.value)}
-              onBlur={() => void remember(exerciseId, seat, backrest)}
-              className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
-            />
-          </label>
-          <label className="block">
-            {flow.backrestPosition}
-            <input
-              value={backrest}
-              placeholder={flow.addPosition}
-              onChange={(event) => editBackrest(event.target.value)}
-              onBlur={() => void remember(exerciseId, seat, backrest)}
-              className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
-            />
-          </label>
-        </div>
+        <p className="mt-3 text-[15px]">
+          <span className="text-muted">{teach.basicGuide}. </span>
+          {steps.slice(0, 3).join(" · ")}
+        </p>
       )}
 
       {restOpen ? (
@@ -613,6 +563,47 @@ function WorkoutScreen() {
           />
             </>
           )}
+          <p className="mt-6 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.findMachine}</p>
+          <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
+            <div className="w-16 shrink-0 overflow-hidden rounded-[10px]">
+              <ExerciseScene id={exerciseId} className="aspect-square w-full object-cover" />
+            </div>
+            <p className="text-[14px] text-muted">{guide.usuallyLooks}</p>
+          </div>
+          {exercise?.equipment.every((id) => id === "bodyweight") ? null : (
+            <div className="mt-3 space-y-3 text-[15px]">
+              <label className="block">
+                {flow.seatPosition}
+                <input
+                  value={seat}
+                  placeholder={flow.addPosition}
+                  onChange={(event) => editSeat(event.target.value)}
+                  onBlur={() => void remember(exerciseId, seat, backrest)}
+                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+                />
+              </label>
+              <label className="block">
+                {flow.backrestPosition}
+                <input
+                  value={backrest}
+                  placeholder={flow.addPosition}
+                  onChange={(event) => editBackrest(event.target.value)}
+                  onBlur={() => void remember(exerciseId, seat, backrest)}
+                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+                />
+              </label>
+            </div>
+          )}
+          <FormDetails
+            summary={teach.moreDetails}
+            setup={exercise?.instructions?.setup ?? []}
+            movement={exercise?.instructions?.execution ?? (exercise?.formGuide ? [] : steps)}
+            mistakes={mistakes}
+            why={armAddOn ? teach.whyAccessory : undefined}
+            setupLabel={copy.workoutSetup}
+            movementLabel={copy.workoutMovement}
+            mistakesLabel={teach.mistakes}
+          />
           <div className={`fixed bottom-0 left-1/2 z-20 -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 ${barClass}`}>
             <button type="button" onClick={completeSet} disabled={!setCheck?.valid} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40">
               {copy.workoutCompleteSet}

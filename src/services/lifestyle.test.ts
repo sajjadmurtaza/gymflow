@@ -423,6 +423,14 @@ describe("lifestyle visuals", () => {
     const day = "2026-09-27";
     expect(await saveTodayFoods(day, [{ foodId: "roti", portionIndex: 1 }])).toBe(200);
     expect(await loadMeal(day)).toMatchObject({ eatenKcal: 200, plate: [{ foodId: "roti", portionIndex: 1 }] });
+    expect(await saveEatenKcal(day, 500)).toBe(500);
+    expect(await loadMeal(day)).toMatchObject({ eatenKcal: 500, plate: [{ foodId: "roti", portionIndex: 1 }] });
+    expect(await saveTodayFoods(day, [
+      { foodId: "roti", portionIndex: 1 },
+      { foodId: "roti", portionIndex: 1 },
+    ])).toBe(700);
+    await saveMeal({ id: day, day, fruit: false, protein: false, goal: false, eatenKcal: 200, plate: [{ foodId: "roti", portionIndex: 1 }] });
+    expect(await saveTodayFoods(day, [{ foodId: "roti", portionIndex: 1 }])).toBe(200);
     expect(await saveTodayFoods(day, [
       { foodId: "roti", portionIndex: 1 },
       { foodId: "roti", portionIndex: 1 },

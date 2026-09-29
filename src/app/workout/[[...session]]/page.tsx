@@ -147,10 +147,8 @@ function WorkoutScreen() {
   }, []);
 
   function commit(next: ActiveWorkoutRecord) {
-    writes.current = writes.current
-      .then(() => saveActive(next))
-      .then(() => setRecord(next))
-      .catch(() => undefined);
+    setRecord(next);
+    writes.current = writes.current.then(() => saveActive(next)).catch(() => undefined);
   }
 
   if (record === undefined) return <main className="px-5 pt-16 text-muted">{copy.workoutSession}</main>;
@@ -379,7 +377,7 @@ function WorkoutScreen() {
   const mistakes = exercise?.instructions?.mistakes ?? exercise?.commonMistakes ?? [];
 
   return (
-    <main className="px-5 pb-[calc(8.25rem+max(1rem,env(safe-area-inset-bottom)))] pt-6">
+    <main className="px-5 pb-[calc(13rem+max(1rem,env(safe-area-inset-bottom)))] pt-6">
       {coach && (
         <section className="mb-4 rounded-[20px] bg-surface p-4">
           <p className="text-[16px] font-semibold">{guide.firstTimeTitle}</p>
@@ -484,7 +482,7 @@ function WorkoutScreen() {
         enlargeLabel={teach.enlarge}
       />
 
-      <div id="set-log">
+      <div id="set-log" className="scroll-mb-56">
       {restOpen ? (
         <RestCountdown
           record={record}
@@ -758,7 +756,7 @@ function Adjuster({
   return (
     <div className="mt-4">
       <p className="text-[13px] text-muted">{label}</p>
-      <div className="mt-2 flex h-16 items-center justify-between rounded-[20px] bg-surface px-2">
+          <div className="relative z-30 mt-2 flex h-16 items-center justify-between rounded-[20px] bg-surface px-2">
         <button
           type="button"
           className="h-12 w-12 rounded-[14px] bg-elevated text-xl"

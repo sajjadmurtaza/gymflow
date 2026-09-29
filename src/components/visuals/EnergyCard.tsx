@@ -40,7 +40,6 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
     const trimmed = nextValue.trim();
     if (!trimmed) {
       setSaved(null);
-      setPlate([]);
       void saveEatenKcal(dayKey(), null);
       return;
     }
@@ -99,7 +98,6 @@ export function EnergyCard({ plan }: { plan: EnergyPlan }) {
           if (!/^\d{1,5}$/.test(trimmed)) return;
           const next = Math.min(20000, Number(trimmed));
           setSaved(next);
-          setPlate([]);
           void saveEatenKcal(dayKey(), next);
         }}
         onBlur={() => remember()}

@@ -882,7 +882,7 @@ describe("stored text limits", () => {
     await saveGym({
       id: "notes-gym",
       name: `  ${long}`,
-      availableEquipment: ["machine"],
+      availableEquipment: ["chest_press_machine"],
       machineSetups: setups,
       isDefault: true,
       createdAt: stamp,

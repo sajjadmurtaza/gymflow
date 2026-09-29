@@ -491,6 +491,7 @@ export async function saveEatenKcal(day: string, kcal: number | null): Promise<n
     protein: current?.protein ?? false,
     goal: current?.goal ?? false,
     eatenKcal,
+    ...(current?.plate?.length ? { plate: current.plate } : {}),
   };
   await db.mealCheckins.put(next);
   return eatenKcal;
@@ -511,7 +512,9 @@ export async function saveTodayFoods(day: string, lines: { foodId: string; porti
     await db.mealCheckins.put(next);
     return null;
   }
-  const eatenKcal = plateEnergy(lines).kcal;
+  const previousPlate = plateEnergy(current?.plate ?? []).kcal;
+  const kept = Math.max(0, (current?.eatenKcal ?? previousPlate) - previousPlate);
+  const eatenKcal = plateEnergy(lines).kcal + kept;
   await db.mealCheckins.put({
     id: current?.id ?? day,
     day,

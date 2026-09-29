@@ -39,6 +39,13 @@ export default function FoodGuidePage() {
     void saveTodayFoods(dayKey(), next);
   }
 
+  async function addFood(line: PlateLine) {
+    const meal = await loadMeal(dayKey());
+    const stored = meal?.plate ?? [];
+    const next = [...(lines.length > stored.length ? lines : stored), line];
+    remember(next);
+  }
+
   return (
     <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.foodGuide} subtitle={copy.estimateNote} />
@@ -106,7 +113,7 @@ export default function FoodGuidePage() {
           <button
             type="button"
             onClick={() => {
-              remember([...lines, { foodId: selected.id, portionIndex }]);
+              void addFood({ foodId: selected.id, portionIndex });
               setFoodId(null);
             }}
             className="mt-5 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"

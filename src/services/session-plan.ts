@@ -1,10 +1,75 @@
-import { EXERCISES } from "@/data/exercises/catalog";
+import { CATALOG_VERSION, EXERCISES, gearCovers, getExercise, needsGear } from "@/data/exercises/catalog";
 import type { ActiveWorkoutRecord } from "@/db";
 import { freeWeightRepeatsMachine } from "@/engines/generator";
-import type { EquipmentId, Exercise, Goal, MuscleId, Program, WorkoutDay, WorkoutSession } from "@/types";
+import type { EquipmentId, Exercise, ExperienceLevel, Goal, MuscleId, Program, WorkoutDay, WorkoutExercise, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
+const ARM_OR_CORE = new Set<MuscleId>(["biceps", "triceps", "forearms", "abs"]);
+
+/** A curl on a back day is an add-on. The same curl on an arm day is the work. */
+export function slotRole(day: WorkoutDay, slot: Pick<WorkoutExercise, "exerciseId" | "role">): "main" | "accessory" {
+  if (slot.role) return slot.role;
+  const exercise = getExercise(slot.exerciseId);
+  if (!exercise) return "main";
+  const mains = day.targetMuscles.filter((muscle) => !ARM_OR_CORE.has(muscle));
+  const coversMain = exercise.primaryMuscles.some((muscle) => mains.includes(muscle));
+  if (coversMain) return "main";
+  if (mains.length === 0) return "main";
+  if (exercise.movementPattern === "core" || exercise.primaryMuscles.every((muscle) => ARM_OR_CORE.has(muscle))) return "accessory";
+  return "main";
+}
+
+export function accessoryBand(day: WorkoutDay, slot: Pick<WorkoutExercise, "exerciseId" | "role">): "main" | "back" | "arm" | "core" {
+  if (slotRole(day, slot) === "main") return "main";
+  const exercise = getExercise(slot.exerciseId);
+  if (!exercise) return "arm";
+  if (exercise.movementPattern === "core" || exercise.primaryMuscles.includes("abs")) return "core";
+  if (exercise.primaryMuscles.some((muscle) => muscle === "biceps" || muscle === "triceps" || muscle === "forearms")) return "arm";
+  return "back";
+}
+
+export function previousPerformance(
+  history: WorkoutSession[],
+  exerciseId: string,
+): { at: Date; sets: { weightKg: number; reps: number }[] } | null {
+  const ordered = [...history].sort(
+    (a, b) => new Date(b.completedAt ?? b.startedAt).getTime() - new Date(a.completedAt ?? a.startedAt).getTime(),
+  );
+  for (const session of ordered) {
+    const log = session.exercises.find((item) => item.performedExerciseId === exerciseId && item.sets.length > 0);
+    if (!log) continue;
+    return {
+      at: new Date(session.completedAt ?? session.startedAt),
+      sets: log.sets.map((set) => ({ weightKg: set.weightKg, reps: set.reps })),
+    };
+  }
+  return null;
+}
+
 /** The last completed set for this exercise, from the newest finished workout. */
+export function getLastExerciseSession(history: WorkoutSession[], exerciseId: string) {
+  return previousPerformance(history, exerciseId);
+}
+
+export function getLastPerformedAt(history: WorkoutSession[], exerciseId: string): Date | null {
+  return getLastExerciseSession(history, exerciseId)?.at ?? null;
+}
+
+export function getPreviousSet(history: WorkoutSession[], exerciseId: string, setIndex: number) {
+  return getLastExerciseSession(history, exerciseId)?.sets[setIndex] ?? null;
+}
+
+export function getBestSet(history: WorkoutSession[], exerciseId: string): { weightKg: number; reps: number } | null {
+  let best: { weightKg: number; reps: number } | null = null;
+  for (const session of history) {
+    const log = session.exercises.find((item) => item.performedExerciseId === exerciseId);
+    for (const set of log?.sets ?? []) {
+      if (!best || set.weightKg > best.weightKg) best = { weightKg: set.weightKg, reps: set.reps };
+    }
+  }
+  return best;
+}
+
 export function previousLoad(history: WorkoutSession[], exerciseId: string): { weightKg: number; reps: number } | null {
   const ordered = [...history].sort(
     (a, b) => new Date(b.completedAt ?? b.startedAt).getTime() - new Date(a.completedAt ?? a.startedAt).getTime(),
@@ -71,19 +136,40 @@ export function readWorkoutSlug(slug: string | null): { focus: string | null; we
   return { focus: null, weekday: null, known: false };
 }
 
-export function programFits(program: Program, equipment: EquipmentId[], goal: Goal = "muscle_gain", excluded: string[] = []): boolean {
+/** A started session stays as it is. A new catalog or gym applies to the next plan. */
+export function nextPlanAction(sessionInProgress: boolean, planFits: boolean): "keep-session" | "keep-plan" | "regenerate" {
+  if (sessionInProgress) return "keep-session";
+  if (planFits) return "keep-plan";
+  return "regenerate";
+}
+
+export function programFits(
+  program: Program,
+  equipment: EquipmentId[],
+  goal: Goal = "muscle_gain",
+  excluded: string[] = [],
+  experience: ExperienceLevel = "beginner",
+  extraIds: string[] = [],
+): boolean {
   if ((program.goal ?? "muscle_gain") !== goal) return false;
+  const equipmentKey = [...equipment].sort().join("|");
+  const customKey = [...extraIds].sort().join("|");
+  const snapshot = program.generationSnapshot;
+  if (!snapshot || snapshot.catalogVersion !== CATALOG_VERSION) return false;
+  if (snapshot.experience !== experience) return false;
+  if ([...snapshot.equipmentIds].sort().join("|") !== equipmentKey) return false;
+  if ([...snapshot.allowedCustomExerciseIds].sort().join("|") !== customKey) return false;
   const owned = new Set(equipment);
   const blocked = new Set(excluded);
   const daysFit = program.days.every((day) => {
     const exercises = day.exercises.map((slot) => EXERCISES.find((item) => item.id === slot.exerciseId));
-    if (exercises.some((exercise) => !exercise)) return false;
-    if (day.exercises.some((slot) => slot.sets !== 4)) return false;
+    if (day.exercises.some((slot, index) => !exercises[index] && !extraIds.includes(slot.exerciseId))) return false;
+    if (day.exercises.some((slot) => slot.sets < 2 || slot.sets > 5)) return false;
     const known = exercises.filter((exercise): exercise is Exercise => exercise !== undefined);
     if (freeWeightRepeatsMachine(known)) return false;
     return known.every(
       (exercise) =>
-        exercise.equipment.every((item) => item === "bodyweight" || owned.has(item)) &&
+        gearCovers(needsGear(exercise), [...owned]) &&
         exercise.primaryMuscles.some((muscle) => day.targetMuscles.includes(muscle)),
     );
   });
@@ -94,7 +180,7 @@ export function programFits(program: Program, equipment: EquipmentId[], goal: Go
       (exercise) =>
         exercise.primaryMuscles.includes(muscle) &&
         !blocked.has(exercise.id) &&
-        exercise.equipment.every((item) => item === "bodyweight" || owned.has(item)),
+        gearCovers(needsGear(exercise), [...owned]),
     );
   const trains = (muscle: "abs" | "biceps") =>
     program.days.some((day) =>
@@ -161,6 +247,9 @@ export function activeFromDay(day: WorkoutDay, gymId: string, programId: string)
       sets: slot.sets,
       repRange: slot.repRange,
       restSeconds: slot.restSeconds,
+      role: slot.role,
+      accessoryType: slot.accessoryType,
+      reason: slot.reason,
     })),
     session,
     headline: headlineFor(day.name),

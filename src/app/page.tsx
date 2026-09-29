@@ -20,6 +20,7 @@ import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { goalLabel } from "@/i18n/guide";
 import { lifeCopy } from "@/i18n/lifestyle";
+import { teachCopy } from "@/i18n/teach";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
@@ -33,8 +34,9 @@ import {
   recommendToday,
   seenExercises,
 } from "@/services/recommendations";
-import { activeFromDay, localizePlanName, programFits, recoveryExercises, workoutPathForDay } from "@/services/session-plan";
+import { accessoryBand, activeFromDay, localizePlanName, nextPlanAction, programFits, recoveryExercises, slotRole, workoutPathForDay } from "@/services/session-plan";
 import {
+  allowedCustomIds,
   loadActive,
   loadDismissedAdvice,
   loadGym,
@@ -60,8 +62,9 @@ export default function HomePage() {
   const [equipment, setEquipment] = useState<EquipmentId[]>([]);
   const [name, setName] = useState("");
   const [days, setDays] = useState(3);
-  const [feel, setFeel] = useState<"woman" | "man" | null>(null);
+  const [feel, setFeel] = useState<"woman" | "man" | "skip" | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [experience, setExperience] = useState<"beginner" | "intermediate" | "advanced">("beginner");
   const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const [dismissed, setDismissed] = useState<string[]>([]);
 
@@ -71,8 +74,10 @@ export default function HomePage() {
       void Promise.all([loadProfile(), loadProgram(), loadHistory(), loadActive(), loadGym(), loadDismissedAdvice()]).then(
         async ([nextProfile, nextProgram, nextHistory, nextActive, gym, dismissedIds]) => {
           if (!live) return;
+          const extraIds = await allowedCustomIds();
           let program = nextProgram;
-          if (nextProfile && gym && (!program || !programFits(program, gym.availableEquipment, nextProfile.goal, nextProfile.excludedExercises))) {
+          const fits = Boolean(program && nextProfile && gym && programFits(program, gym.availableEquipment, nextProfile.goal, nextProfile.excludedExercises, nextProfile.experience, extraIds));
+          if (nextPlanAction(Boolean(nextActive), fits) === "regenerate" && nextProfile && gym) {
             program = await rebuildProgram(nextProfile, gym.availableEquipment);
           }
           if (!live) return;
@@ -182,14 +187,13 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-        <p className="mt-6 text-[13px] text-muted">{flow.feelAsk}</p>
+        <p className="mt-6 text-[13px] text-muted">{teachCopy(locale).addressAsk}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => {
               setFeel("woman");
               applyFeel("woman");
-              setBody((current) => (current.sex ? current : { ...current, sex: "woman" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${choiceClass(feel === "woman")}`}
           >
@@ -200,12 +204,33 @@ export default function HomePage() {
             onClick={() => {
               setFeel("man");
               applyFeel("man");
-              setBody((current) => (current.sex ? current : { ...current, sex: "man" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${choiceClass(feel === "man")}`}
           >
             {flow.feelMan}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFeel("skip");
+              applyFeel(undefined);
+            }}
+            className={`col-span-2 h-14 rounded-[14px] text-[17px] font-semibold ${choiceClass(feel === "skip")}`}
+          >
+            {teachCopy(locale).preferNot}
+          </button>
+        </div>
+        <p className="mt-6 text-[13px] text-muted">{teachCopy(locale).experience}</p>
+        <div className="mt-3 grid gap-2">
+          {([
+            ["beginner", teachCopy(locale).newLifter],
+            ["intermediate", teachCopy(locale).someExperience],
+            ["advanced", teachCopy(locale).experienced],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setExperience(id)} className={`h-12 rounded-[14px] text-[15px] font-semibold ${choiceClass(experience === id)}`}>
+              {label}
+            </button>
+          ))}
         </div>
         <p className="mt-6 text-[13px] text-muted">{flow.trainingDays}</p>
         <div className="mt-3 grid grid-cols-4 gap-2">
@@ -220,13 +245,14 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-        <BodyForm hideSex showActivityNote={false} draft={body} onChange={setBody} />
-        {(!name.trim() || !feel || !goal || !body.age || !body.heightCm || !body.weightKg || !body.activity) && (
+        <BodyForm hideSex={false} showActivityNote={false} draft={body} onChange={setBody} />
+        {(!name.trim() || !feel || !goal || !body.sex || !body.age || !body.heightCm || !body.weightKg || !body.activity) && (
           <p className="mt-6 text-[15px] text-muted">
             {`${flow.stillNeeded}: ${[
               !name.trim() ? flow.yourName : "",
               !goal ? flow.yourGoal : "",
-              !feel ? flow.feelAsk : "",
+              !feel ? teachCopy(locale).addressAsk : "",
+              !body.sex ? lifeCopy(locale).sex : "",
               !body.age ? lifeCopy(locale).age : "",
               !body.heightCm ? lifeCopy(locale).heightCm : "",
               !body.weightKg ? lifeCopy(locale).weightKg : "",
@@ -238,7 +264,7 @@ export default function HomePage() {
         )}
         <button
           type="button"
-          disabled={!name.trim() || !feel || !goal || !energyPlan({
+          disabled={!name.trim() || !feel || !goal || !body.sex || !energyPlan({
             age: Number(body.age),
             sex: body.sex ?? undefined,
             heightCm: Number(body.heightCm),
@@ -253,14 +279,14 @@ export default function HomePage() {
               id: "local-user",
               name: name.trim(),
               goal: goal ?? "muscle_gain",
-              experience: "beginner",
+              experience,
               daysPerWeek: days,
               sessionDurationMinutes: 45,
               trainingPreference: "machines",
               bodyFocus: "balanced",
               excludedExercises: [],
               limitations: [],
-              feel: feel ?? "man",
+              feel: feel === "woman" || feel === "man" ? feel : undefined,
               age: Number(body.age),
               sex: body.sex ?? undefined,
               heightCm: Number(body.heightCm),
@@ -396,9 +422,9 @@ export default function HomePage() {
               {sessionDone ? <DoneCheck /> : null}
             </h2>
             <p className="mt-2 text-[15px] font-semibold tabular-nums text-lime">{exercisePercent}%</p>
-            <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
+            <MuscleSplit day={today} />
             <SessionMoves day={today} />
-            <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: muscleLine(today, locale) })}</p>
+            <p className="mt-2 text-[14px] text-muted">{format(guide.whyInPlan, { focus: mainMuscleLine(today, locale) })}</p>
           </div>
           {!active && (
             <button
@@ -501,31 +527,73 @@ export default function HomePage() {
 
 function SessionMoves({ day }: { day: WorkoutDay }) {
   const { locale, flow, guide } = useCopy();
-  const [open, setOpen] = useState(false);
+  const teach = teachCopy(locale);
+  const bands = [
+    ["main", teach.primary],
+    ["back", teach.backAccessory],
+    ["arm", teach.armAccessory],
+    ["core", teach.coreAccessory],
+  ] as const;
   const trainsAbs = day.exercises.some((slot) => getExercise(slot.exerciseId)?.primaryMuscles.includes("abs"));
   return (
     <div className="mt-3">
-      <button type="button" onClick={() => setOpen((current) => !current)} className="text-[14px] font-semibold text-lime">
-        {open ? flow.hideMoves : flow.showMoves}
-      </button>
-      {open && trainsAbs ? <p className="mt-3 text-[14px] text-muted">{guide.absEvery}</p> : null}
-      {open ? <ul className="mt-3 space-y-3">
-        {day.exercises.map((slot) => {
-          const exercise = getExercise(slot.exerciseId);
-          const muscle = exercise?.primaryMuscles[0];
-          return (
-            <li key={slot.exerciseId} className="flex items-center justify-between gap-3">
-              <span className="min-w-0">
-                <span className="block truncate text-[15px] font-semibold">{exerciseName(locale, slot.exerciseId)}</span>
-                {muscle ? <span className="mt-0.5 block truncate text-[13px] text-muted">{muscleName(locale, muscle)}</span> : null}
-              </span>
-              <span className="shrink-0 rounded-full bg-lime px-2.5 py-1 text-[13px] font-semibold tabular-nums text-graphite">
-                {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
-              </span>
-            </li>
-          );
-        })}
-      </ul> : null}
+      {trainsAbs ? <p className="text-[14px] text-muted">{guide.absEvery}</p> : null}
+      {bands.map(([band, label]) => {
+        const rows = day.exercises.filter((slot) => {
+          if (slot.accessoryType === "arms") return band === "arm";
+          if (slot.accessoryType === "core") return band === "core";
+          if (slot.accessoryType === "back") return band === "back";
+          if (slot.role === "main") return band === "main";
+          return accessoryBand(day, slot) === band;
+        });
+        if (rows.length === 0) return null;
+        return (
+          <div key={band} className="mt-3">
+            <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{label}</p>
+            <ul className="mt-2 space-y-3">
+              {rows.map((slot) => (
+                <li key={slot.exerciseId} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-[15px] font-semibold">{exerciseName(locale, slot.exerciseId)}</span>
+                  <span className="shrink-0 rounded-full bg-lime px-2.5 py-1 text-[13px] font-semibold tabular-nums text-graphite">
+                    {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {day.exercises.some((slot) => accessoryBand(day, slot) !== "main") ? (
+        <p className="mt-3 text-[14px] text-muted">{teach.whyAccessory}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function MuscleSplit({ day }: { day: WorkoutDay }) {
+  const { locale } = useCopy();
+  const teach = teachCopy(locale);
+  const main = new Set<string>();
+  const extra = new Set<string>();
+  for (const slot of day.exercises) {
+    const exercise = getExercise(slot.exerciseId);
+    const bucket = slotRole(day, slot) === "accessory" ? extra : main;
+    for (const id of exercise?.primaryMuscles ?? []) bucket.add(muscleName(locale, id));
+  }
+  return (
+    <div className="mt-2 space-y-1 text-[15px]">
+      {main.size > 0 ? (
+        <p>
+          <span className="text-muted">{teach.primary} </span>
+          <span className="text-muscle">{[...main].join(" · ")}</span>
+        </p>
+      ) : null}
+      {extra.size > 0 ? (
+        <p>
+          <span className="text-muted">{teach.accessory} </span>
+          <span className="text-muscle-soft">{[...extra].join(" · ")}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -541,6 +609,14 @@ function workingSets(day: WorkoutDay): number {
 
 function muscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): string {
   const trained = day.exercises.flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
+  const ids = trained.length > 0 ? trained : day.targetMuscles;
+  return [...new Set(ids)].map((id) => muscleName(locale, id)).join(" · ");
+}
+
+function mainMuscleLine(day: WorkoutDay, locale: Parameters<typeof muscleName>[0]): string {
+  const trained = day.exercises
+    .filter((slot) => slotRole(day, slot) === "main")
+    .flatMap((slot) => getExercise(slot.exerciseId)?.primaryMuscles ?? []);
   const ids = trained.length > 0 ? trained : day.targetMuscles;
   return [...new Set(ids)].map((id) => muscleName(locale, id)).join(" · ");
 }

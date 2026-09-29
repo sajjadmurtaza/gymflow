@@ -39,7 +39,7 @@ describe("dexie upgrade", () => {
     legacy.close();
 
     await db.open();
-    expect(db.verno).toBe(11);
+    expect(db.verno).toBe(12);
     expect(await db.routineTasks.count()).toBe(0);
     expect(await db.dailySummaries.count()).toBe(0);
     expect(await db.waterEntries.get("water")).toMatchObject({ amountMl: 250 });

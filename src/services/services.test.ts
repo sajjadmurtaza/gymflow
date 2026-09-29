@@ -10,8 +10,15 @@ import {
   headlineFor,
   localizePlanName,
   machinesForFocus,
+  accessoryBand,
+  getBestSet,
+  getLastPerformedAt,
+  getPreviousSet,
+  nextPlanAction,
   previousLoad,
+  previousPerformance,
   programFits,
+  slotRole,
   readWorkoutSlug,
   recoveryExercises,
   seedOpenLoad,
@@ -23,6 +30,8 @@ import { elapsedMs, elapsedSeconds, formatClock, heldElapsedMs, remainingMinutes
 import {
   adviceDay,
   adviceTimerStart,
+  allowedCustomIds,
+  customReady,
   clearActive,
   dismissAdviceId,
   dismissCoach,
@@ -37,12 +46,14 @@ import {
   mondayIndex,
   saveGym,
   rebuildProgram,
+  weekdaysFor,
   resetApplication,
   saveActive,
   saveCompleted,
+  saveCustomExercise,
   saveProfile,
 } from "@/services/storage";
-import type { WorkoutSession } from "@/types";
+import type { EquipmentId, WorkoutDay, WorkoutSession } from "@/types";
 
 describe("timing and history math", () => {
   it("counts rest, elapsed time, and remaining minutes", () => {
@@ -57,16 +68,15 @@ describe("timing and history math", () => {
     expect(remainingMs(5_000, 1_000)).toBe(4_000);
     expect(remainingMs(1_000, 5_000)).toBe(0);
     expect(formatClock(61)).toBe("01:01");
-    expect(weightStep("dumbbell_curl")).toBe(2);
-    expect(weightStep("kettlebell_swing")).toBe(2);
+    expect(weightStep("dumbbell_curl")).toBe(1);
     expect(weightStep("machine_chest_press")).toBe(5);
     expect(weightStep("lat_pulldown")).toBe(5);
     expect(weightStep("leg_press")).toBe(5);
     expect(weightStep("hack_squat")).toBe(5);
-    expect(weightStep("pec_deck")).toBe(5);
-    expect(weightStep("cable_row")).toBe(5);
-    expect(weightStep("overhead_press")).toBe(5);
+    expect(weightStep("pec_deck_fly")).toBe(5);
+    expect(weightStep("cable_row")).toBe(2.5);
     expect(weightStep("barbell_squat")).toBe(2.5);
+    expect(weightStep("not-a-lift")).toBe(2.5);
     expect(starterWeightKg("dumbbell_curl")).toBe(6);
     expect(starterWeightKg("preacher_curl")).toBe(6);
     expect(starterWeightKg("barbell_squat")).toBe(20);
@@ -145,6 +155,60 @@ describe("timing and history math", () => {
   });
 });
 
+describe("history readers", () => {
+  const day = (muscles: WorkoutDay["targetMuscles"]): WorkoutDay => ({
+    id: "day",
+    name: "Day",
+    exercises: [],
+    estimatedDurationMinutes: 20,
+    targetMuscles: muscles,
+  });
+
+  it("reads roles and the last session from history", () => {
+    const pull = day(["upper_back", "lats"]);
+    expect(slotRole(pull, { exerciseId: "missing" })).toBe("main");
+    expect(slotRole(pull, { exerciseId: "dumbbell_curl", role: "accessory" })).toBe("accessory");
+    expect(slotRole(pull, { exerciseId: "lat_pulldown" })).toBe("main");
+    expect(slotRole(day(["biceps"]), { exerciseId: "dumbbell_curl" })).toBe("main");
+    expect(slotRole(pull, { exerciseId: "dumbbell_curl" })).toBe("accessory");
+    expect(slotRole(pull, { exerciseId: "floor_crunch" })).toBe("accessory");
+    expect(slotRole(day(["chest"]), { exerciseId: "lat_pulldown" })).toBe("main");
+    expect(accessoryBand(pull, { exerciseId: "lat_pulldown" })).toBe("main");
+    expect(accessoryBand(pull, { exerciseId: "missing", role: "accessory" })).toBe("arm");
+    expect(accessoryBand(pull, { exerciseId: "floor_crunch", role: "accessory" })).toBe("core");
+    expect(accessoryBand(pull, { exerciseId: "dumbbell_curl", role: "accessory" })).toBe("arm");
+    expect(accessoryBand(pull, { exerciseId: "single_arm_dumbbell_row", role: "accessory" })).toBe("back");
+    expect(previousPerformance([], "lat_pulldown")).toBeNull();
+    expect(getLastPerformedAt([], "lat_pulldown")).toBeNull();
+    expect(getPreviousSet([], "lat_pulldown", 0)).toBeNull();
+    expect(getBestSet([], "lat_pulldown")).toBeNull();
+    const light = finishedWorkout(
+      { session: { id: "s", programId: "p", workoutDayId: "d", gymProfileId: "g", startedAt: new Date("2026-09-01"), exercises: [] } },
+      "lat_pulldown",
+      "2026-09-01T10:00:00Z",
+      [{ weightKg: 30, reps: 10 }],
+    );
+    const heavy = finishedWorkout(
+      { session: light },
+      "lat_pulldown",
+      "2026-09-08T10:00:00Z",
+      [
+        { weightKg: 40, reps: 8 },
+        { weightKg: 45, reps: 6 },
+      ],
+    );
+    const bare = { ...light, id: "bare", completedAt: undefined, exercises: [] };
+    const openLoad = { ...light, id: "open", completedAt: undefined };
+    expect(previousPerformance([bare, openLoad], "lat_pulldown")?.at).toEqual(openLoad.startedAt);
+    expect(previousPerformance([light, heavy], "lat_pulldown")?.sets).toHaveLength(2);
+    expect(getLastPerformedAt([heavy], "lat_pulldown")?.toISOString()).toContain("2026-09-08");
+    expect(getPreviousSet([heavy], "lat_pulldown", 1)?.weightKg).toBe(45);
+    expect(getPreviousSet([heavy], "lat_pulldown", 4)).toBeNull();
+    expect(getBestSet([{ ...light, exercises: [] }, heavy, light], "lat_pulldown")?.weightKg).toBe(45);
+    expect(nextPlanAction(false, true)).toBe("keep-plan");
+  });
+});
+
 describe("local storage", () => {
   it("saves a profile, a program, an active workout, and history", async () => {
     const now = new Date();
@@ -166,6 +230,10 @@ describe("local storage", () => {
     expect(saved?.id).toBe("local-user");
     const program = await rebuildProgram(saved!, ["dumbbell", "bench", "chest_press_machine", "bodyweight"]);
     expect(program.days.length).toBe(3);
+    expect(weekdaysFor(5)).toEqual([0, 1, 2, 4, 5]);
+    expect(program.generationSnapshot?.catalogVersion).toBeGreaterThan(0);
+    expect(program.generationSnapshot?.experience).toBe("beginner");
+    expect(program.schedule?.monday).toBeTruthy();
     expect((await loadProgram())?.id).toBe("active-program");
     expect(mondayIndex(new Date(2026, 8, 27))).toBe(6);
     expect(mondayIndex(new Date(2026, 8, 28))).toBe(0);
@@ -492,6 +560,112 @@ describe("local storage", () => {
     await getPersonalBest(EXERCISES[0]!.id);
     await clearActive();
     expect(await loadActive()).toBeUndefined();
+  });
+
+  it("stores a custom lift and refuses an impossible finished set", async () => {
+    await resetApplication();
+    const now = new Date();
+    const profile = {
+      id: "local-user",
+      name: "Alex",
+      goal: "muscle_gain" as const,
+      experience: "beginner" as const,
+      daysPerWeek: 3,
+      sessionDurationMinutes: 45,
+      trainingPreference: "machines" as const,
+      bodyFocus: "balanced" as const,
+      excludedExercises: [],
+      limitations: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    const ready = {
+      id: "custom-row",
+      name: "My row",
+      source: "custom" as const,
+      movementPattern: "horizontal_pull" as const,
+      primaryMuscles: ["lats" as const],
+      equipment: ["dumbbell" as const],
+      trackingType: "weight_reps" as const,
+      allowInPlans: true,
+      createdAt: now,
+    };
+    await saveCustomExercise(ready);
+    await saveCustomExercise({ ...ready, id: "name-only", movementPattern: null, primaryMuscles: [], equipment: [], allowInPlans: false });
+    await saveCustomExercise({ ...ready, id: "no-pattern", movementPattern: null, allowInPlans: true });
+    await saveCustomExercise({ ...ready, id: "no-muscle", primaryMuscles: [], allowInPlans: true });
+    await saveCustomExercise({ ...ready, id: "no-gear", equipment: [], allowInPlans: true });
+    expect(customReady({ ...ready, allowInPlans: false })).toBe(false);
+    expect(customReady({ ...ready, movementPattern: null })).toBe(false);
+    expect(customReady({ ...ready, primaryMuscles: [] })).toBe(false);
+    expect(customReady({ ...ready, equipment: [] })).toBe(false);
+    expect(customReady(ready)).toBe(true);
+    expect(await allowedCustomIds()).toEqual(["custom-row"]);
+    const built = await rebuildProgram(profile, ["dumbbell", "bodyweight"], "missing-gym");
+    expect(built.generationSnapshot?.allowedCustomExerciseIds).toContain("custom-row");
+    const gym = await loadGym();
+    const stamp = new Date();
+    await saveGym({ id: "other-gym", name: "Hotel", availableEquipment: ["bodyweight"], machineSetups: [], isDefault: false, createdAt: stamp, updatedAt: stamp });
+    await saveGym({ ...gym!, isDefault: true, updatedAt: stamp });
+    await saveGym({ ...gym!, isDefault: false });
+    expect(programFits(built, ["dumbbell", "bodyweight"], "muscle_gain", [], "advanced")).toBe(false);
+    expect(programFits(built, ["dumbbell", "bodyweight"], "muscle_gain", [], "beginner", ["other"])).toBe(false);
+    expect(programFits({ ...built, generationSnapshot: undefined }, ["dumbbell", "bodyweight"])).toBe(false);
+    expect(programFits({ ...built, generationSnapshot: { ...built.generationSnapshot!, catalogVersion: 0 } }, ["dumbbell", "bodyweight"])).toBe(false);
+    const slot = built.days[0]!.exercises[0]!;
+    const gear = ["dumbbell", "bodyweight"] as EquipmentId[];
+    const customs = built.generationSnapshot?.allowedCustomExerciseIds ?? [];
+    const withDays = (days: typeof built.days) => programFits({ ...built, days }, gear, "muscle_gain", [], "beginner", customs);
+    expect(withDays([{ ...built.days[0]!, exercises: [{ ...slot, exerciseId: "missing" }] }])).toBe(false);
+    expect(withDays([{ ...built.days[0]!, exercises: [{ ...slot, sets: 1 }] }])).toBe(false);
+    const press = EXERCISES.find((exercise) => exercise.id === "machine_chest_press");
+    const echoed = EXERCISES.find((exercise) => exercise.equipment.includes("dumbbell") && exercise.primaryMuscles.includes(press!.primaryMuscles[0]!));
+    if (press && echoed) {
+      expect(
+        withDays([
+          {
+            ...built.days[0]!,
+            targetMuscles: press.primaryMuscles,
+            exercises: [press, echoed].map((exercise) => ({ ...slot, exerciseId: exercise.id })),
+          },
+        ]),
+      ).toBe(false);
+    }
+    expect(
+      programFits(
+        { ...built, days: [{ ...built.days[0]!, exercises: [{ ...slot, exerciseId: "custom-row" }] }] },
+        ["dumbbell", "bodyweight"],
+        "muscle_gain",
+        [],
+        "beginner",
+        ["custom-row"],
+      ),
+    ).toBe(false);
+    const session: WorkoutSession = {
+      id: "done",
+      programId: "active-program",
+      workoutDayId: "day",
+      gymProfileId: "main-gym",
+      startedAt: now,
+      completedAt: now,
+      exercises: [{ exerciseId: "dumbbell_curl", performedExerciseId: "dumbbell_curl", wasSwapped: false, sets: [{ setNumber: 1, weightKg: 10, reps: 8, completedAt: now }] }],
+    };
+    await saveCompleted(session);
+    await expect(saveCompleted({ ...session, id: "heavy", exercises: [{ ...session.exercises[0]!, sets: [{ setNumber: 1, weightKg: 600, reps: 8, completedAt: now }] }] })).rejects.toThrow("outside GymFlow limits");
+    await expect(
+      saveCompleted({
+        ...session,
+        id: "unknown",
+        exercises: [{ ...session.exercises[0]!, performedExerciseId: "not-real", sets: [{ setNumber: 1, weightKg: 10, reps: 8, completedAt: now }] }],
+      }),
+    ).rejects.toThrow("outside GymFlow limits");
+    await expect(
+      saveCompleted({
+        ...session,
+        id: "draft-custom",
+        exercises: [{ ...session.exercises[0]!, performedExerciseId: "name-only", sets: [{ setNumber: 1, weightKg: 10, reps: 8, completedAt: now }] }],
+      }),
+    ).rejects.toThrow("outside GymFlow limits");
   });
 
   it("resets only this app", async () => {

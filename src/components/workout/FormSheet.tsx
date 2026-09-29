@@ -1,6 +1,7 @@
 "use client";
 
 import { getExercise } from "@/data/exercises/catalog";
+import { howKey, sceneForExercise } from "@/components/visuals/ExerciseScene";
 import { muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 
@@ -18,7 +19,9 @@ export function FormSheet({
   const { copy, flow, guide, locale } = useCopy();
   const exercise = getExercise(exerciseId);
   const setup = exercise?.setupInstructions ?? [];
-  const steps = guide.howChest.split("|");
+  const steps = exercise?.formCues?.length
+    ? exercise.formCues
+    : guide[howKey(sceneForExercise(exerciseId))].split("|");
 
   return (
     <>
@@ -47,7 +50,7 @@ export function FormSheet({
               {copy.workoutSetup}
             </p>
             <ul className="space-y-2">
-              {(setup.length > 0 ? steps : setup).map((line) => (
+              {setup.map((line) => (
                 <li key={line} className="text-sm text-zinc-200">
                   {line}
                 </li>

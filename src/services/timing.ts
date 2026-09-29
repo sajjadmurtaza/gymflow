@@ -1,3 +1,5 @@
+import { getExercise } from "@/data/exercises/catalog";
+import { EQUIPMENT_LIMITS, getExerciseLoadRules } from "@/engines/load-rules";
 import type { RepRange } from "@/types";
 
 export interface PlannedSlot {
@@ -60,19 +62,9 @@ export function remainingMinutes(
 }
 
 export function weightStep(exerciseId: string): number {
-  if (exerciseId.includes("dumbbell") || exerciseId.includes("kettlebell")) return 2;
-  if (
-    exerciseId.includes("machine") ||
-    exerciseId.includes("press") ||
-    exerciseId.includes("pulldown") ||
-    exerciseId.includes("leg_") ||
-    exerciseId.includes("hack") ||
-    exerciseId.includes("pec") ||
-    exerciseId.includes("cable")
-  ) {
-    return 5;
-  }
-  return 2.5;
+  const exercise = getExercise(exerciseId);
+  if (!exercise) return EQUIPMENT_LIMITS.barbell.step;
+  return getExerciseLoadRules(exercise).step;
 }
 
 export function starterWeightKg(exerciseId: string): number {

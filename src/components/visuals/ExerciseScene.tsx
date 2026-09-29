@@ -51,7 +51,7 @@ const SPECIFIC: EquipmentId[] = [
 
 export function sceneForExercise(id: string): SceneKind {
   if (id.includes("fly") || id.includes("pec")) return "fly";
-  if (id.includes("pulldown") || id === "pull_up") return "pulldown";
+  if (id.includes("pulldown") || id === "pull_up" || id.includes("shrug") || id.includes("face_pull")) return "pulldown";
   if (id.includes("row") || id.includes("superman")) return "row";
   if (id.includes("lateral")) return "raise";
   if (id.includes("shoulder") || id.includes("overhead_press") || id.includes("overhead_tricep")) return "shoulder";

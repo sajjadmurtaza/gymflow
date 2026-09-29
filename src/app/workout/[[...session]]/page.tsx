@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ExerciseScene, howKey, primaryEquipment, sceneForExercise } from "@/components/visuals/ExerciseScene";
+import { ExerciseFormGuide } from "@/components/workout/ExerciseFormGuide";
+import { ExerciseScene, howKey, sceneForExercise } from "@/components/visuals/ExerciseScene";
 import { EquipmentIcon } from "@/components/visuals/EquipmentIcon";
-import { getExercise } from "@/data/exercises/catalog";
+import { getExercise, trackingOf } from "@/data/exercises/catalog";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { barClass, sheetClass } from "@/components/shell/AppShell";
 import type { ActiveWorkoutRecord } from "@/services/storage";
+import { getExerciseLoadRules, validateRestSeconds, validateSet } from "@/engines/load-rules";
 import { findSubstitutions } from "@/engines/substitution";
 import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
@@ -17,6 +19,7 @@ import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/t
 import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad } from "@/services/session-plan";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
+import { describeSetError, teachCopy } from "@/i18n/teach";
 import { summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
   formatClock,
@@ -59,7 +62,6 @@ function WorkoutScreen() {
   const [equipment, setEquipment] = useState<EquipmentId[]>([]);
   const [closedRestAt, setClosedRestAt] = useState<number | null>(null);
   const stampRef = useRef(0);
-  const [tab, setTab] = useState<"movement" | "muscles" | "setup">("movement");
   const [swapOpen, setSwapOpen] = useState(false);
   const [doneStats, setDoneStats] = useState<ReturnType<typeof summarizeSessions> | null>(null);
   const [coach, setCoach] = useState(false);
@@ -231,9 +233,24 @@ function WorkoutScreen() {
     setDraftExerciseId(exerciseId);
     setBackrestDraft(value);
   }
-  const timed = exercise?.movementPattern === "cardio";
+  const tracking = exercise ? trackingOf(exercise).trackingType : "weight_reps";
+  const timed = tracking === "duration";
+  const loadRules = exercise ? getExerciseLoadRules(exercise) : null;
+  const setCheck = exercise
+    ? validateSet({
+        exercise: { ...exercise, trackingType: tracking },
+        weight: record.draftWeightKg,
+        reps: record.draftReps,
+        assistanceKg: tracking === "assisted_reps" ? record.draftWeightKg : undefined,
+        durationMinutes: timed ? record.draftReps : undefined,
+      })
+    : null;
+  const weightIssue = setCheck?.errors.find((issue) => issue.field === "weight" || issue.field === "assistance");
+  const repIssue = setCheck?.errors.find((issue) => issue.field === "reps" || issue.field === "duration");
   const completed = log?.sets.length ?? 0;
   const life = lifeCopy(locale);
+  const teach = teachCopy(locale);
+  const armAddOn = slot.accessoryType === "arms" || slot.reason === "arms";
   const restOpen = record.restStartedAt !== null && record.restStartedAt !== closedRestAt;
   const prior = lastLog(history, exerciseId);
   const loggedSets = log?.sets ?? [];
@@ -258,12 +275,19 @@ function WorkoutScreen() {
   }
 
   function completeSet() {
-    if (!log) return;
+    if (!log || !setCheck?.valid) return;
     const nextLog: ExerciseLog = {
       ...log,
       sets: [
         ...log.sets,
-        { setNumber: log.sets.length + 1, weightKg: record!.draftWeightKg, reps: record!.draftReps, completedAt: new Date() },
+        {
+          setNumber: log.sets.length + 1,
+          weightKg: tracking === "assisted_reps" || tracking === "bodyweight_reps" || tracking === "reps_only" || timed ? 0 : record!.draftWeightKg,
+          reps: record!.draftReps,
+          assistanceKg: tracking === "assisted_reps" ? record!.draftWeightKg : undefined,
+          durationMinutes: timed ? record!.draftReps : undefined,
+          completedAt: new Date(),
+        },
       ],
     };
     const exercises = record!.session.exercises.map((item, itemIndex) => (itemIndex === index ? nextLog : item));
@@ -292,11 +316,13 @@ function WorkoutScreen() {
       completedAt: new Date(stampRef.current),
       pausedMs: (record!.totalPausedMs ?? 0) + openPause,
     };
-    void saveCompleted(finished).then(async () => {
-      await clearActive();
-      const all = await loadHistory();
-      setDoneStats(summarizeSessions(all));
-    });
+    void saveCompleted(finished)
+      .then(async () => {
+        await clearActive();
+        const all = await loadHistory();
+        setDoneStats(summarizeSessions(all));
+      })
+      .catch(() => undefined);
   }
 
   function togglePause() {
@@ -332,7 +358,12 @@ function WorkoutScreen() {
   }
 
   const matches = swapOpen ? findSubstitutions(exerciseId, equipment, 4) : [];
-  const steps = guide[howKey(sceneForExercise(exerciseId))].split("|");
+  const steps = exercise?.instructions
+    ? [...exercise.instructions.setup, ...exercise.instructions.execution]
+    : exercise?.formCues?.length
+      ? exercise.formCues
+      : guide[howKey(sceneForExercise(exerciseId))].split("|");
+  const mistakes = exercise?.instructions?.mistakes ?? exercise?.commonMistakes ?? [];
 
   return (
     <main className="min-h-screen px-5 pb-28 pt-6">
@@ -393,24 +424,20 @@ function WorkoutScreen() {
           </ul>
         </section>
       )}
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={() => goTo(index - 1)}
-          className="h-12 flex-1 rounded-[14px] bg-surface text-[15px] font-semibold disabled:opacity-40"
-        >
-          {flow.previousExercise}
-        </button>
-        <button
-          type="button"
-          disabled={index >= record.slots.length - 1}
-          onClick={() => goTo(index + 1)}
-          className="h-12 flex-1 rounded-[14px] bg-lime text-[15px] font-semibold text-graphite disabled:opacity-40"
-        >
-          {flow.nextExercise}
-        </button>
-      </div>
+      <ol className="mt-4 space-y-1">
+        <li className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{teach.workoutList}</li>
+        {record.slots.map((item, itemIndex) => {
+          const id = record.session.exercises[itemIndex]?.performedExerciseId ?? item.exerciseId;
+          const finished = (record.session.exercises[itemIndex]?.sets.length ?? 0) >= item.sets;
+          return (
+            <li key={`${id}-${itemIndex}`}>
+              <button type="button" onClick={() => goTo(itemIndex)} className={`text-left text-[15px] ${itemIndex === index ? "font-semibold text-lime" : "text-muted"}`}>
+                {finished ? "✓" : itemIndex === index ? "●" : "○"} {exerciseName(locale, id)}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
       <div className="mt-3 flex items-center justify-between gap-3">
         <SessionElapsed
           record={record}
@@ -428,75 +455,67 @@ function WorkoutScreen() {
       <p className="mt-1 text-[15px] text-muscle">
         {exercise?.primaryMuscles.map((id) => muscleName(locale, id)).join(" · ")}
       </p>
-      <div className="mt-3 overflow-hidden rounded-[20px]">
-        <ExerciseScene id={exerciseId} className="aspect-[4/3] w-full object-cover" />
-      </div>
-      <p className="mt-2 text-[13px] text-muted">{guide.findMachine}</p>
-      <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
-        {(exercise?.equipment.length ? exercise.equipment : [primaryEquipment(exerciseId)]).map((gear) => (
-          <div key={gear} className="w-24 overflow-hidden rounded-[10px]">
-            <EquipmentIcon id={gear} />
-          </div>
-        ))}
-        <p className="text-[14px]">{guide.usuallyLooks}</p>
-      </div>
-
-      <div className="mt-4 grid grid-cols-3 text-center text-[14px]">
-        {(["movement", "muscles", "setup"] as const).map((item) => (
-          <button key={item} type="button" className={`h-11 ${tab === item ? "border-b-2 border-lime" : "text-muted"}`} onClick={() => setTab(item)}>
-            {item === "movement" ? copy.workoutMovement : item === "muscles" ? copy.workoutMuscles : copy.workoutSetup}
-          </button>
-        ))}
-      </div>
-
-      {tab === "muscles" && (
-        <div className="mt-4 space-y-2 text-[15px]">
-          <p><span className="text-muscle">●●●</span> {exercise?.primaryMuscles.map((id) => muscleName(locale, id)).join(", ")}</p>
-          <p className="text-muscle-soft">●● {exercise?.secondaryMuscles.map((id) => muscleName(locale, id)).join(", ") || copy.workoutSupporting}</p>
+      {armAddOn ? <p className="mt-2 text-[14px] text-muted">{teach.whyAccessory}</p> : null}
+      {exercise?.loadMeaning === "per_side" || exercise?.sideTracking === "per_side" || exercise?.trackingSide === "both" ? (
+        <p className="mt-2 text-[14px] text-muted">{teach.perSide}</p>
+      ) : null}
+      <p id="how-to" className="mt-4 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.howTo}</p>
+      {exercise?.formGuide ? (
+        <ExerciseFormGuide
+          guide={exercise.formGuide}
+          setup={exercise.instructions?.setup ?? []}
+          movement={exercise.instructions?.execution ?? []}
+          mistakes={mistakes}
+          setupLabel={copy.workoutSetup}
+          movementLabel={copy.workoutMovement}
+          mistakesLabel={teach.mistakes}
+        />
+      ) : (
+        <div className="mt-3 space-y-2 text-[15px]">
+          <p className="text-[13px] uppercase tracking-[0.12em] text-muted">
+            {exercise?.contentStatus === "reviewed" && exercise.instructions ? teach.detailedGuide : teach.basicGuide}
+          </p>
+          {steps.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {mistakes.map((line) => (
+            <p key={line}>✕ {line}</p>
+          ))}
         </div>
       )}
-      {tab === "setup" && (
-        <div className="mt-4 space-y-3 text-[15px]">
-          {exercise?.equipment.every((id) => id === "bodyweight") ? (
-            <p>{flow.noMachineSetup}</p>
-          ) : (
-            <>
-              <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-muted">
-                {seat.trim() || backrest.trim() ? flow.lastSetupTitle : flow.machineSetup}
-              </p>
-              <p className="text-muted">
-                {seat.trim() || backrest.trim() ? flow.lastSetupWhy : flow.setupFirst}
-              </p>
-              <label className="block">
-                {flow.seatPosition}
-                <input
-                  value={seat}
-                  placeholder={flow.addPosition}
-                  onChange={(event) => editSeat(event.target.value)}
-                  onBlur={() => void remember(exerciseId, seat, backrest)}
-                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
-                />
-              </label>
-              <label className="block">
-                {flow.backrestPosition}
-                <input
-                  value={backrest}
-                  placeholder={flow.addPosition}
-                  onChange={(event) => editBackrest(event.target.value)}
-                  onBlur={() => void remember(exerciseId, seat, backrest)}
-                  className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
-                />
-              </label>
-              <p className="text-[14px] text-muted">{flow.setupMark}</p>
-              {seat.trim() || backrest.trim() ? null : <p className="text-[14px] text-muted">{flow.setupOptional}</p>}
-            </>
-          )}
-          {steps.map((line, index) => (
-            <p key={line}>
-              <span className="me-2 text-lime">{index + 1}</span>
-              {line}
-            </p>
-          ))}
+
+      <p className="mt-6 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.findMachine}</p>
+      <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
+        <div className="w-20 shrink-0 overflow-hidden rounded-[10px]">
+          <ExerciseScene id={exerciseId} className="aspect-square w-full object-cover" />
+        </div>
+        <div>
+          <p className="text-[14px]">{guide.usuallyLooks}</p>
+          <p className="mt-1 text-[13px] text-muted">{guide.findMachine}</p>
+        </div>
+      </div>
+      {exercise?.equipment.every((id) => id === "bodyweight") ? null : (
+        <div className="mt-3 space-y-3 text-[15px]">
+          <label className="block">
+            {flow.seatPosition}
+            <input
+              value={seat}
+              placeholder={flow.addPosition}
+              onChange={(event) => editSeat(event.target.value)}
+              onBlur={() => void remember(exerciseId, seat, backrest)}
+              className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+            />
+          </label>
+          <label className="block">
+            {flow.backrestPosition}
+            <input
+              value={backrest}
+              placeholder={flow.addPosition}
+              onChange={(event) => editBackrest(event.target.value)}
+              onBlur={() => void remember(exerciseId, seat, backrest)}
+              className="mt-1 h-12 w-full rounded-[12px] bg-surface px-3 text-ink placeholder:text-muted"
+            />
+          </label>
         </div>
       )}
 
@@ -505,9 +524,13 @@ function WorkoutScreen() {
           record={record}
           completed={completed}
           onDone={() => setClosedRestAt(record.restStartedAt)}
-          onAdd={() => commit({ ...record, restDurationSeconds: record.restDurationSeconds + 30 })}
+          onAdd={() => {
+            const next = record.restDurationSeconds + 30;
+            if (!validateRestSeconds(next).valid) return;
+            commit({ ...record, restDurationSeconds: next });
+          }}
           onSkip={() => commit({ ...record, restStartedAt: null })}
-          onSetup={() => setTab("setup")}
+          onSetup={() => document.getElementById("how-to")?.scrollIntoView({ behavior: "smooth" })}
         />
       ) : (
         <>
@@ -517,9 +540,31 @@ function WorkoutScreen() {
           {timed ? (
             <p className="mt-3 text-[15px] text-muted">{flow.easyCardio}</p>
           ) : prior ? (
-            <p className="mt-3 text-[15px] text-muted">
-              {copy.workoutLast}: {prior.sets.map((set) => `${set.weightKg > 0 ? `${set.weightKg} ${copy.workoutUnit} · ` : ""}${set.reps}`).join(" · ")}
-            </p>
+            <div className="mt-4 overflow-hidden rounded-[16px] bg-surface">
+              <div className="grid grid-cols-3 px-3 py-2 text-[12px] uppercase tracking-[0.12em] text-muted">
+                <span>{teach.set}</span>
+                <span>{teach.previous}</span>
+                <span>{teach.today}</span>
+              </div>
+              {Array.from({ length: slot.sets }, (_, setIndex) => {
+                const old = prior.sets[setIndex];
+                const now = loggedSets[setIndex];
+                return (
+                  <button
+                    key={setIndex}
+                    type="button"
+                    disabled={!old}
+                    onClick={() => old && commit({ ...record, draftWeightKg: old.weightKg, draftReps: old.reps })}
+                    className="grid w-full grid-cols-3 border-t border-white/5 px-3 py-3 text-left text-[15px] disabled:opacity-60"
+                  >
+                    <span>{setIndex + 1}</span>
+                    <span className="tabular-nums">{old ? `${old.weightKg > 0 ? `${old.weightKg} ${copy.workoutUnit} × ` : ""}${old.reps}` : "—"}</span>
+                    <span className="font-semibold tabular-nums">{now ? `${now.weightKg > 0 ? `${now.weightKg} ${copy.workoutUnit} × ` : ""}${now.reps}` : "—"}</span>
+                  </button>
+                );
+              })}
+              <p className="px-3 pb-3 text-[12px] text-muted">{teach.useThis}</p>
+            </div>
           ) : (
             <p className="mt-3 text-[15px] text-muted">{flow.firstWeight}</p>
           )}
@@ -533,30 +578,43 @@ function WorkoutScreen() {
               label={flow.howLong}
               value={record.draftReps}
               step={1}
+              min={1}
+              max={360}
               hint={format(guide.minutes, { count: record.draftReps })}
+              error={repIssue ? describeSetError(locale, repIssue, loadRules?.equipmentType) : undefined}
               onChange={(value) => commit({ ...record, draftWeightKg: 0, draftReps: value })}
             />
           ) : (
             <>
+          {tracking === "bodyweight_reps" || tracking === "reps_only" ? (
+            weightIssue ? <p className="mt-3 text-[13px] text-amber-300">⚠ {describeSetError(locale, weightIssue, loadRules?.equipmentType)}</p> : null
+          ) : (
           <Adjuster
             label={copy.workoutWeight}
             value={record.draftWeightKg}
-            step={weightStep(exerciseId)}
-            unit={copy.workoutUnit}
+            step={loadRules?.step ?? weightStep(exerciseId)}
+            min={loadRules?.minWeight}
+            max={loadRules?.maxWeight}
+            unit={`${copy.workoutUnit}${loadRules?.loadMeaning === "per_side" ? ` ${teach.perSideMark}` : ""}`}
             hint={guide.typeWeight}
+            error={weightIssue ? describeSetError(locale, weightIssue, loadRules?.equipmentType) : undefined}
             onChange={(value) => commit({ ...record, draftWeightKg: value })}
           />
+          )}
           <Adjuster
             label={copy.workoutReps}
             value={record.draftReps}
             step={1}
+            min={1}
+            max={100}
             hint={guide.typeWeight}
+            error={repIssue ? describeSetError(locale, repIssue, loadRules?.equipmentType) : undefined}
             onChange={(value) => commit({ ...record, draftReps: value })}
           />
             </>
           )}
           <div className={`fixed bottom-0 left-1/2 z-20 -translate-x-1/2 bg-graphite/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 ${barClass}`}>
-            <button type="button" onClick={completeSet} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite">
+            <button type="button" onClick={completeSet} disabled={!setCheck?.valid} className="h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40">
               {copy.workoutCompleteSet}
             </button>
             <button type="button" className="mt-2 h-11 w-full text-[14px] text-muted" onClick={() => setSwapOpen(true)}>
@@ -669,15 +727,21 @@ function Adjuster({
   label,
   value,
   step,
+  min,
+  max,
   unit,
   hint,
+  error,
   onChange,
 }: {
   label: string;
   value: number;
   step: number;
+  min?: number;
+  max?: number;
   unit?: string;
   hint: string;
+  error?: string;
   onChange: (value: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -686,28 +750,50 @@ function Adjuster({
     <div className="mt-4">
       <p className="text-[13px] text-muted">{label}</p>
       <div className="mt-2 flex h-16 items-center justify-between rounded-[20px] bg-surface px-2">
-        <button type="button" className="h-12 w-12 rounded-[14px] bg-elevated text-xl" onClick={() => onChange(Math.max(0, round(value - step)))}>−</button>
+        <button
+          type="button"
+          className="h-12 w-12 rounded-[14px] bg-elevated text-xl"
+          onClick={() => {
+            if (min !== undefined && value - step < min) return;
+            onChange(round(value - step));
+          }}
+        >
+          −
+        </button>
         {editing ? (
           <input
             autoFocus
+            type="number"
             inputMode="decimal"
+            min={min}
+            max={max}
+            step={step}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => {
               const parsed = Number(draft);
-              if (!Number.isNaN(parsed)) onChange(Math.max(0, parsed));
+              if (draft.trim() !== "" && !Number.isNaN(parsed)) onChange(parsed);
               setEditing(false);
             }}
-            className="w-28 bg-transparent text-center text-[28px] font-semibold outline-none"
+            className="w-36 bg-transparent text-center text-[28px] font-semibold outline-none"
           />
         ) : (
           <button type="button" className="text-[28px] font-semibold tabular-nums" onClick={() => { setDraft(String(value)); setEditing(true); }}>
             {value}{unit ? ` ${unit}` : ""}
           </button>
         )}
-        <button type="button" className="h-12 w-12 rounded-[14px] bg-elevated text-xl" onClick={() => onChange(round(value + step))}>+</button>
+        <button
+          type="button"
+          className="h-12 w-12 rounded-[14px] bg-elevated text-xl"
+          onClick={() => {
+            if (max !== undefined && value + step > max) return;
+            onChange(round(value + step));
+          }}
+        >
+          +
+        </button>
       </div>
-      <p className="mt-1 text-[12px] text-muted">{hint}</p>
+      {error ? <p className="mt-1 text-[13px] text-amber-300">⚠ {error}</p> : <p className="mt-1 text-[12px] text-muted">{hint}</p>}
     </div>
   );
 }

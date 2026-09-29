@@ -103,7 +103,7 @@ describe("privacy lock", () => {
     const key = privacyKey();
     if (!meta || !key) throw new Error("missing lock");
     const other = await encryptPrivacy(key, "not-the-verifier");
-    await db.privacy.put({ ...meta, iv: other.iv, verifier: other.payload });
+    await db.privacy.put({ ...meta, iv: other.iv, checkValue: other.payload });
     expect(await unlockPrivacyLock(passphrase)).toBe(false);
     expect(await privacyStatus()).toBe("locked");
     await db.privacy.put({ ...meta, iv: crypto.getRandomValues(new Uint8Array(12)) });
@@ -144,6 +144,18 @@ describe("privacy lock", () => {
         failing.fail(new Error("closed"));
       }),
     ).rejects.toThrow("closed");
+  });
+
+  it("unlocks an older lock that stored the check under verifier", async () => {
+    await db.delete();
+    await db.open();
+    expect(await enablePrivacyLock(passphrase)).toBe("ok");
+    const meta = await db.privacy.get("local");
+    if (!meta?.checkValue) throw new Error("missing check");
+    await db.privacy.put({ ...meta, checkValue: undefined, verifier: meta.checkValue } as never);
+    clearPrivacyKey();
+    expect(await unlockPrivacyLock(passphrase)).toBe(true);
+    expect(await privacyStatus()).toBe("open");
   });
 });
 

@@ -1,5 +1,35 @@
 import type { Exercise } from "@/types";
 
+/** Raise this when a lift is added or its equipment, muscles, or risk change. Plans rebuild from the catalog. */
+export const CATALOG_VERSION = 2;
+
+/** A ticked barbell is a station: bar, plates, rack, and floor. A bench is still its own tick. */
+const PROVIDES: Record<string, string[]> = {
+  barbell: ["barbell", "plates", "rack", "floor_space"],
+  bench: ["bench"],
+  dumbbell: ["dumbbell"],
+  cable_station: ["cable_station"],
+  smith_machine: ["smith_machine", "rack", "barbell", "plates"],
+};
+
+export function gearOnHand(owned: string[]): Set<string> {
+  const have = new Set<string>();
+  for (const id of owned) {
+    have.add(id);
+    for (const capability of PROVIDES[id] ?? []) have.add(capability);
+  }
+  return have;
+}
+
+export function gearCovers(required: string[], owned: string[]): boolean {
+  const have = gearOnHand(owned);
+  return required.every((item) => item === "bodyweight" || have.has(item));
+}
+
+export function needsGear(exercise: Pick<Exercise, "equipment" | "capabilities">): string[] {
+  return exercise.capabilities ?? exercise.equipment;
+}
+
 export const EXERCISES: Exercise[] = [
   // ─── CHEST ─────────────────────────────────────────────────────────────────
   {
@@ -29,7 +59,29 @@ export const EXERCISES: Exercise[] = [
       "Back flat against pad",
       "Feet flat on floor",
     ],
-    formCues: ["Push through chest", "Control the return", "Don't lock elbows"],
+    formCues: ["Adjust the seat so the handles sit at mid-chest", "Upper back stays on the pad", "Press forward without shrugging", "Return under control"],
+    commonMistakes: ["Seat too high, so the handles meet the neck", "Elbows flaring up into a shrug", "Bouncing the stack", "Locking the elbows at the end"],
+    trackingSide: "not_applicable",
+    sideTracking: "none",
+    trackingType: "weight_reps",
+    equipmentType: "machine",
+    loadRules: { maxWeight: 250, loadMeaning: "total" },
+    contentStatus: "reviewed",
+    formGuide: {
+      positions: [
+        { key: "setup", label: "Seat", callout: "Handles at mid-chest" },
+        { key: "start", label: "Start", callout: "Upper back on the pad" },
+        { key: "press", label: "Press", callout: "Press forward, shoulders down" },
+        { key: "return", label: "Return", callout: "Bring the handles back under control" },
+      ],
+      checks: ["Upper back stays on the pad", "Shoulders stay down"],
+    },
+    instructions: {
+      setup: ["Adjust the seat so the handles are around mid-chest height.", "Keep your upper back against the pad."],
+      execution: ["Press forward without shrugging your shoulders.", "Return under control."],
+      mistakes: ["Shrugging the shoulders.", "Lifting the back away from the pad.", "Bouncing the weight stack."],
+      cues: ["Shoulders down.", "Control the return."],
+    },
     muscleMap: {
       chest: "primary",
       triceps: "secondary",
@@ -248,6 +300,7 @@ export const EXERCISES: Exercise[] = [
     primaryMuscles: ["lats"],
     secondaryMuscles: ["biceps", "rhomboids", "rear_delts"],
     equipment: ["pull_up_bar"],
+    trackingType: "bodyweight_reps",
     difficulty: "advanced",
     jointDemand: "medium",
     repRanges: {
@@ -729,7 +782,32 @@ export const EXERCISES: Exercise[] = [
     },
     alternatives: ["barbell_curl", "dumbbell_curl", "cable_curl"],
     movementSimilarityGroup: "bicep_isolation",
-    formCues: ["Arm supported — no cheating", "Full extension at bottom"],
+    formCues: ["Upper arms stay on the pad", "Curl only at the elbows", "Lower under control"],
+    contentStatus: "reviewed",
+    formGuide: {
+      positions: [
+        { key: "setup", label: "Setup", callout: "Chest near the top of the pad" },
+        { key: "start", label: "Start", callout: "Elbows nearly straight, still on the pad" },
+        { key: "curl", label: "Curl", callout: "Bend only at the elbows" },
+        { key: "return", label: "Lower", callout: "Lower slowly, arms stay down" },
+      ],
+      checks: ["Upper arms stay on the pad", "Wrists stay in line with the forearms", "Torso stays still"],
+    },
+    instructions: {
+      setup: [
+        "Adjust the seat so your upper arms rest fully on the pad and your chest is near the top of it.",
+        "Grip with palms up and keep the wrists in line with the forearms.",
+        "On a machine, line the elbows up with the pivot.",
+      ],
+      execution: [
+        "Lower until the elbows are nearly straight. Do not snap them locked.",
+        "Curl by bending only at the elbows, toward the shoulders.",
+        "Lower under control. Do not let the weight yank the arms straight.",
+      ],
+      mistakes: ["Lifting the elbows off the pad.", "Swinging the torso.", "Dropping the weight on the way down.", "Bending the wrists back."],
+      cues: ["Upper arms stay on the pad.", "Wrists stay straight.", "Shoulders stay down."],
+    },
+    commonMistakes: ["Lifting the elbows off the pad", "Swinging the torso", "Dropping the weight"],
     muscleMap: { biceps: "primary" },
   },
   {
@@ -796,6 +874,7 @@ export const EXERCISES: Exercise[] = [
     primaryMuscles: ["quads", "calves"],
     secondaryMuscles: ["glutes"],
     equipment: ["treadmill"],
+    trackingType: "duration",
     difficulty: "beginner",
     jointDemand: "low",
     repRanges: { strength: { min: 8, max: 12 }, hypertrophy: { min: 10, max: 20 }, endurance: { min: 15, max: 30 } },
@@ -811,6 +890,7 @@ export const EXERCISES: Exercise[] = [
     primaryMuscles: ["quads"],
     secondaryMuscles: ["calves", "glutes"],
     equipment: ["exercise_bike"],
+    trackingType: "duration",
     difficulty: "beginner",
     jointDemand: "low",
     repRanges: { strength: { min: 8, max: 12 }, hypertrophy: { min: 10, max: 20 }, endurance: { min: 15, max: 30 } },
@@ -984,6 +1064,251 @@ export const EXERCISES: Exercise[] = [
     formCues: ["Stand tall", "Rise onto the toes", "Lower the heels slowly"],
     muscleMap: { calves: "primary" },
   },
+  {
+    id: "barbell_deadlift",
+    name: "Barbell Deadlift",
+    movementPattern: "hinge",
+    primaryMuscles: ["hamstrings", "glutes", "lower_back"],
+    secondaryMuscles: ["traps", "quads", "forearms"],
+    equipment: ["barbell"],
+    equipmentType: "barbell",
+    loadRules: { maxWeight: 250, loadMeaning: "total" },
+    capabilities: ["barbell", "plates", "floor_space"],
+    difficulty: "intermediate",
+    techniqueRisk: "high",
+    requiresExperience: "intermediate",
+    jointDemand: "high",
+    recommendedWorkingSets: { min: 3, max: 5 },
+    contentStatus: "reviewed",
+    formGuide: {
+      positions: [
+        { key: "setup", label: "Setup", callout: "Bar over mid-foot, hips back" },
+        { key: "break", label: "Break floor", callout: "Push the floor away" },
+        { key: "knees", label: "Pass knees", callout: "Bar stays against the legs" },
+        { key: "lockout", label: "Lockout", callout: "Stand tall, ribs down" },
+        { key: "return", label: "Return", callout: "Lower the bar down the legs" },
+      ],
+      checks: ["Brace before you pull", "Bar stays against the legs"],
+    },
+    trackingType: "weight_reps",
+    sideTracking: "none",
+    repRanges: {
+      strength: { min: 3, max: 5 },
+      hypertrophy: { min: 5, max: 8 },
+      endurance: { min: 8, max: 12 },
+    },
+    alternatives: ["romanian_deadlift", "dumbbell_romanian_deadlift"],
+    movementSimilarityGroup: "hip_hinge",
+    setupInstructions: ["Bar over the middle of the foot", "Hands just outside the legs", "Shoulders slightly in front of the bar"],
+    formCues: ["Setup: bar over mid-foot, hips back, chest up", "Break the floor by pushing the legs", "Lockout: stand tall, ribs down", "Return the bar down the legs"],
+    commonMistakes: ["Bar drifting away from the shins", "Rounding the lower back to start", "Jerking the bar off the floor", "Leaning back at the top"],
+    trackingSide: "not_applicable",
+    instructions: {
+      setup: ["Bar over the middle of the foot.", "Hips back, chest up, shoulders slightly in front of the bar."],
+      execution: ["Push the floor away to break the bar off the ground.", "Stand tall with the ribs down.", "Return the bar down the legs."],
+      mistakes: ["The bar drifting away from the shins.", "Rounding the lower back to start.", "Leaning back at the top."],
+      cues: ["Brace before you pull.", "Bar stays against the legs."],
+    },
+    muscleMap: { hamstrings: "primary", glutes: "primary", lower_back: "primary", traps: "secondary", quads: "secondary" },
+  },
+  {
+    id: "single_arm_dumbbell_row",
+    name: "Single Arm Dumbbell Row",
+    movementPattern: "horizontal_pull",
+    primaryMuscles: ["lats", "upper_back"],
+    secondaryMuscles: ["biceps", "rear_delts"],
+    equipment: ["dumbbell"],
+    optionalEquipment: ["bench"],
+    trackingSide: "both",
+    sideTracking: "per_side",
+    unilateral: true,
+    loadMeaning: "per_side",
+    equipmentType: "dumbbell",
+    trackingType: "weight_reps",
+    loadRules: { maxWeight: 60, loadMeaning: "per_side" },
+    contentStatus: "reviewed",
+    formGuide: {
+      positions: [
+        { key: "setup", label: "Setup", callout: "Hand and knee on the bench" },
+        { key: "start", label: "Arm long", callout: "Dumbbell hangs under the shoulder" },
+        { key: "pull", label: "Pull", callout: "Elbow drives back to the hip" },
+        { key: "return", label: "Lower", callout: "Lower until the arm is long" },
+      ],
+      checks: ["The logged weight is one side", "Shoulder stays down"],
+    },
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 6, max: 8 },
+      hypertrophy: { min: 8, max: 12 },
+      endurance: { min: 12, max: 15 },
+    },
+    alternatives: ["dumbbell_row", "seated_cable_row", "barbell_row"],
+    movementSimilarityGroup: "horizontal_pull",
+    setupInstructions: ["One hand and the same-side knee on a bench, or hinge and brace the free hand on your thigh", "Dumbbell hangs under the shoulder"],
+    formCues: ["Brace on a bench or on your free hand", "Start with the arm long under the shoulder", "Pull the elbow back to the hip", "Lower until the arm is long again"],
+    commonMistakes: ["Curling the dumbbell toward the shoulder", "Twisting the torso to lift more weight", "Shrugging the shoulder toward the ear"],
+    instructions: {
+      setup: ["One hand and knee on a bench, or brace the free hand on your thigh.", "The dumbbell hangs under the shoulder. The logged weight is for one side."],
+      execution: ["Pull the elbow back to the hip.", "Lower until the arm is long.", "Match the set on the other side."],
+      mistakes: ["Curling the dumbbell toward the shoulder.", "Twisting the torso to lift more weight."],
+      cues: ["Elbow drives back.", "Shoulder stays down."],
+    },
+    muscleMap: { lats: "primary", upper_back: "primary", biceps: "secondary", rear_delts: "secondary" },
+  },
+  {
+    id: "kelso_shrug",
+    name: "Kelso Shrug",
+    movementPattern: "isolation_pull",
+    primaryMuscles: ["traps", "rhomboids", "upper_back"],
+    secondaryMuscles: ["rear_delts"],
+    equipment: ["dumbbell", "bench"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 8, max: 12 },
+      hypertrophy: { min: 10, max: 15 },
+      endurance: { min: 12, max: 20 },
+    },
+    alternatives: ["dumbbell_shrug", "barbell_shrug"],
+    movementSimilarityGroup: "shrug",
+    setupInstructions: ["Set the bench to a 30–45° incline", "Chest on the pad, feet on the floor", "A dumbbell in each hand, arms hanging straight"],
+    formCues: ["Chest on an incline bench, arms hanging straight", "Shrug the shoulders up and slightly back", "Pause, then lower until the shoulders are long"],
+    commonMistakes: ["Bending the elbows, which turns it into a curl", "Lifting the chest off the pad", "Rolling the shoulders in a circle"],
+    contentStatus: "reviewed",
+    sideTracking: "none",
+    trackingType: "weight_reps",
+    formGuide: {
+      positions: [
+        { key: "setup", label: "Setup", callout: "Chest on the incline pad" },
+        { key: "arms", label: "Arms", callout: "Arms hang straight" },
+        { key: "shrug", label: "Shrug", callout: "Shoulders up and slightly back" },
+        { key: "release", label: "Release", callout: "Lower until the shoulders are long" },
+      ],
+      checks: ["Elbows stay straight", "Chest stays on the pad"],
+    },
+    instructions: {
+      setup: ["Set the bench to a 30–45° incline.", "Chest on the pad, arms hanging straight."],
+      execution: ["Shrug the shoulders up and slightly back.", "Lower until the shoulders are long."],
+      mistakes: ["Bending the elbows, which turns it into a curl.", "Lifting the chest off the pad."],
+      cues: ["Arms stay straight.", "Shoulders move, elbows do not."],
+    },
+    muscleMap: { traps: "primary", rhomboids: "primary", upper_back: "primary", rear_delts: "secondary" },
+  },
+  {
+    id: "dumbbell_shrug",
+    name: "Dumbbell Shrug",
+    movementPattern: "isolation_pull",
+    primaryMuscles: ["traps"],
+    secondaryMuscles: ["forearms"],
+    equipment: ["dumbbell"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 8, max: 12 },
+      hypertrophy: { min: 10, max: 15 },
+      endurance: { min: 12, max: 20 },
+    },
+    alternatives: ["kelso_shrug", "barbell_shrug"],
+    movementSimilarityGroup: "shrug",
+    formCues: ["Stand tall, dumbbells at the sides", "Shrug straight up", "Do not roll the shoulders or curl the arms", "Lower slowly"],
+    muscleMap: { traps: "primary", forearms: "secondary" },
+  },
+  {
+    id: "barbell_shrug",
+    name: "Barbell Shrug",
+    movementPattern: "isolation_pull",
+    primaryMuscles: ["traps"],
+    secondaryMuscles: ["forearms"],
+    equipment: ["barbell"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 6, max: 10 },
+      hypertrophy: { min: 8, max: 12 },
+      endurance: { min: 12, max: 15 },
+    },
+    alternatives: ["dumbbell_shrug", "kelso_shrug"],
+    movementSimilarityGroup: "shrug",
+    formCues: ["Hold the bar in front of the thighs", "Shrug straight up toward the ears", "Keep the elbows almost straight", "Do not bounce"],
+    muscleMap: { traps: "primary", forearms: "secondary" },
+  },
+  {
+    id: "face_pull",
+    name: "Face Pull",
+    movementPattern: "horizontal_pull",
+    primaryMuscles: ["rear_delts", "upper_back"],
+    secondaryMuscles: ["rhomboids", "traps"],
+    equipment: ["cable_station"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 10, max: 15 },
+      hypertrophy: { min: 12, max: 15 },
+      endurance: { min: 15, max: 20 },
+    },
+    alternatives: ["seated_cable_row", "dumbbell_row"],
+    movementSimilarityGroup: "horizontal_pull",
+    formCues: ["Cable at face height, rope handles", "Pull the rope toward the face and apart", "Finish with the hands beside the ears", "This is a pull, not a curl"],
+    muscleMap: { rear_delts: "primary", upper_back: "primary", rhomboids: "secondary", traps: "secondary" },
+  },
+  {
+    id: "incline_dumbbell_press",
+    name: "Incline Dumbbell Press",
+    movementPattern: "horizontal_push",
+    primaryMuscles: ["upper_chest", "chest"],
+    secondaryMuscles: ["front_delts", "triceps"],
+    equipment: ["dumbbell", "bench"],
+    difficulty: "intermediate",
+    jointDemand: "medium",
+    repRanges: {
+      strength: { min: 6, max: 8 },
+      hypertrophy: { min: 8, max: 12 },
+      endurance: { min: 12, max: 15 },
+    },
+    alternatives: ["dumbbell_bench_press", "machine_chest_press"],
+    movementSimilarityGroup: "horizontal_push_chest",
+    formCues: ["Bench at about 30°", "Lower the dumbbells to the upper chest", "Press up and slightly together", "Keep the wrists stacked over the elbows"],
+    muscleMap: { upper_chest: "primary", chest: "primary", front_delts: "secondary", triceps: "secondary" },
+  },
+  {
+    id: "hammer_curl",
+    name: "Hammer Curl",
+    movementPattern: "isolation_pull",
+    primaryMuscles: ["biceps", "forearms"],
+    secondaryMuscles: [],
+    equipment: ["dumbbell"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 8, max: 12 },
+      hypertrophy: { min: 10, max: 15 },
+      endurance: { min: 12, max: 20 },
+    },
+    alternatives: ["dumbbell_curl", "cable_curl"],
+    movementSimilarityGroup: "bicep_isolation",
+    formCues: ["Palms face each other the whole way", "Elbows stay at the sides", "Curl to the shoulder", "Lower without swinging"],
+    muscleMap: { biceps: "primary", forearms: "primary" },
+  },
+  {
+    id: "cable_row",
+    name: "Cable Row",
+    movementPattern: "horizontal_pull",
+    primaryMuscles: ["upper_back", "lats"],
+    secondaryMuscles: ["biceps", "rear_delts"],
+    equipment: ["cable_station"],
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: {
+      strength: { min: 6, max: 10 },
+      hypertrophy: { min: 8, max: 12 },
+      endurance: { min: 12, max: 15 },
+    },
+    alternatives: ["seated_cable_row", "single_arm_dumbbell_row", "dumbbell_row"],
+    movementSimilarityGroup: "horizontal_pull",
+    formCues: ["Stand or sit tall, soft knees", "Pull the handle to the ribs", "Elbows go back, not out into a curl", "Reach forward again without rounding the back"],
+    muscleMap: { upper_back: "primary", lats: "primary", biceps: "secondary", rear_delts: "secondary" },
+  },
 ];
 
 // ─── Lookup helpers ───────────────────────────────────────────────────────────
@@ -996,11 +1321,21 @@ export function getExercise(id: string): Exercise | undefined {
   return EXERCISE_MAP.get(id);
 }
 
+export function trackingOf(exercise: Exercise): {
+  trackingType: NonNullable<Exercise["trackingType"]>;
+  sideTracking: NonNullable<Exercise["sideTracking"]>;
+} {
+  const sideTracking = exercise.sideTracking ?? (exercise.trackingSide === "both" ? "per_side" : exercise.trackingSide === "left_right" ? "left_right" : "none");
+  if (exercise.trackingType) return { trackingType: exercise.trackingType, sideTracking };
+  if (exercise.movementPattern === "cardio") return { trackingType: "duration", sideTracking: "none" };
+  if (exercise.equipment.length > 0 && exercise.equipment.every((item) => item === "bodyweight")) {
+    return { trackingType: "bodyweight_reps", sideTracking };
+  }
+  return { trackingType: "weight_reps", sideTracking };
+}
+
 export function getExercisesByEquipment(
   availableEquipment: string[]
 ): Exercise[] {
-  const equipmentSet = new Set(availableEquipment);
-  return EXERCISES.filter((e) =>
-    e.equipment.every((eq) => equipmentSet.has(eq))
-  );
+  return EXERCISES.filter((exercise) => gearCovers(needsGear(exercise), availableEquipment));
 }

@@ -12,11 +12,16 @@ import {
 export type PrivacyMeta = {
   id: "local";
   version: 1;
-  kdf: "PBKDF2-SHA-256";
+  kdf: "PBKDF2";
+  hash: "SHA-256";
+  cipher: "AES-GCM";
   iterations: number;
   salt: Uint8Array;
   iv: Uint8Array;
-  verifier: Uint8Array;
+  /** Confirms the passphrase. The key itself is never stored. */
+  checkValue: Uint8Array;
+  /** Older locks stored the same bytes under this name. */
+  verifier?: Uint8Array;
 };
 
 export type LockAttempt = "ok" | "short" | "pin" | "on";
@@ -27,7 +32,7 @@ export async function privacyStatus(): Promise<"off" | "locked" | "open"> {
   const key = privacyKey();
   if (!key) return "locked";
   try {
-    return (await decryptPrivacy(key, meta.iv, meta.verifier)) === privacyVerifier ? "open" : "locked";
+    return (await decryptPrivacy(key, meta.iv, meta.checkValue ?? meta.verifier!)) === privacyVerifier ? "open" : "locked";
   } catch {
     return "locked";
   }
@@ -47,11 +52,13 @@ export async function enablePrivacyLock(
   const meta: PrivacyMeta = {
     id: "local",
     version: 1,
-    kdf: "PBKDF2-SHA-256",
+    kdf: "PBKDF2",
+    hash: "SHA-256",
+    cipher: "AES-GCM",
     iterations: PRIVACY_ITERATIONS,
     salt,
     iv: check.iv,
-    verifier: check.payload,
+    checkValue: check.payload,
   };
   setPrivacyKey(key);
   try {
@@ -79,7 +86,7 @@ export async function unlockPrivacyLock(passphrase: string): Promise<boolean> {
   if (!meta) return true;
   const key = await derivePrivacyKey(passphrase, meta.salt, meta.iterations);
   try {
-    const text = await decryptPrivacy(key, meta.iv, meta.verifier);
+    const text = await decryptPrivacy(key, meta.iv, meta.checkValue ?? meta.verifier!);
     if (text !== privacyVerifier) return false;
   } catch {
     return false;

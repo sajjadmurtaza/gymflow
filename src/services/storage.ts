@@ -1,5 +1,7 @@
+import { getExercise } from "@/data/exercises/catalog";
 import { generateProgram } from "@/engines/generator";
-import type { EquipmentId, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
+import { loggedSetProblems } from "@/engines/load-rules";
+import type { CustomExercise, EquipmentId, Exercise, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
 import { anchorSavedWork } from "@/services/durable";
 import { clearPrivacyKey } from "@/services/privacy-lock";
@@ -39,12 +41,60 @@ export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
   return saved;
 }
 
+export async function loadGyms(): Promise<GymProfile[]> {
+  return db.gymProfiles.orderBy("createdAt").toArray();
+}
+
 export async function loadGym(): Promise<GymProfile | undefined> {
-  return db.gymProfiles.get("main-gym");
+  const rows = await loadGyms();
+  return rows.find((gym) => gym.isDefault) ?? rows[0];
 }
 
 export async function saveGym(gym: GymProfile): Promise<void> {
+  if (gym.isDefault) {
+    const rows = await loadGyms();
+    await Promise.all(rows.filter((row) => row.id !== gym.id && row.isDefault).map((row) => db.gymProfiles.put({ ...row, isDefault: false })));
+  }
   await db.gymProfiles.put(gym);
+}
+
+export async function allowedCustomIds(): Promise<string[]> {
+  return (await loadCustomExercises()).filter(customReady).map((item) => item.id).sort();
+}
+
+export async function loadCustomExercises(): Promise<CustomExercise[]> {
+  return db.customExercises.orderBy("createdAt").toArray();
+}
+
+export async function saveCustomExercise(exercise: CustomExercise): Promise<void> {
+  await db.customExercises.put(exercise);
+}
+
+export function customReady(item: CustomExercise): boolean {
+  return Boolean(item.allowInPlans && item.movementPattern && item.primaryMuscles.length > 0 && item.equipment.length > 0);
+}
+
+function customToExercise(item: CustomExercise): Exercise | null {
+  const pattern = item.movementPattern;
+  if (!item.allowInPlans || pattern == null || item.primaryMuscles.length === 0 || item.equipment.length === 0) return null;
+  const range = { min: 8, max: 12 };
+  return {
+    id: item.id,
+    name: item.name,
+    movementPattern: pattern,
+    primaryMuscles: item.primaryMuscles,
+    secondaryMuscles: [],
+    equipment: item.equipment,
+    difficulty: "beginner",
+    jointDemand: "low",
+    repRanges: { strength: range, hypertrophy: range, endurance: { min: 12, max: 20 } },
+    alternatives: [],
+    movementSimilarityGroup: item.movementPattern,
+    formCues: ["Use the setup you saved for this machine"],
+    muscleMap: Object.fromEntries(item.primaryMuscles.map((muscle) => [muscle, "primary"])),
+    contentStatus: "draft",
+    trackingType: item.trackingType,
+  };
 }
 
 export async function loadProgram(): Promise<Program | undefined> {
@@ -65,6 +115,14 @@ export async function loadHistorySince(start: Date): Promise<WorkoutSession[]> {
 }
 
 export async function saveCompleted(session: WorkoutSession): Promise<void> {
+  const customs = await loadCustomExercises();
+  const problems = loggedSetProblems(session, (exerciseId) => {
+    const known = getExercise(exerciseId);
+    if (known) return { ...known, trackingType: known.trackingType };
+    const custom = customs.find((item) => item.id === exerciseId);
+    return custom ? customToExercise(custom) ?? undefined : undefined;
+  });
+  if (problems.length > 0) throw new Error("Workout set is outside GymFlow limits");
   await db.workoutSessions.put(session);
   if (session.completedAt != null) await anchorSavedWork();
 }
@@ -81,24 +139,35 @@ export async function clearActive(): Promise<void> {
   await db.activeWorkout.delete("current");
 }
 
-const WEEKDAYS = [0, 2, 4, 5, 1, 3, 6];
+/** Monday is 0. Five training days are Mon Push, Tue Pull, Wed Legs, Fri Upper, Sat Lower. */
+export function weekdaysFor(dayCount: number): number[] {
+  if (dayCount === 5) return [0, 1, 2, 4, 5];
+  return [0, 2, 4, 5, 1, 3, 6].slice(0, Math.max(dayCount, 0));
+}
 
-export async function rebuildProgram(profile: UserProfile, equipment: EquipmentId[]): Promise<Program> {
+export async function rebuildProgram(profile: UserProfile, equipment: EquipmentId[], gymId?: string): Promise<Program> {
   const now = new Date();
+  const current = gymId ? await db.gymProfiles.get(gymId) : await loadGym();
   const gym: GymProfile = {
-    id: "main-gym",
-    name: "Main Gym",
+    id: current?.id ?? "main-gym",
+    name: current?.name || "My Gym",
     availableEquipment: equipment,
-    machineSetups: (await loadGym())?.machineSetups ?? [],
+    machineSetups: current?.machineSetups ?? [],
     isDefault: true,
-    createdAt: (await loadGym())?.createdAt ?? now,
+    createdAt: current?.createdAt ?? now,
     updatedAt: now,
   };
   await saveGym(gym);
-  const generated = generateProgram(profile, gym);
+  const extras = (await loadCustomExercises()).map(customToExercise).filter((item): item is Exercise => item !== null);
+  const generated = generateProgram(profile, gym, extras);
   generated.id = "active-program";
+  const weekdays = weekdaysFor(profile.daysPerWeek);
+  const weekdayNames = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+  generated.schedule = {};
   generated.days.forEach((day, index) => {
-    day.dayOfWeek = WEEKDAYS[index] ?? index;
+    day.dayOfWeek = weekdays[index] ?? index;
+    const name = weekdayNames[day.dayOfWeek];
+    if (name) generated.schedule![name] = day.name.split(" ")[0]!.toLowerCase();
   });
   await saveProgram(generated);
   return generated;

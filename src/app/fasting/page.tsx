@@ -9,12 +9,14 @@ import { FastTimeline } from "@/components/visuals/FastTimeline";
 import { format } from "@/i18n";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { useCopy } from "@/i18n/client";
+import { teachCopy } from "@/i18n/teach";
 import {
   DEFAULT_FAST_HOURS,
   FAST_SCHEDULES,
   activeFast,
   clampFastHours,
   clockDay,
+  cancelFast,
   endFast,
   fastingClock,
   fastHours,
@@ -124,15 +126,20 @@ export default function FastingPage() {
             </p>
           </div>
           {clock.phase === "eating" && <p className="mt-4 text-[15px] text-ok">{copy.eatingOpen}</p>}
-          {clock.phase === "fasting" && (
-            <button
-              type="button"
-              onClick={() => void endFast(current.id).then(refresh)}
-              className="mt-8 flex h-14 w-full items-center justify-center rounded-[20px] bg-surface text-[17px] font-semibold"
-            >
-              {copy.endFast}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => void endFast(current.id).then(refresh)}
+            className="mt-8 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          >
+            {copy.endFast}
+          </button>
+          <button
+            type="button"
+            onClick={() => void cancelFast(current.id).then(refresh)}
+            className="mt-3 flex h-12 w-full items-center justify-center text-[15px] text-muted"
+          >
+            {teachCopy(locale).cancelFast}
+          </button>
         </section>
       ) : (
         <section className="mt-6 flex flex-col items-center">

@@ -10,8 +10,8 @@ import { useCopy } from "@/i18n/client";
 import { goalLabel } from "@/i18n/guide";
 import type { Goal, Program, UserProfile, WorkoutDay } from "@/types";
 import { sessionMinutes } from "@/engines/generator";
-import { localizePlanName, programFits, workoutPathForDay } from "@/services/session-plan";
-import { loadGym, loadProfile, loadProgram, rebuildProgram, saveProfile } from "@/services/storage";
+import { localizePlanName, nextPlanAction, programFits, workoutPathForDay } from "@/services/session-plan";
+import { allowedCustomIds, loadActive, loadGym, loadProfile, loadProgram, rebuildProgram, saveProfile } from "@/services/storage";
 
 export default function ProgramPage() {
   const { copy, guide, flow, href, locale } = useCopy();
@@ -23,9 +23,11 @@ export default function ProgramPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    Promise.all([loadProgram(), loadGym(), loadProfile()]).then(async ([nextProgram, gym, profile]) => {
+    Promise.all([loadProgram(), loadGym(), loadProfile(), loadActive()]).then(async ([nextProgram, gym, profile, active]) => {
       let program = nextProgram;
-      if (profile && gym && (!program || !programFits(program, gym.availableEquipment, profile.goal, profile.excludedExercises))) {
+      const extraIds = await allowedCustomIds();
+      const fits = Boolean(program && profile && gym && programFits(program, gym.availableEquipment, profile.goal, profile.excludedExercises, profile.experience, extraIds));
+      if (nextPlanAction(Boolean(active), fits) === "regenerate" && profile && gym) {
         program = await rebuildProgram(profile, gym.availableEquipment);
       }
       setProfile(profile ?? null);

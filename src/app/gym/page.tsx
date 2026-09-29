@@ -9,7 +9,8 @@ import { EXERCISES } from "@/data/exercises/catalog";
 import { equipmentName, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, GymProfile, UserProfile } from "@/types";
-import { loadGym, loadProfile, rebuildProgram, saveGym } from "@/services/storage";
+import { teachCopy } from "@/i18n/teach";
+import { loadActive, loadGym, loadGyms, loadProfile, rebuildProgram, saveGym } from "@/services/storage";
 
 const GROUPS: { labelKey: "gymFree" | "gymMachines" | "gymBody" | "gymCardio"; items: EquipmentId[] }[] = [
   { labelKey: "gymFree", items: ["barbell", "dumbbell", "kettlebell", "bench"] },
@@ -40,14 +41,17 @@ export default function GymPage() {
   const { copy, guide, flow, href, locale } = useCopy();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [gym, setGym] = useState<GymProfile | null>(null);
+  const [gyms, setGyms] = useState<GymProfile[]>([]);
   const [selected, setSelected] = useState<EquipmentId[]>([]);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<EquipmentId | null>(null);
+  const [pendingGym, setPendingGym] = useState<GymProfile | null>(null);
 
   useEffect(() => {
-    Promise.all([loadProfile(), loadGym()]).then(([nextProfile, nextGym]) => {
+    Promise.all([loadProfile(), loadGym(), loadGyms()]).then(([nextProfile, nextGym, savedGyms]) => {
       setProfile(nextProfile ?? null);
       setGym(nextGym ?? null);
+      setGyms(savedGyms);
       setSelected(nextGym?.availableEquipment ?? []);
     });
   }, []);
@@ -63,8 +67,8 @@ export default function GymPage() {
   async function persist(next: EquipmentId[]) {
     const now = new Date();
     const stored: GymProfile = {
-      id: "main-gym",
-      name: gym?.name ?? "",
+      id: gym?.id ?? "main-gym",
+      name: gym?.name || teachCopy(locale).myGym,
       availableEquipment: next,
       machineSetups: gym?.machineSetups ?? [],
       isDefault: true,
@@ -74,7 +78,8 @@ export default function GymPage() {
     setSelected(next);
     setGym(stored);
     await saveGym(stored);
-    if (profile && next.length > 0) await rebuildProgram(profile, next);
+    setGyms(await loadGyms());
+    if (profile && next.length > 0 && !(await loadActive())) await rebuildProgram(profile, next, stored.id);
   }
 
   function toggle(id: EquipmentId) {
@@ -90,6 +95,61 @@ export default function GymPage() {
   return (
     <main className="px-5 pb-8 pt-2">
       <PageHeader title={copy.gymTitle} subtitle={copy.gymLead} />
+      <div className="mt-4 flex flex-wrap gap-2">
+        {gyms.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`h-11 rounded-full px-4 text-[14px] font-semibold ${item.isDefault || item.id === gym?.id ? "bg-lime text-graphite" : "bg-surface"}`}
+            onClick={() => {
+              void loadActive().then((active) => {
+                if (active) {
+                  setPendingGym(item);
+                  return;
+                }
+                setGym({ ...item, isDefault: true });
+                setSelected(item.availableEquipment);
+                void saveGym({ ...item, isDefault: true, updatedAt: new Date() }).then(async () => {
+                  setGyms(await loadGyms());
+                  if (profile) await rebuildProgram(profile, item.availableEquipment, item.id);
+                });
+              });
+            }}
+          >
+            {item.name || teachCopy(locale).myGym}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="h-11 rounded-full bg-surface px-4 text-[14px] font-semibold"
+          onClick={() => {
+            const now = new Date();
+            const home: GymProfile = {
+              id: crypto.randomUUID(),
+              name: teachCopy(locale).homeGym,
+              availableEquipment: ["dumbbell", "bench", "bodyweight"],
+              machineSetups: [],
+              isDefault: true,
+              createdAt: now,
+              updatedAt: now,
+            };
+            void loadActive().then((active) => {
+              if (active) {
+                setPendingGym(home);
+                return;
+              }
+              setGym(home);
+              setSelected(home.availableEquipment);
+              void saveGym(home).then(async () => {
+                setGyms(await loadGyms());
+                if (profile) await rebuildProgram(profile, home.availableEquipment, home.id);
+              });
+            });
+          }}
+        >
+          {teachCopy(locale).addHome}
+        </button>
+      </div>
       <button
         type="button"
         onClick={() => void persist(["bodyweight"])}
@@ -145,6 +205,29 @@ export default function GymPage() {
           </section>
         ))}
       </div>
+      {pendingGym && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
+          <section className={`rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>
+            <p className="text-[17px] font-bold">{teachCopy(locale).switchAsk}</p>
+            <button
+              type="button"
+              className="mt-5 h-12 w-full rounded-full bg-lime text-[16px] font-bold text-graphite"
+              onClick={() => {
+                const item = pendingGym;
+                setPendingGym(null);
+                setGym({ ...item, isDefault: true });
+                setSelected(item.availableEquipment);
+                void saveGym({ ...item, isDefault: true, updatedAt: new Date() }).then(async () => setGyms(await loadGyms()));
+              }}
+            >
+              {teachCopy(locale).switchAfter}
+            </button>
+            <button type="button" className="mt-3 h-12 w-full text-[16px] font-semibold text-muted" onClick={() => setPendingGym(null)}>
+              {teachCopy(locale).switchCancel}
+            </button>
+          </section>
+        </div>
+      )}
       {detail && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
           <section className={`max-h-[88vh] overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-8 pt-5 ${sheetClass}`}>

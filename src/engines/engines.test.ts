@@ -86,6 +86,22 @@ describe("program generator", () => {
           );
           expect(program.days).toHaveLength(Math.max(daysPerWeek, 0));
           expect(program.isActive).toBe(true);
+          if (daysPerWeek === 5) {
+            expect(program.splitType).toBe("five_day");
+            expect(program.days.map((day) => day.name)).toEqual(["Push", "Pull", "Legs", "Upper", "Lower"]);
+          }
+          if (daysPerWeek === 5 && experience === "intermediate" && goal === "muscle_gain") {
+            const pull = program.days.find((day) => day.name === "Pull");
+            const patterns = pull?.exercises.map((slot) => EXERCISES.find((item) => item.id === slot.exerciseId)?.movementPattern);
+            expect(patterns?.some((pattern) => pattern === "isolation_pull" && pull?.intent?.some((need) => need.movementPattern === "horizontal_pull"))).toBe(true);
+            expect(patterns?.filter((pattern) => pattern === "horizontal_pull").every((pattern) => pattern === "horizontal_pull")).toBe(true);
+            expect(
+              pull?.exercises.some((slot) => {
+                const exercise = EXERCISES.find((item) => item.id === slot.exerciseId);
+                return exercise?.movementPattern === "horizontal_pull" && exercise.primaryMuscles.every((muscle) => muscle === "biceps" || muscle === "forearms");
+              }),
+            ).toBe(false);
+          }
         }
       }
     }
@@ -166,5 +182,9 @@ describe("substitution", () => {
     expect(matches.some((match) => match.matchReasons.includes("swap.samePattern"))).toBe(true);
     const thin = findSubstitutions("barbell_squat", ["bodyweight"], 3);
     expect(thin.every((match) => match.matchScore > 30)).toBe(true);
+    expect(findSubstitutions("shoulder_press_machine", ALL).every((match) => match.exercise.movementPattern === "vertical_push")).toBe(true);
+    const back = findSubstitutions("lat_pulldown", ALL, 8);
+    expect(back.every((match) => match.exercise.movementPattern === "vertical_pull")).toBe(true);
+    expect(back.some((match) => match.exerciseId.includes("curl"))).toBe(false);
   });
 });

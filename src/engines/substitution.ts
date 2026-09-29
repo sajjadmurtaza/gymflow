@@ -1,5 +1,5 @@
 import type { Exercise, SubstitutionMatch } from "@/types";
-import { EXERCISE_MAP, EXERCISES } from "@/data/exercises/catalog";
+import { EXERCISE_MAP, EXERCISES, gearCovers, needsGear } from "@/data/exercises/catalog";
 
 /**
  * Scores how well a candidate exercise substitutes the original.
@@ -59,14 +59,13 @@ export function findSubstitutions(
   const original = EXERCISE_MAP.get(exerciseId);
   if (!original) return [];
 
-  const equipmentSet = new Set(availableEquipment);
-
-  // Build candidate pool: explicit alternatives first, then catalog
   const alternativeIds = new Set(original.alternatives);
-  const candidates = EXERCISES.filter((e) => {
-    if (e.id === exerciseId) return false;
-    // Must be doable with available equipment
-    return e.equipment.every((eq) => equipmentSet.has(eq));
+  const candidates = EXERCISES.filter((exercise) => {
+    if (exercise.id === exerciseId) return false;
+    if (exercise.movementPattern !== original.movementPattern) return false;
+    const sharesMuscle = exercise.primaryMuscles.some((muscle) => original.primaryMuscles.includes(muscle));
+    if (!alternativeIds.has(exercise.id) && !sharesMuscle) return false;
+    return gearCovers(needsGear(exercise), availableEquipment);
   });
 
   return candidates
@@ -84,7 +83,7 @@ export function findSubstitutions(
         matchReasons: buildMatchReasons(original, candidate),
       } satisfies SubstitutionMatch;
     })
-    .filter((m) => m.matchScore > 30) // minimum viability threshold
+    .filter((m) => m.matchScore >= 40 && m.exercise.movementPattern === original.movementPattern)
     .sort((a, b) => b.matchScore - a.matchScore)
     .slice(0, limit);
 }

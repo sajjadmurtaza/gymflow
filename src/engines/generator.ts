@@ -12,7 +12,8 @@ import type {
   WorkoutExercise,
   GymProfile,
 } from "@/types";
-import { getExercise, getExercisesByEquipment } from "@/data/exercises/catalog";
+import { CATALOG_VERSION, getExercise, getExercisesByEquipment } from "@/data/exercises/catalog";
+import { DEFAULT_WORKING_SETS, clampWorkingSets } from "@/engines/load-rules";
 
 // ─── Split selection ──────────────────────────────────────────────────────────
 
@@ -42,7 +43,8 @@ function selectSplitType(days: number, goal: Goal): SplitType {
     return goal === "strength" ? "full_body" : "push_pull_legs";
   }
   if (days === 4) return "upper_lower";
-  if (days >= 5) return "push_pull_legs";
+  if (days === 5) return "five_day";
+  if (days >= 6) return "push_pull_legs";
   return "full_body";
 }
 
@@ -86,6 +88,33 @@ const DEDICATED_MACHINES = new Set([
   "preacher_curl",
 ]);
 
+const RANK: Record<ExperienceLevel, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+
+/** Beginners skip high-risk and advanced lifts. One library, filtered. */
+export function exerciseAllowed(exercise: Exercise, experience: ExperienceLevel): boolean {
+  const minimum = exercise.requiresExperience ?? exercise.difficulty;
+  if (RANK[experience] < RANK[minimum]) return false;
+  const risk = exercise.techniqueRisk ?? (exercise.jointDemand === "high" ? "high" : "low");
+  return !(experience === "beginner" && risk === "high");
+}
+
+function slotRoleFor(exercise: Exercise): "main" | "accessory" {
+  if (exercise.movementPattern === "core" || exercise.movementPattern.startsWith("isolation")) return "accessory";
+  return "main";
+}
+
+function accessoryFields(exercise: Exercise): Pick<WorkoutExercise, "role" | "accessoryType" | "reason"> {
+  const role = slotRoleFor(exercise);
+  if (role === "main") return { role: "main" };
+  if (exercise.movementPattern === "core" || exercise.primaryMuscles.includes("abs")) {
+    return { role, accessoryType: "core", reason: "core" };
+  }
+  if (exercise.primaryMuscles.some((muscle) => muscle === "biceps" || muscle === "triceps" || muscle === "forearms")) {
+    return { role, accessoryType: "arms", reason: "arms" };
+  }
+  return { role, accessoryType: "back", reason: "back" };
+}
+
 function scoreExercise(
   exercise: Exercise,
   targetMuscles: MuscleId[],
@@ -98,6 +127,7 @@ function scoreExercise(
   const primaryOverlap = exercise.primaryMuscles.filter((m) =>
     targetMuscles.includes(m)
   ).length;
+  // The caller already required the movement pattern. This step is target compatibility.
   if (primaryOverlap === 0) return 0;
 
   let score = primaryOverlap * 30;
@@ -166,6 +196,33 @@ const SPLIT_TEMPLATES: Record<SplitType, DayTemplate[]> = {
     },
   ],
   upper_lower: [
+    {
+      name: "Upper",
+      patterns: ["horizontal_push", "horizontal_pull", "vertical_push", "vertical_pull", "isolation_push", "isolation_pull"],
+      targetMuscles: ["chest", "upper_back", "side_delts", "lats", "triceps", "biceps"],
+    },
+    {
+      name: "Lower",
+      patterns: ["squat", "hinge", "lunge", "isolation_push", "isolation_pull"],
+      targetMuscles: ["quads", "hamstrings", "glutes", "calves"],
+    },
+  ],
+  five_day: [
+    {
+      name: "Push",
+      patterns: ["horizontal_push", "vertical_push", "isolation_push"],
+      targetMuscles: ["chest", "side_delts", "front_delts", "triceps"],
+    },
+    {
+      name: "Pull",
+      patterns: ["horizontal_pull", "vertical_pull", "isolation_pull"],
+      targetMuscles: ["upper_back", "lats", "rear_delts", "biceps"],
+    },
+    {
+      name: "Legs",
+      patterns: ["squat", "hinge", "lunge", "isolation_push", "isolation_pull"],
+      targetMuscles: ["quads", "hamstrings", "glutes", "calves"],
+    },
     {
       name: "Upper",
       patterns: ["horizontal_push", "horizontal_pull", "vertical_push", "vertical_pull", "isolation_push", "isolation_pull"],
@@ -303,7 +360,7 @@ function buildWorkoutDay(
     }
 
     const repRange = selectRepRange(goal, exercise);
-    const sets = 4;
+    const sets = workingSets(exercise);
     const rest = goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90;
 
     selected.push({
@@ -313,6 +370,7 @@ function buildWorkoutDay(
       restSeconds: rest,
       warmUpSets: warmUpSetsFor(exercise.jointDemand),
       order: selected.length + 1,
+      ...accessoryFields(exercise),
     });
 
     selectedIds.add(exercise.id);
@@ -332,10 +390,11 @@ function buildWorkoutDay(
       const repRange = selectRepRange(goal, exercise);
       selected.push({
         exerciseId: exercise.id,
-        sets: 4,
+        sets: workingSets(exercise),
         repRange,
         restSeconds: goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90,
         warmUpSets: 1,
+        ...accessoryFields(exercise),
         order: selected.length + 1,
       });
       selectedIds.add(exercise.id);
@@ -360,20 +419,29 @@ function buildWorkoutDay(
   return {
     id: `day_${dayIndex}`,
     name: template.name,
+    intent: dayTemplate.patterns.map((pattern) => ({
+      role: pattern === "core" || pattern.startsWith("isolation") ? ("accessory" as const) : ("main" as const),
+      movementPattern: pattern,
+    })),
     exercises: selected,
     estimatedDurationMinutes: Math.round(sessionMinutes(selected)),
     targetMuscles: abs && !selectedIds.has(abs.id) ? [...dayTemplate.targetMuscles, "abs"] : dayTemplate.targetMuscles,
   };
 }
 
+function workingSets(exercise: Exercise): number {
+  return clampWorkingSets(DEFAULT_WORKING_SETS, exercise.recommendedWorkingSets);
+}
+
 function slotFor(goal: Goal, exercise: Exercise, order: number): WorkoutExercise {
   return {
     exerciseId: exercise.id,
-    sets: 4,
+    sets: workingSets(exercise),
     repRange: selectRepRange(goal, exercise),
     restSeconds: goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90,
     warmUpSets: 1,
     order,
+    ...accessoryFields(exercise),
   };
 }
 
@@ -391,18 +459,28 @@ function chooseBiceps(available: Exercise[], excluded: Set<string>): Exercise | 
 
 // ─── Generate full program ────────────────────────────────────────────────────
 
+export function getEligibleExercises(input: {
+  equipmentIds: string[];
+  experience: ExperienceLevel;
+  extras?: Exercise[];
+}): Exercise[] {
+  return [...getExercisesByEquipment(input.equipmentIds), ...(input.extras ?? [])].filter((exercise) =>
+    exerciseAllowed(exercise, input.experience),
+  );
+}
+
 export function generateProgram(
   userProfile: UserProfile,
-  gymProfile: GymProfile
+  gymProfile: GymProfile,
+  extras: Exercise[] = [],
 ): Program {
   const splitType = selectSplitType(userProfile.daysPerWeek, userProfile.goal);
   const templates = SPLIT_TEMPLATES[splitType];
-  const availableExercises = getExercisesByEquipment(gymProfile.availableEquipment);
-  const floor = ["floor_crunch", "bodyweight_curl"].flatMap((id) => {
-    const exercise = getExercise(id);
-    return exercise && !availableExercises.some((item) => item.id === exercise.id) ? [exercise] : [];
+  const pool = getEligibleExercises({
+    equipmentIds: gymProfile.availableEquipment,
+    experience: userProfile.experience,
+    extras,
   });
-  const pool = floor.length > 0 ? [...availableExercises, ...floor] : availableExercises;
   const excludedIds = new Set(userProfile.excludedExercises);
 
   // Distribute days across templates (e.g. 4 days upper/lower → ULUL)
@@ -442,5 +520,11 @@ export function generateProgram(
     weeklyVolume,
     generatedAt: new Date(),
     isActive: true,
+    generationSnapshot: {
+      catalogVersion: CATALOG_VERSION,
+      experience: userProfile.experience,
+      equipmentIds: [...gymProfile.availableEquipment],
+      allowedCustomExerciseIds: extras.map((exercise) => exercise.id),
+    },
   };
 }

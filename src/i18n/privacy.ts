@@ -20,7 +20,7 @@ export type PrivacyCopy = {
 export const privacyCopy = {
   en: {
     title: "Privacy lock",
-    lead: "Protect the records on this browser with a passphrase.",
+    lead: "While GymFlow is locked, opening the app does not show the profile, weights, or fasts. The passphrase is not stored. Someone who can read this phone's storage can still reach the locked bytes.",
     warning: "GymFlow cannot recover this passphrase. If you forget it, these records stay locked.",
     enable: "Enable privacy lock",
     passphrase: "Passphrase",

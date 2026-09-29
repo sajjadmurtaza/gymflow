@@ -23,6 +23,9 @@ export type FastingSession = {
   startedAt: number;
   plannedEndAt: number;
   endedAt?: number;
+  /** Cancelled rows stay in the log and are left out of today's count. */
+  status?: "active" | "completed" | "cancelled";
+  cancelledAt?: number;
   type: FastSchedule;
 };
 
@@ -216,6 +219,7 @@ export async function startFastHours(hours: number, now = Date.now()): Promise<F
   const session: FastingSession = {
     id: crypto.randomUUID(),
     startedAt: now,
+    status: "active",
     ...planFastHours(now, hours),
   };
   await db.fastingSessions.add(session);
@@ -225,11 +229,18 @@ export async function startFastHours(hours: number, now = Date.now()): Promise<F
 export async function endFast(id: string, now = Date.now()): Promise<void> {
   const row = await db.fastingSessions.get(id);
   if (!row) return;
-  await db.fastingSessions.put({ ...row, endedAt: now });
+  await db.fastingSessions.put({ ...row, endedAt: now, status: "completed" });
+}
+
+/** Keep the row, mark it cancelled, and leave it out of completed-fast counts. */
+export async function cancelFast(id: string, now = Date.now()): Promise<void> {
+  const row = await db.fastingSessions.get(id);
+  if (!row || row.status === "cancelled") return;
+  await db.fastingSessions.put({ ...row, status: "cancelled", endedAt: now, cancelledAt: now });
 }
 
 export function activeFast(sessions: FastingSession[], now = Date.now()): FastingSession | null {
-  return sessions.find((session) => !session.endedAt && now < session.startedAt + 24 * 60 * 60 * 1000) ?? null;
+  return sessions.find((session) => session.status !== "cancelled" && !session.endedAt && now < session.startedAt + 24 * 60 * 60 * 1000) ?? null;
 }
 
 /** A fast counts on the local day it finishes. A fast that is still running does not. */
@@ -237,6 +248,7 @@ export function fastCheckedIn(sessions: FastingSession[], now = Date.now()): boo
   const start = dayStart(now);
   const end = start + 86_400_000;
   return sessions.some((session) => {
+    if (session.status === "cancelled") return false;
     const clock = fastingClock(session, now);
     if (clock.phase !== "done") return false;
     const finishedAt = session.endedAt ?? clock.eatingEndsAt;

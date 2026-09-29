@@ -26,7 +26,15 @@ export interface ActiveWorkoutRecord {
   restDurationSeconds: number;
   draftWeightKg: number;
   draftReps: number;
-  slots: { exerciseId: string; sets: number; repRange: RepRange; restSeconds: number }[];
+  slots: {
+    exerciseId: string;
+    sets: number;
+    repRange: RepRange;
+    restSeconds: number;
+    role?: "main" | "accessory";
+    accessoryType?: "back" | "arms" | "core";
+    reason?: "back" | "arms" | "core";
+  }[];
   session: WorkoutSession;
   pausedAt?: number;
   totalPausedMs?: number;
@@ -60,6 +68,7 @@ export class GymFlowDB extends Dexie {
   companionAggregate!: Table<import("@/services/companion").CompanionAggregate, string>;
   days!: Table<import("@/services/daily-facts").DailyFacts, number>;
   privacy!: Table<import("@/services/privacy-lock").PrivacyMeta, string>;
+  customExercises!: Table<import("@/types").CustomExercise, string>;
   routineDays!: Table<import("@/services/routine").RoutineDay, string>;
   routineAggregate!: Table<import("@/services/routine").RoutineAggregate, string>;
 
@@ -125,6 +134,10 @@ export class GymFlowDB extends Dexie {
       });
 
     this.version(11).stores({ privacy: "id" });
+
+    this.version(12).stores({
+      customExercises: "id, createdAt",
+    });
     installVault(this);
   }
 }

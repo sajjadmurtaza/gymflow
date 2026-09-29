@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Noto_Naskh_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
 import { dictionaries } from "@/i18n/dictionaries";
-import { isLocale, locales } from "@/i18n/locales";
+import { isLocale, locales, textDirection } from "@/i18n/locales";
 import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, siteOrigin } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "600"], variable: "--font-naskh" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerStore = await headers();
@@ -72,7 +73,7 @@ export default async function RootLayout({
   const requested = headerStore.get("x-locale");
   const locale = isLocale(requested) ? requested : "en";
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={inter.variable}>
+    <html lang={locale} dir={textDirection(locale)} className={`${inter.variable} ${naskh.variable}`}>
       <body className="antialiased bg-graphite text-ink tabular-nums">
         <AppShell>{children}</AppShell>
       </body>

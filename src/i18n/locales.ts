@@ -9,6 +9,7 @@ export const locales = [
   "zh",
   "ar",
   "hi",
+  "ur",
 ] as const;
 
 export type Locale = (typeof locales)[number];
@@ -24,7 +25,14 @@ const LOCALE_FLAG: Record<Locale, string> = {
   zh: "🇨🇳",
   ar: "🇸🇦",
   hi: "🇮🇳",
+  ur: "🇵🇰",
 };
+
+const RTL = new Set<string>(["ar", "ur"]);
+
+export function textDirection(locale: string): "rtl" | "ltr" {
+  return RTL.has(locale) ? "rtl" : "ltr";
+}
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 

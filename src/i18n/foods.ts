@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urFood } from "./ur";
 
 export type FoodCopy = {
   foodGuide: string;
@@ -376,6 +377,7 @@ const copy = {
     slice: "स्लाइस",
     spoon: "चम्मच",
   },
+  ur: urFood,
 } as const satisfies Record<Locale, FoodCopy>;
 
 export function foodCopy(locale: Locale): FoodCopy {

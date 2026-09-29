@@ -16,7 +16,8 @@ import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
-import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, seedOpenLoad, usableReps } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, restartWorkout, seedOpenLoad, usableReps } from "@/services/session-plan";
+import { StartOver } from "@/components/workout/StartOver";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { describeSetError, teachCopy } from "@/i18n/teach";
@@ -463,6 +464,13 @@ function WorkoutScreen() {
           {record.pausedAt ? life.resume : life.pause}
         </button>
       </div>
+      <StartOver
+        label={flow.startOver}
+        ask={flow.startOverAsk}
+        confirm={flow.startOverYes}
+        keep={flow.startOverKeep}
+        onRestart={() => commit(seedOpenLoad(restartWorkout(record), history))}
+      />
 
       <h1 className="mt-4 text-[24px] font-semibold">{exerciseName(locale, exerciseId)}</h1>
       <p className="mt-1 text-[15px] text-muscle">

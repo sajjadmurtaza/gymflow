@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urPrivacy } from "./ur";
 
 export type PrivacyCopy = {
   title: string;
@@ -178,4 +179,5 @@ export const privacyCopy = {
     wrong: "यह वाक्य इन रिकॉर्ड को नहीं खोलता",
     lock: "अभी बंद करें",
   },
+  ur: urPrivacy,
 } as const satisfies Record<Locale, PrivacyCopy>;

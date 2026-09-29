@@ -32,7 +32,7 @@ These are one sample phone. The name, gym, and session are local data. The graph
 - **Companions.** Water, Move, Mind, Meals, Sleep, and Fasting can each be turned off in Settings. A hidden module is not counted as a missed check-in. A fast keeps a start and an end because it can cross midnight. My Routine holds up to five personal items due on one day.
 - **Settings.** Switch language and feel, choose which companions appear, and erase this browser's GymFlow data by typing the confirmation word.
 
-Locales: English, Spanish, French, German, Portuguese, Japanese, Korean, Chinese, Arabic, and Hindi. The address is prefixed (`/en`, `/de`, and the rest).
+Locales: English, Spanish, French, German, Portuguese, Japanese, Korean, Chinese, Arabic, Hindi, and Urdu. The address is prefixed (`/en`, `/de`, `/ur`, and the rest). Urdu is chosen in Settings.
 
 Selecting and copying page text is blocked outside text fields. The browser's own menu can still open developer tools.
 
@@ -118,7 +118,7 @@ Stack: Next.js App Router, React, TypeScript (`strict`), Tailwind CSS, Dexie.
 - `src/components` — shell and visuals
 - `src/data` — exercise and food catalogs
 - `src/db` — Dexie schema
-- `src/i18n` — all ten locales
+- `src/i18n` — all eleven locales
 - `docs` — architecture, storage, and the screen images in `docs/visuals`
 
 ## Changing the app

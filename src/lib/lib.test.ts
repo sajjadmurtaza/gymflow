@@ -102,6 +102,7 @@ describe("seo", () => {
       "zh_CN",
       "ar_SA",
       "hi_IN",
+      "ur_PK",
     ]);
   });
 });

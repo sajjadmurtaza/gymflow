@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urRoutine } from "./ur";
 
 export type RoutineCopy = {
   title: string;
@@ -387,4 +388,5 @@ export const routineCopy = {
     remove: "हटाएँ",
     saved: "और सहेजे हुए",
   },
+  ur: urRoutine,
 } satisfies Record<Locale, RoutineCopy>;

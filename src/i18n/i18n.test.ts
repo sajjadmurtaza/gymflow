@@ -23,7 +23,7 @@ import { progressCopy } from "@/i18n/progress";
 import { privacyCopy } from "@/i18n/privacy";
 import { routineCopy } from "@/i18n/routine";
 import { stateCopy } from "@/i18n/states";
-import { localeFlag, localizeDigits, negotiateLocale, locales, type Locale } from "@/i18n/locales";
+import { localeFlag, localizeDigits, negotiateLocale, locales, textDirection, type Locale } from "@/i18n/locales";
 
 const SHARED = new Set(["workoutUnit"]);
 
@@ -42,6 +42,10 @@ describe("locale negotiation and templates", () => {
     expect(negotiateLocale("zh-CN,en;q=0.8")).toBe("zh");
     expect(negotiateLocale("fr-CA, en")).toBe("fr");
     expect(negotiateLocale("xx,yy")).toBe("en");
+    expect(negotiateLocale("ur-PK,en;q=0.8")).toBe("ur");
+    expect(textDirection("ur")).toBe("rtl");
+    expect(textDirection("ar")).toBe("rtl");
+    expect(textDirection("en")).toBe("ltr");
     expect(new Set(locales.map((id) => localeFlag(id))).size).toBe(locales.length);
     expect(localesCovered()).toEqual(locales);
     expect(goalLabel(guide.en, "fat_loss")).toBe("Lose weight");

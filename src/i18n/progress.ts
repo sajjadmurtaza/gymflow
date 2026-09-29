@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urProgress } from "./ur";
 
 export type ProgressCopy = {
   yourWeek: string;
@@ -277,6 +278,7 @@ const copy = {
     since: "{when} से",
     building: "आपका रिकॉर्ड बन रहा है",
   },
+  ur: urProgress,
 } as const satisfies Record<Locale, ProgressCopy>;
 
 export function progressCopy(locale: Locale): ProgressCopy {

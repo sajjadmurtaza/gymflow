@@ -133,6 +133,30 @@ export function alignOpenWorkout(record: ActiveWorkoutRecord, goal: Goal = "musc
   return { ...record, slots, draftReps, draftWeightKg };
 }
 
+/** Clear this session's logged sets and open the first exercise. Earlier finished workouts stay. */
+export function restartWorkout(record: ActiveWorkoutRecord): ActiveWorkoutRecord {
+  const first = record.slots[0];
+  if (!first) return record;
+  const firstId = record.session.exercises[0]?.performedExerciseId ?? first.exerciseId;
+  return {
+    ...record,
+    exerciseIndex: 0,
+    restStartedAt: null,
+    pausedAt: undefined,
+    totalPausedMs: 0,
+    restDurationSeconds: first.restSeconds,
+    draftWeightKg: starterWeightKg(firstId),
+    draftReps: first.repRange.min,
+    session: {
+      ...record.session,
+      startedAt: new Date(),
+      completedAt: undefined,
+      pausedMs: 0,
+      exercises: record.session.exercises.map((item) => ({ ...item, sets: [] })),
+    },
+  };
+}
+
 /** Keep a number the user already changed. Otherwise start from the last completed set. */
 export function seedOpenLoad(record: ActiveWorkoutRecord, history: WorkoutSession[]): ActiveWorkoutRecord {
   if (record.slots.length === 0) return record;

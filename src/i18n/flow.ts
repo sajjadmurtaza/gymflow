@@ -1,4 +1,5 @@
 import type { Locale } from "./locales";
+import { urFlow } from "./ur";
 
 export type Flow = {
   resume: string;
@@ -26,6 +27,10 @@ export type Flow = {
   nextExercise: string;
   openSession: string;
   again: string;
+  startOver: string;
+  startOverAsk: string;
+  startOverYes: string;
+  startOverKeep: string;
   showMoves: string;
   hideMoves: string;
   forYouToday: string;
@@ -97,6 +102,10 @@ const en: Flow = {
   nextExercise: "Next exercise",
   openSession: "Start workout",
   again: "Do it again",
+  startOver: "Start from the beginning",
+  startOverAsk: "This clears today's logged sets and opens the first exercise.",
+  startOverYes: "Start over",
+  startOverKeep: "Keep today's sets",
   showMoves: "Show exercises",
   hideMoves: "Hide exercises",
   forYouToday: "For you today",
@@ -171,6 +180,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Siguiente ejercicio",
     openSession: "Empezar el entreno",
     again: "Hacerlo otra vez",
+    startOver: "Empezar desde el principio",
+    startOverAsk: "Esto borra las series de hoy y abre el primer ejercicio.",
+    startOverYes: "Empezar de nuevo",
+    startOverKeep: "Conservar las series de hoy",
     showMoves: "Ver ejercicios",
     hideMoves: "Ocultar ejercicios",
     forYouToday: "Para ti hoy",
@@ -242,6 +255,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Exercice suivant",
     openSession: "Commencer l'entraînement",
     again: "Le refaire",
+    startOver: "Recommencer depuis le début",
+    startOverAsk: "Cela efface les séries d'aujourd'hui et ouvre le premier exercice.",
+    startOverYes: "Recommencer",
+    startOverKeep: "Garder les séries d'aujourd'hui",
     showMoves: "Voir les mouvements",
     hideMoves: "Masquer les mouvements",
     forYouToday: "Pour vous aujourd'hui",
@@ -313,6 +330,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Nächste Übung",
     openSession: "Training starten",
     again: "Nochmal trainieren",
+    startOver: "Von vorne anfangen",
+    startOverAsk: "Das löscht die heutigen Sätze und öffnet die erste Übung.",
+    startOverYes: "Neu starten",
+    startOverKeep: "Heutige Sätze behalten",
     showMoves: "Übungen zeigen",
     hideMoves: "Übungen ausblenden",
     forYouToday: "Heute für dich",
@@ -384,6 +405,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "Próximo exercício",
     openSession: "Começar o treino",
     again: "Fazer de novo",
+    startOver: "Começar do início",
+    startOverAsk: "Isto apaga as séries de hoje e abre o primeiro exercício.",
+    startOverYes: "Recomeçar",
+    startOverKeep: "Manter as séries de hoje",
     showMoves: "Ver exercícios",
     hideMoves: "Ocultar exercícios",
     forYouToday: "Para você hoje",
@@ -455,6 +480,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "次の種目",
     openSession: "トレーニングを始める",
     again: "もう一度やる",
+    startOver: "最初から始める",
+    startOverAsk: "今日記録したセットを消して、最初の種目を開きます。",
+    startOverYes: "やり直す",
+    startOverKeep: "今日のセットを残す",
     showMoves: "種目を見る",
     hideMoves: "種目を隠す",
     forYouToday: "今日のおすすめ",
@@ -526,6 +555,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "다음 동작",
     openSession: "운동 시작",
     again: "다시 하기",
+    startOver: "처음부터 시작",
+    startOverAsk: "오늘 기록한 세트를 지우고 첫 운동을 엽니다.",
+    startOverYes: "다시 시작",
+    startOverKeep: "오늘 세트 유지",
     showMoves: "동작 보기",
     hideMoves: "동작 숨기기",
     forYouToday: "오늘을 위한 추천",
@@ -597,6 +630,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "下一个动作",
     openSession: "开始训练",
     again: "再练一次",
+    startOver: "从第一项开始",
+    startOverAsk: "这会清掉今天已记录的组，并打开第一项动作。",
+    startOverYes: "重新开始",
+    startOverKeep: "保留今天的组",
     showMoves: "显示动作",
     hideMoves: "收起动作",
     forYouToday: "今天给你的建议",
@@ -668,6 +705,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "التمرين التالي",
     openSession: "ابدأ التمرين",
     again: "أعِده مرة أخرى",
+    startOver: "ابدأ من الأول",
+    startOverAsk: "يمسح المجموعات المسجّلة اليوم ويفتح التمرين الأول.",
+    startOverYes: "ابدأ من جديد",
+    startOverKeep: "أبقِ مجموعات اليوم",
     showMoves: "أظهر التمارين",
     hideMoves: "أخفِ التمارين",
     forYouToday: "لك اليوم",
@@ -739,6 +780,10 @@ export const flow: Record<Locale, Flow> = {
     nextExercise: "अगला व्यायाम",
     openSession: "ट्रेनिंग शुरू करें",
     again: "फिर से करें",
+    startOver: "शुरुआत से शुरू करें",
+    startOverAsk: "यह आज के सेट मिटाकर पहला व्यायाम खोलता है।",
+    startOverYes: "फिर से शुरू करें",
+    startOverKeep: "आज के सेट रखें",
     showMoves: "अभ्यास दिखाएँ",
     hideMoves: "अभ्यास छिपाएँ",
     forYouToday: "आज आपके लिए",
@@ -783,4 +828,5 @@ export const flow: Record<Locale, Flow> = {
     resetWord: "मिटाएँ",
     resetAction: "सब मिटाएँ",
   },
+  ur: urFlow,
 };

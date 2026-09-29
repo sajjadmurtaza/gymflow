@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urLife } from "./ur";
 
 export type LifeCopy = {
   water: string;
@@ -2103,6 +2104,7 @@ const copy: Record<Locale, LifeCopy> = {
     plankCard: "{rounds} × {seconds} सेकंड",
     windLink: "शाम का आराम अलग रहता है",
   },
+  ur: urLife,
 };
 
 export function lifeCopy(locale: Locale): LifeCopy {

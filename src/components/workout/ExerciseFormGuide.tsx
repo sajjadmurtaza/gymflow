@@ -47,8 +47,8 @@ export function ExerciseFormGuide({
   const cues = (guide.checks ?? []).slice(0, 3);
   const labeled = guide.positions.length === frames;
   const step = labeled ? guide.positions[part] : undefined;
-  const swiped = useRef(false);
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
   const bumpTimer = useRef<number | null>(null);
 
   const move = useCallback((direction: -1 | 1) => {
@@ -130,8 +130,8 @@ export function ExerciseFormGuide({
               atStart={part === 0}
               atEnd={part === frames - 1}
               onMove={move}
-              swiped={swiped}
-              drag={drag}
+              swipedRef={swipedRef}
+              dragRef={dragRef}
             />
             {step ? (
               <div className="mt-4 max-w-[28rem] text-center">
@@ -173,8 +173,8 @@ function StripPart({
   atStart,
   atEnd,
   onMove,
-  swiped,
-  drag,
+  swipedRef,
+  dragRef,
 }: {
   src: string;
   index: number;
@@ -185,8 +185,8 @@ function StripPart({
   atStart: boolean;
   atEnd: boolean;
   onMove: (direction: -1 | 1) => void;
-  swiped: MutableRefObject<boolean>;
-  drag: MutableRefObject<{ x: number; y: number } | null>;
+  swipedRef: MutableRefObject<boolean>;
+  dragRef: MutableRefObject<{ x: number; y: number } | null>;
 }) {
   const [aspect, setAspect] = useState<number | null>(null);
   useEffect(() => {
@@ -200,23 +200,23 @@ function StripPart({
   }, [src, frames]);
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    drag.current = { x: event.clientX, y: event.clientY };
+    dragRef.current = { x: event.clientX, y: event.clientY };
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    const dx = event.clientX - drag.current.x;
-    const dy = event.clientY - drag.current.y;
-    drag.current = null;
+    if (!dragRef.current) return;
+    const dx = event.clientX - dragRef.current.x;
+    const dy = event.clientY - dragRef.current.y;
+    dragRef.current = null;
     if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
-      if (event.target instanceof HTMLElement && event.target.tagName === "BUTTON") swiped.current = true;
+      if (event.target instanceof HTMLElement && event.target.tagName === "BUTTON") swipedRef.current = true;
       onMove(dx < 0 ? 1 : -1);
     }
   }
 
   function onStep(direction: -1 | 1) {
-    if (swiped.current) {
-      swiped.current = false;
+    if (swipedRef.current) {
+      swipedRef.current = false;
       return;
     }
     onMove(direction);
@@ -229,12 +229,16 @@ function StripPart({
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
     >
-      <img
+      <Image
         src={src}
         alt=""
+        unoptimized
+        width={frames * 100}
+        height={100}
         className="absolute top-0 h-full max-w-none"
         style={{
           width: `${frames * 100}%`,
+          height: "100%",
           transform: `translateX(calc(${nudge}px - ${(index * 100) / frames}%))`,
           transition: "transform 260ms ease",
         }}

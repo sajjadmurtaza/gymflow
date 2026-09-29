@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { dictionaries } from "@/i18n/dictionaries";
-import { isLocale } from "@/i18n/locales";
+import { isLocale, textDirection } from "@/i18n/locales";
 
 export async function GET() {
   const headerStore = await headers();
@@ -16,7 +16,7 @@ export async function GET() {
     background_color: "#0D0F12",
     theme_color: "#0D0F12",
     lang: locale,
-    dir: locale === "ar" ? "rtl" : "ltr",
+    dir: textDirection(locale),
     orientation: "portrait",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

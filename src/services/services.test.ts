@@ -20,6 +20,7 @@ import {
   nextPlanAction,
   previousLoad,
   previousPerformance,
+  restartWorkout,
   programFits,
   withDefaultPrescription,
   slotRole,
@@ -304,6 +305,34 @@ describe("local storage", () => {
 
     expect(activeFromDay({ ...program.days[0]!, exercises: [] }, "main-gym", program.id).draftReps).toBe(8);
     const active = activeFromDay(program.days[0]!, "main-gym", program.id);
+    const noSlots = { ...active, slots: [] };
+    expect(restartWorkout(noSlots)).toBe(noSlots);
+    const midway = {
+      ...active,
+      exerciseIndex: 1,
+      pausedAt: 5,
+      totalPausedMs: 9,
+      restStartedAt: 4,
+      session: {
+        ...active.session,
+        exercises: active.session.exercises.map((item, index) =>
+          index === 0
+            ? { ...item, sets: [{ setNumber: 1, weightKg: 20, reps: 8, completedAt: new Date("2026-09-29T10:00:00") }] }
+            : item,
+        ),
+      },
+    };
+    const restarted = restartWorkout(midway);
+    expect(restarted.exerciseIndex).toBe(0);
+    expect(restarted.pausedAt).toBeUndefined();
+    expect(restarted.restStartedAt).toBeNull();
+    expect(restarted.totalPausedMs).toBe(0);
+    expect(restarted.session.completedAt).toBeUndefined();
+    expect(restarted.session.exercises.every((item) => item.sets.length === 0)).toBe(true);
+    expect(restarted.session.exercises[0]?.performedExerciseId).toBe(active.session.exercises[0]?.performedExerciseId);
+    const bareRestart = restartWorkout({ ...midway, session: { ...midway.session, exercises: [] } });
+    expect(bareRestart.draftReps).toBe(active.slots[0]!.repRange.min);
+    expect(bareRestart.draftWeightKg).toBe(restarted.draftWeightKg);
     const exerciseId = active.slots[0]!.exerciseId;
     const earlier = finishedWorkout(active, exerciseId, "2026-09-01T10:00:00", [{ weightKg: 15, reps: 8 }]);
     const latest = finishedWorkout(active, exerciseId, "2026-09-20T10:00:00", [

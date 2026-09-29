@@ -1,5 +1,6 @@
 import type { EquipmentId, MuscleId } from "@/types";
 import type { Locale } from "./locales";
+import { urCopy, urEquipment, urMuscles } from "./ur";
 
 export type Copy = {
   metaTitle: string;
@@ -557,6 +558,15 @@ function spokenFor(locale: Exclude<Locale, "en">): Partial<Omit<Copy, "muscles" 
     sessionUpperB: "ऊपरी शरीर B",
     sessionLowerB: "निचला शरीर B",
     progressGain: "+12.5 किग्रा",
+  },
+  ur: {
+    homeSession: urCopy.homeSession,
+    workoutSession: urCopy.workoutSession,
+    sessionUpperA: urCopy.sessionUpperA,
+    sessionLowerA: urCopy.sessionLowerA,
+    sessionUpperB: urCopy.sessionUpperB,
+    sessionLowerB: urCopy.sessionLowerB,
+    progressGain: urCopy.progressGain,
   },
   };
   return table[locale];
@@ -1881,4 +1891,5 @@ export const dictionaries: Record<Locale, Copy> = {
       bodyweight: "केवल बॉडीवेट",
     },
   ),
+  ur: localeCopy("ur", urCopy, urMuscles, urEquipment),
 };

@@ -1,6 +1,7 @@
 import { EXERCISES } from "@/data/exercises/catalog";
 import { dictionaries, type Copy } from "./dictionaries";
 import { localizeDigits, locales, type Locale } from "./locales";
+import { urGlossary } from "./ur";
 
 export { locales, isLocale, negotiateLocale } from "./locales";
 export { dictionaries } from "./dictionaries";
@@ -410,6 +411,7 @@ const glossary: Record<Exclude<Locale, "en">, Record<string, string>> = {
     Pushdown: "पुशडाउन",
     Dips: "डिप्स",
   },
+  ur: urGlossary,
 };
 
 export function format(template: string, values: Record<string, string | number> = {}, locale?: string): string {

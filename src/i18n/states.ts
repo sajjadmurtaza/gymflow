@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urStates } from "./ur";
 
 export type StateCopy = {
   progressEmptyTitle: string;
@@ -57,6 +58,7 @@ const copy = {
     progressEmptyBody: "पहला वर्कआउट पूरा करें, तब वज़न का बदलाव दिखेगा.",
     visualUnavailable: "व्यायाम की तस्वीर उपलब्ध नहीं",
   },
+  ur: urStates,
 } as const satisfies Record<Locale, StateCopy>;
 
 export function stateCopy(locale: Locale): StateCopy {

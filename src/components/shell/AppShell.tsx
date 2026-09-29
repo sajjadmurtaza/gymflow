@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { localeFromPath, useCopy } from "@/i18n/client";
-import { localizeDigits } from "@/i18n/locales";
+import { localizeDigits, textDirection } from "@/i18n/locales";
 import { PrivacyLockScreen } from "@/components/shell/PrivacyLock";
 import { privacyStatus } from "@/services/privacy-lock";
 import { loadProfile } from "@/services/storage";
@@ -167,6 +167,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hideNav = bare.startsWith("/workout");
   const topLevel = TOP_LEVEL.has(bare);
   const [gate, setGate] = useState<"checking" | "open" | "locked">("checking");
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = textDirection(locale);
+  }, [locale]);
 
   useLayoutEffect(() => {
     if (locale !== "ar") return;

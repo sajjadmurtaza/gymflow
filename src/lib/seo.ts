@@ -33,6 +33,7 @@ const OPEN_GRAPH_LOCALE = {
   zh: "zh_CN",
   ar: "ar_SA",
   hi: "hi_IN",
+  ur: "ur_PK",
 } satisfies Record<Locale, string>;
 
 export function openGraphLocale(locale: Locale): string {

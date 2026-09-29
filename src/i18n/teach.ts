@@ -1,5 +1,6 @@
 import { WORKOUT_LIMITS, type SetIssue } from "@/engines/load-rules";
 import type { Locale } from "@/i18n/locales";
+import { urTeach } from "./ur";
 
 type Teach = {
   primary: string;
@@ -206,7 +207,10 @@ export function describeSetError(locale: Locale, issue: SetIssue, equipmentType?
   return copy.weightMaxSupported.replace("{max}", limit);
 }
 
+const UR: Teach = urTeach;
+
 export function teachCopy(locale: Locale): Teach {
   if (locale === "ja") return JA;
+  if (locale === "ur") return UR;
   return EN;
 }

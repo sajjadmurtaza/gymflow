@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { urAdvice } from "./ur";
 
 export type AdviceCopy = {
   why: string;
@@ -343,6 +344,7 @@ const copy = {
     weekClear: "इस हफ्ते के तय वर्कआउट पूरे हो गए।",
     done: "हो गया",
   },
+  ur: urAdvice,
 } as const satisfies Record<Locale, AdviceCopy>;
 
 export function adviceCopy(locale: Locale): AdviceCopy {

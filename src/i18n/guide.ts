@@ -1,5 +1,6 @@
 import type { EquipmentId, Goal } from "@/types";
 import type { Locale } from "./locales";
+import { urGuide, urHints } from "./ur";
 
 export type Guide = {
   todaysWorkout: string;
@@ -1053,6 +1054,7 @@ function guideText(locale: Locale): Omit<Guide, "hints" | "languageName"> {
       howArms: "ऊपरी बाँह स्थिर|सिर्फ कोहनी हिले|जोड़ को लॉक न करें|वज़न गिराएँ नहीं, नीचे लाएँ",
       howHinge: "घुटने नरम, रीढ़ लंबी|कूल्हे पीछे|बार टाँगों के पास|कूल्हे आगे धकेलकर खड़े हों",
     },
+    ur: urGuide,
   };
   return packs[locale];
 }
@@ -1068,6 +1070,7 @@ const names: Record<Locale, string> = {
   zh: "中文",
   ar: "العربية",
   hi: "हिन्दी",
+  ur: "اردو",
 };
 
 const hintFallback: Record<Locale, Record<EquipmentId, string>> = {
@@ -1177,6 +1180,7 @@ const hintFallback: Record<Locale, Record<EquipmentId, string>> = {
     bench: "गद्देदार बेंच।",
     bodyweight: "कोई मशीन नहीं। फ़र्श और शरीर।",
   },
+  ur: urHints,
 };
 
 export function goalLabel(text: Guide, goal: Goal): string {
@@ -1198,4 +1202,5 @@ export const guide: Record<Locale, Guide> = {
   zh: { ...guideText("zh"), hints: hintFallback.zh, languageName: names },
   ar: { ...guideText("ar"), hints: hintFallback.ar, languageName: names },
   hi: { ...guideText("hi"), hints: hintFallback.hi, languageName: names },
+  ur: { ...guideText("ur"), hints: hintFallback.ur, languageName: names },
 };

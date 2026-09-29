@@ -33,7 +33,8 @@ import {
   recommendToday,
   seenExercises,
 } from "@/services/recommendations";
-import { accessoryBand, activeFromDay, localizePlanName, nextPlanAction, programFits, recoveryExercises, slotRole, workoutPathForDay } from "@/services/session-plan";
+import { accessoryBand, activeFromDay, localizePlanName, nextPlanAction, programFits, recoveryExercises, restartWorkout, seedOpenLoad, slotRole, workoutPathForDay } from "@/services/session-plan";
+import { StartOver } from "@/components/workout/StartOver";
 import {
   allowedCustomIds,
   loadActive,
@@ -391,13 +392,24 @@ export default function HomePage() {
       </header>
 
       {active && (
-        <button
-          type="button"
-          onClick={() => router.push(href("/workout"))}
-          className="mt-4 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
-        >
-          {flow.resume}
-        </button>
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => router.push(href("/workout"))}
+            className="flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          >
+            {flow.resume}
+          </button>
+          <StartOver
+            label={flow.startOver}
+            ask={flow.startOverAsk}
+            confirm={flow.startOverYes}
+            keep={flow.startOverKeep}
+            onRestart={() => {
+              void saveActive(seedOpenLoad(restartWorkout(active), history)).then(() => router.push(href("/workout")));
+            }}
+          />
+        </div>
       )}
 
       <p className="mt-4 text-[13px] font-medium tracking-[0.14em] text-muted">

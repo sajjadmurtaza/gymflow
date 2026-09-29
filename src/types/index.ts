@@ -154,6 +154,8 @@ export interface Exercise {
   formGuide?: {
     /** Reviewed means the composite picture has been checked against the movement. */
     status?: "reviewed";
+    /** One strip of every position in a single repetition. */
+    overviewImage?: string;
     overview?: string;
     positions: {
       key: string;
@@ -166,6 +168,8 @@ export interface Exercise {
   /** Shown as a detailed guide only after the cues have been reviewed. */
   contentStatus?: "draft" | "reviewed";
   recommendedWorkingSets?: { min: number; max: number };
+  /** When set, this replaces the app-wide default of 4 working sets. */
+  workingSetsOverride?: number;
   /** Helpful, not required. A bench you can brace on does not block a dumbbell row. */
   optionalEquipment?: EquipmentId[];
   /** Muscles with contribution level for animated diagram */

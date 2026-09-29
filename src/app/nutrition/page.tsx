@@ -26,7 +26,7 @@ export default function NutritionPage() {
   if (profile === undefined) return <main className="px-5 pt-2" />;
   if (!plan || !profile) {
     return (
-      <main className="px-5 pb-8 pt-2">
+      <main className="px-5 pb-4 pt-2">
         <PageHeader title={copy.nutritionPage} />
         <section className="mt-6 rounded-[20px] bg-surface p-5">
           <p className="text-[15px] text-muted">{copy.nutritionEmpty}</p>
@@ -47,7 +47,7 @@ export default function NutritionPage() {
   const marker = Math.min(100, Math.max(0, ((plan.start - plan.low) / span) * 100));
 
   return (
-    <main className="px-5 pb-10 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.nutritionPage} subtitle={copy.energyTitle} />
       <p className="mt-8 text-[40px] font-semibold leading-none">{format(copy.kcalDay, { count: plan.start })}</p>
       <p className="mt-3 text-[17px] font-semibold">{goalLabel(guide, plan.goal)}</p>

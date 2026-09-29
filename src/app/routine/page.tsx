@@ -114,7 +114,7 @@ export default function RoutinePage() {
   }
 
   return (
-    <main className="px-5 pb-10 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.title} subtitle={today.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" })} />
       {weekPercent != null || totalPercent != null ? (
         <p className="mt-4 text-[15px] text-muted">

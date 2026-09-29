@@ -58,7 +58,7 @@ export default function HydrationPage() {
   }
 
   return (
-    <main className="px-5 pb-10 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <Link href={href("/")} className="text-[15px] text-muted">
         {app.homeToday}
       </Link>

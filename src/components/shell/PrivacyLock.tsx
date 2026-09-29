@@ -16,7 +16,7 @@ export function PrivacyLockScreen({ onOpen }: { onOpen: () => void }) {
   const confirmed = typed.trim() === flow.resetWord;
 
   return (
-    <main className="px-5 pb-16 pt-8">
+    <main className="px-5 pb-4 pt-8">
       <h1 className="text-[28px] font-semibold">{copy.unlockTitle}</h1>
       <p className="mt-3 text-[15px] text-muted">{copy.warning}</p>
       <label className="mt-6 block text-[13px] text-muted">

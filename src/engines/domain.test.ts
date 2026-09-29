@@ -108,8 +108,10 @@ describe("frozen domain rules", () => {
     const curl = getExercise("preacher_curl");
     const deadlift = getExercise("barbell_deadlift");
     expect(curl?.formGuide?.positions.map((position) => position.key)).toEqual(["setup", "start", "curl", "return"]);
+    expect(curl?.formGuide?.overviewImage).toBe("/exercise-guides/preacher-curl/overview.webp");
+    expect(getExercise("machine_chest_press")?.formGuide?.overviewImage).toBe("/exercise-guides/machine-chest-press/overview.webp");
+    expect(deadlift?.formGuide?.overviewImage).toBeUndefined();
     expect(deadlift?.formGuide?.positions.length).toBe(5);
-    expect(curl?.formGuide?.overview).toBeUndefined();
   });
 
   it("stores a single-arm row load as one side", () => {

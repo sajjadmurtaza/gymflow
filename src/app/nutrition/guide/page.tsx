@@ -23,7 +23,7 @@ export default function FoodGuidePage() {
   const hasRange = total.low !== total.high;
 
   return (
-    <main className="px-5 pb-28 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.foodGuide} subtitle={copy.estimateNote} />
       <label className="mt-6 block text-[13px] font-medium tracking-[0.14em] text-muted" htmlFor="food-search">
         {copy.searchFood}

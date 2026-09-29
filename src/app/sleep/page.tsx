@@ -39,7 +39,7 @@ export default function SleepPage() {
   const loggedMet = saved ? meetsSleepBenchmark(saved.durationMinutes) : false;
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.sleep}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.sleepAsk}</h1>
       <div className="mt-6 flex items-center justify-between rounded-[20px] bg-surface px-4 py-5">

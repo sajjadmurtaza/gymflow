@@ -87,7 +87,7 @@ export default function BreathePage() {
 
   if (!session) {
     return (
-      <main className="px-5 pb-36 pt-2">
+      <main className="px-5 pb-24 pt-2">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.mind}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{titles[choice]}</h1>
         <DayPicture id="mind" className="mt-4 h-36 w-full rounded-[20px]" sizes="(min-width: 768px) 640px, calc(100vw - 40px)" quality={75} />

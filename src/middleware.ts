@@ -51,7 +51,7 @@ function guarded(response: NextResponse): NextResponse {
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|favicon.ico|manifest.webmanifest|icon-.*|sitemap.xml|robots.txt|equipment/|day/).*)"],
+  matcher: ["/((?!_next|api|favicon.ico|manifest.webmanifest|icon-.*|sitemap.xml|robots.txt|equipment/|day/|form/|exercise-guides/).*)"],
 };
 
 export const supportedLocales = locales;

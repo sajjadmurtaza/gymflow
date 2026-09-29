@@ -161,7 +161,7 @@ export default function HomePage() {
 
   if (!profile) {
     return (
-      <main className="px-5 pb-10 pt-2">
+      <main className="px-5 pb-4 pt-2">
         <p className="text-[15px] text-muted">{greet}</p>
         <h1 className="mt-2 text-[32px] font-semibold leading-tight">{guide.onboardTitle}</h1>
         <p className="mt-4 text-[15px] text-muted">{guide.onboardBody}</p>
@@ -324,7 +324,7 @@ export default function HomePage() {
     weekPlanned: program?.days.length || profile.daysPerWeek,
     dismissed,
     sets: firstExercise?.sets ?? 4,
-    reps: firstExercise ? `${firstExercise.repRange.min}–${firstExercise.repRange.max}` : "8–12",
+    reps: firstExercise ? repLabel(firstExercise.repRange) : "8–12",
   });
   const detail = firstExercise
     ? exerciseName(locale, firstExercise.exerciseId)
@@ -372,9 +372,9 @@ export default function HomePage() {
   });
 
   return (
-    <main className="px-5 pb-28 pt-2 lg:pb-10 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
+    <main className="px-5 pb-4 pt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className="relative min-h-[228px] overflow-hidden rounded-[28px] bg-graphite md:min-h-[260px]">
+      <header className="relative overflow-hidden rounded-[28px] bg-graphite">
         <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} />
         <div className="relative z-10 max-w-[17rem] px-5 pb-5 pt-5">
           {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
@@ -392,20 +392,20 @@ export default function HomePage() {
         <button
           type="button"
           onClick={() => router.push(href("/workout"))}
-          className="mt-6 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          className="mt-4 flex h-14 w-full items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
         >
           {flow.resume}
         </button>
       )}
 
-      <p className="mt-6 text-[13px] font-medium tracking-[0.14em] text-muted">
+      <p className="mt-4 text-[13px] font-medium tracking-[0.14em] text-muted">
         {today || equipmentCount === 0 ? flow.forYouToday : flow.nextUp}
       </p>
       {today && equipmentCount > 0 && today.exercises.length > 0 ? (
         <section className="relative mt-3 overflow-hidden rounded-[24px] bg-surface">
           {firstExercise && (
             <div className="relative">
-              <ExerciseScene id={firstExercise.exerciseId} className="h-48 w-full object-cover md:h-64" flush eager />
+              <ExerciseScene id={firstExercise.exerciseId} className="h-28 w-full object-cover md:h-64" flush eager />
               <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-surface to-transparent px-5 pb-3 pt-14 text-[13px]">
                 <span>{format(guide.workingSets, { count: planned })}</span>
                 <span>{format(guide.aboutMinutes, { count: sessionMinutes(today.exercises) })}</span>
@@ -446,7 +446,7 @@ export default function HomePage() {
         <section className="relative mt-3 overflow-hidden rounded-[24px] bg-surface">
           {upcoming?.exercises[0] && recovery.length === 0 && (
             <div className="relative">
-              <ExerciseScene id={upcoming.exercises[0].exerciseId} className="h-48 w-full object-cover md:h-64" flush />
+              <ExerciseScene id={upcoming.exercises[0].exerciseId} className="h-28 w-full object-cover md:h-64" flush />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface to-transparent px-5 pb-3 pt-14 text-[13px]">
                 {format(guide.aboutMinutes, { count: sessionMinutes(upcoming.exercises) })}
               </div>
@@ -541,7 +541,7 @@ function SessionMoves({ day }: { day: WorkoutDay }) {
               {chip ? <span className="ms-2 text-[13px] font-medium text-muted">· {chip}</span> : null}
             </span>
             <span className="flex h-7 w-[92px] min-w-[92px] shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-semibold text-graphite">
-              {format(flow.setsLine, { sets: slot.sets, range: `${slot.repRange.min}–${slot.repRange.max}` })}
+              {format(flow.setsLine, { sets: slot.sets, range: repLabel(slot.repRange) })}
             </span>
           </li>
         );
@@ -553,6 +553,10 @@ function SessionMoves({ day }: { day: WorkoutDay }) {
 function nextPlannedDay(program: Program | null, todayIndex: number): WorkoutDay | null {
   const days = [...(program?.days ?? [])].sort((a, b) => (a.dayOfWeek ?? 0) - (b.dayOfWeek ?? 0));
   return days.find((day) => (day.dayOfWeek ?? 0) > todayIndex) ?? days[0] ?? null;
+}
+
+function repLabel(range: { min: number; max: number }): string {
+  return range.min === range.max ? String(range.min) : `${range.min}–${range.max}`;
 }
 
 function workingSets(day: WorkoutDay): number {

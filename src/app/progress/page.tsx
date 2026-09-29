@@ -114,7 +114,7 @@ export default function ProgressPage() {
   const showLifetime = showAllTime(earliest, glance.start, aggregate.eligible) && lifetime != null;
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.progressTitle} />
       {ready && hasProfile === false ? (
         <section className="mt-6 rounded-[20px] bg-surface p-5">

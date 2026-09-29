@@ -91,7 +91,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={flow.settingsTitle} subtitle={flow.settingsLead} />
       <label className="mt-8 block text-[13px] text-muted">
         <span className="inline-flex items-center gap-2">

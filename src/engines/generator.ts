@@ -13,7 +13,7 @@ import type {
   GymProfile,
 } from "@/types";
 import { CATALOG_VERSION, getExercise, getExercisesByEquipment } from "@/data/exercises/catalog";
-import { DEFAULT_WORKING_SETS, clampWorkingSets } from "@/engines/load-rules";
+import { DEFAULT_WORKING_SETS } from "@/engines/load-rules";
 
 // ─── Split selection ──────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ function selectSplitType(days: number, goal: Goal): SplitType {
 
 // ─── Rep range selection ──────────────────────────────────────────────────────
 
-function selectRepRange(goal: Goal, exercise: Exercise): RepRange {
+export function repRangeFor(goal: Goal, exercise: Exercise): RepRange {
   switch (goal) {
     case "strength":
       return exercise.repRanges.strength;
@@ -365,7 +365,7 @@ function buildWorkoutDay(
       continue;
     }
 
-    const repRange = selectRepRange(goal, exercise);
+    const repRange = repRangeFor(goal, exercise);
     const sets = workingSets(exercise);
     const rest = goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90;
 
@@ -395,7 +395,7 @@ function buildWorkoutDay(
       if (repeatsAMachine(exercise, coveredByMachines)) continue;
       if (sameVariant(exercise)) continue;
 
-      const repRange = selectRepRange(goal, exercise);
+      const repRange = repRangeFor(goal, exercise);
       selected.push({
         exerciseId: exercise.id,
         sets: workingSets(exercise),
@@ -439,14 +439,14 @@ function buildWorkoutDay(
 }
 
 function workingSets(exercise: Exercise): number {
-  return clampWorkingSets(DEFAULT_WORKING_SETS, exercise.recommendedWorkingSets);
+  return exercise.workingSetsOverride ?? DEFAULT_WORKING_SETS;
 }
 
 function slotFor(goal: Goal, exercise: Exercise, order: number): WorkoutExercise {
   return {
     exerciseId: exercise.id,
     sets: workingSets(exercise),
-    repRange: selectRepRange(goal, exercise),
+    repRange: repRangeFor(goal, exercise),
     restSeconds: goal === "strength" ? 180 : goal === "fat_loss" || goal === "endurance" ? 60 : 90,
     warmUpSets: 1,
     order,

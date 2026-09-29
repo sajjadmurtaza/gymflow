@@ -83,7 +83,7 @@ export function BottomNav() {
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
 
   return (
-    <nav className={`fixed bottom-0 left-1/2 z-30 -translate-x-1/2 border-t border-line bg-graphite/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden ${frameClass}`}>
+    <nav className="z-30 w-full shrink-0 border-t border-line bg-graphite/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
       <ul className="grid grid-cols-5">
         {TABS.map((tab) => {
           const active = bare === tab.href;
@@ -141,7 +141,7 @@ function SideNav() {
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
 
   return (
-    <nav className="sticky top-0 hidden h-svh w-[220px] shrink-0 flex-col gap-1 border-e border-line px-3 py-6 lg:flex">
+    <nav className="hidden h-full min-h-0 w-[220px] shrink-0 flex-col gap-1 overflow-y-auto border-e border-line px-3 py-6 lg:flex">
       {TABS.map((tab) => {
         const active = bare === tab.href;
         return (
@@ -214,25 +214,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const showChrome = gate === "open" && !hideNav;
   return (
-    <div className={`relative mx-auto min-h-screen bg-graphite ${hideNav ? "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]" : `${frameClass} lg:flex`}`}>
-      {showChrome && <SideNav />}
-      <div className="min-w-0 flex-1">
-        {showChrome && (
-          <div className={`sticky top-0 z-20 flex min-h-12 items-center bg-graphite px-3 pt-[env(safe-area-inset-top)] ${topLevel ? "justify-end" : "justify-start"}`}>
-            {topLevel ? <SettingsGear /> : <BackControl />}
+    <div className={`mx-auto flex h-dvh w-full flex-col overflow-hidden bg-graphite ${hideNav ? "max-w-[430px] md:max-w-[760px] lg:max-w-[880px]" : frameClass}`}>
+      <div className="flex min-h-0 flex-1 lg:flex-row">
+        {showChrome && <SideNav />}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {showChrome && (
+            <div className={`flex min-h-12 shrink-0 items-center bg-graphite px-3 pt-[env(safe-area-inset-top)] ${topLevel ? "justify-end" : "justify-start"}`}>
+              {topLevel ? <SettingsGear /> : <BackControl />}
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+            {gate === "locked" ? (
+              <PrivacyLockScreen
+                onOpen={() => {
+                  setGate("open");
+                  void loadProfile().then((profile) => applyFeel(profile?.feel));
+                }}
+              />
+            ) : gate === "open" ? (
+              children
+            ) : null}
           </div>
-        )}
-        <div className={hideNav ? "pb-8" : "pb-36 lg:pb-12"}>
-          {gate === "locked" ? (
-            <PrivacyLockScreen
-              onOpen={() => {
-                setGate("open");
-                void loadProfile().then((profile) => applyFeel(profile?.feel));
-              }}
-            />
-          ) : gate === "open" ? (
-            children
-          ) : null}
         </div>
       </div>
       {showChrome && <BottomNav />}

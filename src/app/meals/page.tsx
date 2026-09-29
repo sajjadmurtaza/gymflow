@@ -34,7 +34,7 @@ export default function MealsPage() {
   }
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.meals}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{copy.mealsAsk}</h1>
       <div className="mt-8 space-y-2">

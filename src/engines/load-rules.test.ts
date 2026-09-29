@@ -50,6 +50,7 @@ describe("set validation", () => {
     const sets = program.days.flatMap((day) => day.exercises.map((slot) => slot.sets));
     expect(DEFAULT_WORKING_SETS).toBe(4);
     expect(sets.every((count) => count === 4)).toBe(true);
+    expect(program.days.flatMap((day) => day.exercises).some((slot) => slot.repRange.min !== slot.repRange.max || slot.repRange.min !== 4)).toBe(true);
   });
 
   it("rejects a 600 kg dumbbell row and keeps the typed value out of the result", () => {

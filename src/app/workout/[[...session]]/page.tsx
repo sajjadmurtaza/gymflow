@@ -181,7 +181,7 @@ function WorkoutScreen() {
     const timeLabel = minutes >= 60 ? formatHoursMinutes(minutes * 60_000) : String(minutes);
     const firstId = record.session.exercises[0]?.performedExerciseId ?? record.slots[0]?.exerciseId;
     return (
-      <main className="flex min-h-screen flex-col px-5 pb-8 pt-8">
+      <main className="flex min-h-full flex-col px-5 pb-4 pt-8">
         <p className="text-[13px] font-medium tracking-[0.14em] text-ok">{copy.workoutDoneTitle}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{title(record, guide)}</h1>
         <section className="mt-5 overflow-hidden rounded-[24px] bg-surface">
@@ -366,7 +366,7 @@ function WorkoutScreen() {
   const mistakes = exercise?.instructions?.mistakes ?? exercise?.commonMistakes ?? [];
 
   return (
-    <main className="min-h-screen px-5 pb-40 pt-6">
+    <main className="px-5 pb-[calc(8.25rem+max(1rem,env(safe-area-inset-bottom)))] pt-6">
       {coach && (
         <section className="mb-4 rounded-[20px] bg-surface p-4">
           <p className="text-[16px] font-semibold">{guide.firstTimeTitle}</p>
@@ -825,7 +825,7 @@ function MachinePicker({
 }) {
   const [picked, setPicked] = useState<EquipmentId[]>([]);
   return (
-    <main className="px-5 pb-10 pt-12">
+    <main className="px-5 pb-4 pt-12">
       <h1 className="text-[32px] font-semibold">{title}</h1>
       <p className="mt-2 text-[15px] text-muted">{findLabel}</p>
       <div className="mt-6 grid grid-cols-2 gap-2">
@@ -925,7 +925,7 @@ function RestCountdown({
       <p className="text-6xl font-semibold tabular-nums">{formatClock(left)}</p>
       <p className="mt-3 text-[15px]">{format(guide.nextSetLabel, { current: completed + 1, total: slot.sets })}</p>
       <p className="text-muted">
-        {record.draftWeightKg} {copy.workoutUnit} · {slot.repRange.min}–{slot.repRange.max}
+        {record.draftWeightKg} {copy.workoutUnit} · {slot.repRange.min === slot.repRange.max ? slot.repRange.min : `${slot.repRange.min}–${slot.repRange.max}`}
       </p>
       <div className="mt-6 flex justify-center gap-8">
         <button type="button" onClick={onAdd}>{copy.workoutAddRest}</button>

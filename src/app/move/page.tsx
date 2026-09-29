@@ -96,7 +96,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
 
   if (showPlank) {
     return (
-      <main className="px-5 pb-8 pt-2 text-center">
+      <main className="px-5 pb-4 pt-2 text-center">
         <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
         <h1 className="mt-2 text-[32px] font-semibold">{copy.plankTitle}</h1>
         <p className="mt-2 text-[15px] text-muted">{format(copy.setOf, plankRoundNow)}</p>
@@ -185,7 +185,7 @@ export function MoveScreen({ plank }: { plank: boolean }) {
   }
 
   return (
-    <main className="px-5 pb-8 pt-2 text-center">
+    <main className="px-5 pb-4 pt-2 text-center">
       <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.move}</p>
       <h1 className="mt-2 text-[32px] font-semibold">{moveTitle}</h1>
       {activePlan ? <MovePhoto kind={activePlan.kind} /> : null}

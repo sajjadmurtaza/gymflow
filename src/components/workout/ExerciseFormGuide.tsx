@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import type { Exercise } from "@/types";
 
-/** The fast view. A reviewed composite is the picture. Longer coaching stays collapsed. */
+/** One composite of the repetition. The equipment photo is a different picture. */
 export function ExerciseFormGuide({
   guide,
   cuesLabel,
@@ -15,41 +15,32 @@ export function ExerciseFormGuide({
   enlargeLabel: string;
 }) {
   const [open, setOpen] = useState(false);
-  const reviewed = guide.status === "reviewed" && Boolean(guide.overview);
-  const wide = guide.positions.length > 4 ? "md:grid-cols-5" : guide.positions.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4";
-  const cues = (guide.checks ?? guide.positions.map((position) => position.callout)).slice(0, 3);
+  const overview = guide.overviewImage ?? guide.overview;
+  const cues = (guide.checks ?? []).slice(0, 3);
   return (
     <section className="mt-3">
-      <div className="overflow-hidden rounded-[20px] bg-surface">
-        {reviewed && guide.overview ? (
-          <button type="button" className="block w-full text-left" onClick={() => setOpen(true)}>
-            <span className="relative block aspect-[16/9] w-full">
-              <Image src={guide.overview} alt="" fill className="object-cover" sizes="100vw" />
-            </span>
-            <span className="block px-3 py-2 text-[12px] text-muted">{enlargeLabel}</span>
-          </button>
-        ) : (
-          <ol className={`grid grid-cols-2 gap-px bg-white/5 ${wide}`}>
-            {guide.positions.map((position, index) => (
-              <li key={position.key} className="bg-surface px-3 py-3">
-                <p className="text-[13px] font-semibold text-lime">{index + 1}</p>
-                <p className="mt-1 text-[13px] font-semibold">{position.label}</p>
-                <p className="mt-1 text-[12px] leading-snug text-muted">{position.callout}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+      {overview ? (
+        <button type="button" className="block w-full overflow-hidden rounded-[20px] bg-surface text-left" onClick={() => setOpen(true)}>
+          <span className="relative block aspect-[5/2] w-full">
+            <Image src={overview} alt="" fill className="object-contain" sizes="100vw" />
+          </span>
+          <span className="block px-3 py-2 text-[12px] text-muted">{enlargeLabel}</span>
+        </button>
+      ) : (
+        <p className="text-[15px] text-muted">
+          {guide.positions.map((position, index) => `${index + 1} ${position.label}`).join(" → ")}
+        </p>
+      )}
       {cues.length > 0 ? (
         <p className="mt-3 text-[15px]">
           <span className="text-muted">{cuesLabel}. </span>
           {cues.join(" · ")}
         </p>
       ) : null}
-      {open && guide.overview ? (
-        <button type="button" className="fixed inset-0 z-50 bg-black/80 p-4" onClick={() => setOpen(false)}>
+      {open && overview ? (
+        <button type="button" className="fixed inset-0 z-50 bg-black/90 p-4" onClick={() => setOpen(false)}>
           <span className="relative block h-full w-full">
-            <Image src={guide.overview} alt="" fill className="object-contain" sizes="100vw" />
+            <Image src={overview} alt="" fill className="object-contain" sizes="100vw" />
           </span>
         </button>
       ) : null}

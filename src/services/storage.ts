@@ -1,6 +1,7 @@
 import { getExercise } from "@/data/exercises/catalog";
 import { generateProgram } from "@/engines/generator";
 import { loggedSetProblems } from "@/engines/load-rules";
+import { alignOpenWorkout, withDefaultPrescription } from "@/services/session-plan";
 import type { CustomExercise, EquipmentId, Exercise, GymProfile, Program, UserProfile, WorkoutSession } from "@/types";
 import { db, type ActiveWorkoutRecord, type AppPreferences } from "@/db";
 import { anchorSavedWork } from "@/services/durable";
@@ -98,7 +99,11 @@ function customToExercise(item: CustomExercise): Exercise | null {
 }
 
 export async function loadProgram(): Promise<Program | undefined> {
-  return db.programs.get("active-program");
+  const stored = await db.programs.get("active-program");
+  if (!stored) return undefined;
+  const next = withDefaultPrescription(stored);
+  if (next !== stored) await db.programs.put(next);
+  return next;
 }
 
 export async function saveProgram(program: Program): Promise<void> {
@@ -128,7 +133,12 @@ export async function saveCompleted(session: WorkoutSession): Promise<void> {
 }
 
 export async function loadActive(): Promise<ActiveWorkoutRecord | undefined> {
-  return db.activeWorkout.get("current");
+  const stored = await db.activeWorkout.get("current");
+  if (!stored) return undefined;
+  const program = await db.programs.get("active-program");
+  const next = alignOpenWorkout(stored, program?.goal ?? "muscle_gain");
+  if (next !== stored) await db.activeWorkout.put(next);
+  return next;
 }
 
 export async function saveActive(record: ActiveWorkoutRecord): Promise<void> {

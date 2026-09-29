@@ -1,6 +1,7 @@
 import { CATALOG_VERSION, EXERCISES, gearCovers, getExercise, needsGear } from "@/data/exercises/catalog";
 import type { ActiveWorkoutRecord } from "@/db";
-import { freeWeightRepeatsMachine } from "@/engines/generator";
+import { freeWeightRepeatsMachine, repRangeFor } from "@/engines/generator";
+import { DEFAULT_WORKING_SETS } from "@/engines/load-rules";
 import type { EquipmentId, Exercise, ExperienceLevel, Goal, MuscleId, Program, WorkoutDay, WorkoutExercise, WorkoutSession } from "@/types";
 import { starterWeightKg } from "./timing";
 
@@ -79,6 +80,45 @@ export function previousLoad(history: WorkoutSession[], exerciseId: string): { w
     if (set) return { weightKg: set.weightKg, reps: set.reps };
   }
   return null;
+}
+
+/** Saved plans keep their exercises. Working sets are 4, and reps stay on the goal's range. */
+export function withDefaultPrescription(program: Program): Program {
+  const goal = program.goal ?? "muscle_gain";
+  let changed = false;
+  const days = program.days.map((day) => ({
+    ...day,
+    exercises: day.exercises.map((slot) => {
+      const exercise = getExercise(slot.exerciseId);
+      const repRange = exercise ? repRangeFor(goal, exercise) : slot.repRange;
+      if (slot.sets === DEFAULT_WORKING_SETS && slot.repRange.min === repRange.min && slot.repRange.max === repRange.max) return slot;
+      changed = true;
+      return { ...slot, sets: DEFAULT_WORKING_SETS, repRange };
+    }),
+  }));
+  return changed ? { ...program, days } : program;
+}
+
+/** An open workout picks up 4 working sets. A rep count the person already typed stays. */
+export function alignOpenWorkout(record: ActiveWorkoutRecord, goal: Goal = "muscle_gain"): ActiveWorkoutRecord {
+  if (record.slots.length === 0) return record;
+  let changed = false;
+  const slots = record.slots.map((slot, index) => {
+    const done = record.session.exercises[index]?.sets.length ?? 0;
+    const sets = Math.max(done, DEFAULT_WORKING_SETS);
+    const exercise = getExercise(slot.exerciseId);
+    const repRange = exercise ? repRangeFor(goal, exercise) : slot.repRange;
+    if (slot.sets === sets && slot.repRange.min === repRange.min && slot.repRange.max === repRange.max) return slot;
+    changed = true;
+    return { ...slot, sets, repRange };
+  });
+  const index = Math.min(record.exerciseIndex, slots.length - 1);
+  const before = record.slots[index]!;
+  const done = record.session.exercises[index]?.sets.length ?? 0;
+  const nextRange = slots[index]!.repRange;
+  const draftReps = done === 0 && record.draftReps === before.repRange.min ? nextRange.min : record.draftReps;
+  if (!changed && draftReps === record.draftReps) return record;
+  return { ...record, slots, draftReps };
 }
 
 /** Keep a number the user already changed. Otherwise start from the last completed set. */

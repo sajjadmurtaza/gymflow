@@ -1,8 +1,10 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { EXERCISES } from "@/data/exercises/catalog";
-import { getActiveProgram, getDefaultGymProfile, getLastSessionForDay, getPersonalBest, saveSession } from "@/db";
+import { EXERCISES, getExercise } from "@/data/exercises/catalog";
+import { db, getActiveProgram, getDefaultGymProfile, getLastSessionForDay, getPersonalBest, saveSession } from "@/db";
+import { repRangeFor } from "@/engines/generator";
 import {
+  alignOpenWorkout,
   activeFromDay,
   activeFromFocus,
   activeFromRecovery,
@@ -18,6 +20,7 @@ import {
   previousLoad,
   previousPerformance,
   programFits,
+  withDefaultPrescription,
   slotRole,
   readWorkoutSlug,
   recoveryExercises,
@@ -668,6 +671,96 @@ describe("local storage", () => {
     ).rejects.toThrow("outside GymFlow limits");
   });
 
+  it("keeps 4 working sets and restores the goal's rep range", async () => {
+    const stored = await loadProgram();
+    expect(stored?.days.some((day) => day.exercises.length > 1)).toBe(true);
+    const day = stored!.days.find((item) => item.exercises.length > 1)!;
+    const goal = stored!.goal ?? "muscle_gain";
+    const old = {
+      ...stored!,
+      days: [{
+        ...day,
+        exercises: day.exercises.map((slot, index) =>
+          index === 0 ? slot : { ...slot, sets: 3, repRange: { min: 8, max: 12 } },
+        ),
+      }],
+    };
+    const rewritten = withDefaultPrescription(old);
+    const second = getExercise(day.exercises[1]!.exerciseId)!;
+    expect(rewritten.days[0]?.exercises[0]).toBe(old.days[0]?.exercises[0]);
+    expect(rewritten.days[0]?.exercises[1]?.sets).toBe(4);
+    expect(rewritten.days[0]?.exercises[1]?.repRange).toEqual(repRangeFor(goal, second));
+    expect(withDefaultPrescription({ ...stored!, days: [] })).toBeTruthy();
+    await db.programs.put(old);
+    const loaded = await loadProgram();
+    expect(loaded?.days[0]?.exercises[1]?.sets).toBe(4);
+    expect(loaded?.days[0]?.exercises[1]?.repRange).toEqual(repRangeFor(goal, second));
+    expect(withDefaultPrescription(loaded!)).toBe(loaded);
+
+    const active = activeFromDay(loaded!.days[0]!, "main-gym", loaded!.id);
+    const stale = {
+      ...active,
+      draftReps: 8,
+      exerciseIndex: 40,
+      slots: active.slots.map((slot) => ({ ...slot, sets: 3, repRange: { min: 8, max: 12 } })),
+    };
+    const aligned = alignOpenWorkout(stale, goal);
+    const last = getExercise(active.slots.at(-1)!.exerciseId)!;
+    expect(aligned.draftReps).toBe(repRangeFor(goal, last).min);
+    expect(alignOpenWorkout({ ...stale, session: { ...stale.session, exercises: [] } }, goal).slots[0]?.sets).toBe(4);
+    expect(aligned.slots.every((slot) => slot.sets === 4 && slot.repRange.min > 0)).toBe(true);
+    expect(alignOpenWorkout({ ...stale, draftReps: 10 }, goal).draftReps).toBe(10);
+    const done = Array.from({ length: 5 }, (_, index) => ({
+      setNumber: index + 1,
+      weightKg: 6,
+      reps: 8,
+      completedAt: new Date(),
+    }));
+    const logged = alignOpenWorkout({
+      ...stale,
+      exerciseIndex: 0,
+      session: {
+        ...stale.session,
+        exercises: stale.session.exercises.map((item, index) => (index === 0 ? { ...item, sets: done } : item)),
+      },
+    }, goal);
+    expect(logged.slots[0]?.sets).toBe(5);
+    expect(logged.draftReps).toBe(8);
+    const typed = { ...aligned, draftReps: 7 };
+    expect(alignOpenWorkout(typed, goal)).toBe(typed);
+    const mixed = {
+      ...aligned,
+      slots: aligned.slots.map((slot, index) => (index === 0 ? slot : { ...slot, sets: 3, repRange: { min: 8, max: 12 } })),
+    };
+    const fixed = alignOpenWorkout(mixed, goal);
+    expect(fixed.slots[0]).toBe(mixed.slots[0]);
+    expect(fixed.slots[1]?.repRange).toEqual(repRangeFor(goal, getExercise(mixed.slots[1]!.exerciseId)!));
+    const empty = { ...active, slots: [], draftReps: 9, session: { ...active.session, exercises: [] } };
+    expect(alignOpenWorkout(empty, goal)).toBe(empty);
+
+    await db.activeWorkout.put(stale);
+    const opened = await loadActive();
+    expect(opened?.draftReps).toBe(repRangeFor(goal, last).min);
+    expect(opened?.slots[0]?.sets).toBe(4);
+    const unknownPlan = withDefaultPrescription({
+      ...stored!,
+      goal: undefined,
+      days: [{ ...day, exercises: [{ ...day.exercises[0]!, exerciseId: "missing", sets: 3, repRange: { min: 8, max: 12 } }] }],
+    });
+    expect(unknownPlan.days[0]?.exercises[0]?.sets).toBe(4);
+    expect(unknownPlan.days[0]?.exercises[0]?.repRange).toEqual({ min: 8, max: 12 });
+    const missingSlot = alignOpenWorkout({
+      ...active,
+      slots: [{ ...active.slots[0]!, exerciseId: "missing", sets: 3, repRange: { min: 8, max: 12 } }],
+      session: { ...active.session, exercises: [] },
+    });
+    expect(missingSlot.slots[0]?.repRange).toEqual({ min: 8, max: 12 });
+    await db.programs.delete("active-program");
+    await db.activeWorkout.put({ ...stale, exerciseIndex: 0, draftReps: 8 });
+    expect((await loadActive())?.slots[0]?.sets).toBe(4);
+    expect(await loadActive()).toBeTruthy();
+  });
+
   it("resets only this app", async () => {
     const store = new Map<string, string>([["other-app", "keep"]]);
     Object.defineProperty(globalThis, "localStorage", {
@@ -698,6 +791,8 @@ describe("local storage", () => {
     expect(localStorage.getItem("other-app")).toBe("keep");
     expect(localStorage.getItem("gymflow-analytics")).toBeNull();
     expect(await loadProfile()).toBeUndefined();
+    expect(await loadProgram()).toBeUndefined();
+    expect(await loadActive()).toBeUndefined();
     expect(await loadCoachDismissed()).toBe(false);
     expect(await loadDismissedAdvice(today)).toEqual([]);
   });

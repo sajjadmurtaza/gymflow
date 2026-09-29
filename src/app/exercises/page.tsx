@@ -58,7 +58,7 @@ export default function ExercisesPage() {
   const label = (id: string) => (id === "core" ? guide.core : id === "all" ? copy.exercisesTitle : guide[id as "chest"]);
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader title={copy.navExercises} subtitle={guide.whatTrain} />
       <div className="mt-4 flex flex-wrap gap-2">
         {[...FOCUSES.map((item) => item.id), "all"].map((id) => (

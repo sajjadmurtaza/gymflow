@@ -93,7 +93,7 @@ export default function GymPage() {
   const atHome = selected.length === 1 && selected[0] === "bodyweight";
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-24 pt-2 lg:pb-4">
       <PageHeader title={copy.gymTitle} subtitle={copy.gymLead} />
       <div className="mt-4 flex flex-wrap gap-2">
         {gyms.map((item) => (

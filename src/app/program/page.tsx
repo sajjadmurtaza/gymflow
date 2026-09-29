@@ -59,7 +59,7 @@ export default function ProgramPage() {
   };
 
   return (
-    <main className="px-5 pb-8 pt-2">
+    <main className="px-5 pb-4 pt-2">
       <PageHeader eyebrow={copy.programEyebrow} title={copy.programTitle} subtitle={guide.planLead} />
       {!ready ? null : !profile || equipmentCount === 0 || daysPerWeek === 0 || (program?.days.length ?? 0) === 0 ? (
         <section className="mt-6 rounded-[20px] bg-surface p-5">
@@ -95,7 +95,7 @@ export default function ProgramPage() {
       <div className="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {(program?.days ?? []).map((day) => (
           <Link key={day.id} href={href(workoutPathForDay(day.dayOfWeek ?? 0))} className="block overflow-hidden rounded-[20px] bg-surface">
-            {day.exercises[0] ? <ExerciseScene id={day.exercises[0].exerciseId} className="h-40 w-full" flush /> : null}
+            {day.exercises[0] ? <ExerciseScene id={day.exercises[0].exerciseId} className="h-24 w-full md:h-40" flush /> : null}
             <div className="p-5">
             <p className="text-[13px] text-muted">{names[day.dayOfWeek ?? 0] ?? ""}</p>
             <p className="mt-1 text-[22px] font-semibold">{localizePlanName(day.name, words)}</p>

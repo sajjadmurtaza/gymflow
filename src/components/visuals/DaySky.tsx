@@ -89,7 +89,7 @@ function heroTint(moment: HeroMoment): string {
   return "rgba(180, 140, 60, 0.08)";
 }
 
-export function TimeScene({ src, moment }: { src: string; moment: HeroMoment }) {
+export function TimeScene({ src, moment, priority = false }: { src: string; moment: HeroMoment; priority?: boolean }) {
   const veil = [
     `linear-gradient(120deg, ${heroTint(moment)} 0%, transparent 46%)`,
     "linear-gradient(90deg, #09090b 0%, rgba(9,9,11,0.96) 26%, rgba(17,19,23,0.45) 46%, rgba(17,19,23,0) 62%)",
@@ -100,7 +100,7 @@ export function TimeScene({ src, moment }: { src: string; moment: HeroMoment }) 
         className="absolute bottom-5 end-4 top-5 w-[46%]"
         style={{ maskImage: "linear-gradient(90deg, transparent 0%, #000 28%, #000 100%)", WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 28%, #000 100%)" }}
       >
-        <Image src={src} alt="" fill sizes="40vw" className="object-contain object-right" />
+        <Image src={src} alt="" fill sizes="(min-width: 768px) 360px, 46vw" className="object-contain object-right" priority={priority} />
       </div>
       <div className="absolute inset-0" style={{ backgroundImage: veil }} />
     </div>

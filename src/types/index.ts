@@ -156,10 +156,11 @@ export interface Exercise {
     status?: "reviewed";
     /** One strip of every position in a single repetition. */
     overviewImage?: string;
+    /** Equal columns in that strip. Three-step photos omit this. */
+    frames?: number;
     overview?: string;
     positions: {
       key: string;
-      image?: string;
       label: string;
       callout: string;
     }[];

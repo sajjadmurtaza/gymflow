@@ -70,11 +70,12 @@ export const EXERCISES: Exercise[] = [
     formGuide: {
       status: "reviewed",
       overviewImage: "/exercise-guides/machine-chest-press/overview.webp",
+      frames: 4,
       positions: [
-        { key: "setup", label: "Seat", callout: "Handles at mid-chest", image: "/form/machine_chest_press/setup.webp" },
-        { key: "start", label: "Start", callout: "Upper back on the pad", image: "/form/machine_chest_press/start.webp" },
-        { key: "press", label: "Press", callout: "Press forward, shoulders down", image: "/form/machine_chest_press/press.webp" },
-        { key: "return", label: "Return", callout: "Bring the handles back under control", image: "/form/machine_chest_press/return.webp" },
+        { key: "setup", label: "Seat", callout: "Handles at mid-chest" },
+        { key: "start", label: "Start", callout: "Upper back on the pad" },
+        { key: "press", label: "Press", callout: "Press forward, shoulders down" },
+        { key: "return", label: "Return", callout: "Bring the handles back under control" },
       ],
       checks: ["Upper back stays on the pad", "Shoulders stay down"],
     },
@@ -790,11 +791,12 @@ export const EXERCISES: Exercise[] = [
     formGuide: {
       status: "reviewed",
       overviewImage: "/exercise-guides/preacher-curl/overview.webp",
+      frames: 4,
       positions: [
-        { key: "setup", label: "Setup", callout: "Upper arms on pad", image: "/form/preacher_curl/setup.webp" },
-        { key: "start", label: "Bottom", callout: "Don't lock", image: "/form/preacher_curl/start.webp" },
-        { key: "curl", label: "Curl", callout: "Elbows stay down", image: "/form/preacher_curl/curl.webp" },
-        { key: "return", label: "Lower", callout: "Control it", image: "/form/preacher_curl/return.webp" },
+        { key: "setup", label: "Setup", callout: "Upper arms on pad" },
+        { key: "start", label: "Bottom", callout: "Don't lock" },
+        { key: "curl", label: "Curl", callout: "Elbows stay down" },
+        { key: "return", label: "Lower", callout: "Control it" },
       ],
       checks: ["Upper arms stay on the pad", "Wrists stay in line with the forearms", "Torso stays still"],
     },
@@ -1086,6 +1088,7 @@ export const EXERCISES: Exercise[] = [
     recommendedWorkingSets: { min: 3, max: 5 },
     contentStatus: "reviewed",
     formGuide: {
+      frames: 3,
       positions: [
         { key: "setup", label: "Setup", callout: "Bar over mid-foot, hips back" },
         { key: "break", label: "Break floor", callout: "Push the floor away" },
@@ -1133,6 +1136,7 @@ export const EXERCISES: Exercise[] = [
     loadRules: { loadMeaning: "per_side" },
     contentStatus: "reviewed",
     formGuide: {
+      frames: 3,
       positions: [
         { key: "setup", label: "Setup", callout: "Hand and knee on the bench" },
         { key: "start", label: "Arm long", callout: "Dumbbell hangs under the shoulder" },
@@ -1185,6 +1189,7 @@ export const EXERCISES: Exercise[] = [
     sideTracking: "none",
     trackingType: "weight_reps",
     formGuide: {
+      frames: 3,
       positions: [
         { key: "setup", label: "Setup", callout: "Chest on the incline pad" },
         { key: "arms", label: "Arms", callout: "Arms hang straight" },

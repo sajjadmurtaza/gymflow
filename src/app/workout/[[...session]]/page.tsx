@@ -222,6 +222,8 @@ function WorkoutScreen() {
   const slot = record.slots[index]!;
   const log = record.session.exercises[index];
   const exerciseId = log?.performedExerciseId ?? slot.exerciseId;
+  const nextSlot = record.slots[index + 1];
+  const nextExerciseId = nextSlot ? (record.session.exercises[index + 1]?.performedExerciseId ?? nextSlot.exerciseId) : null;
   const exercise = getExercise(exerciseId);
   const savedSetup = setups.find((item) => item.exerciseId === exerciseId);
   const editingSetup = draftExerciseId === exerciseId;
@@ -471,6 +473,7 @@ function WorkoutScreen() {
         <p className="mt-2 text-[14px] text-muted">{teach.perSide}</p>
       ) : null}
       <p id="how-to" className="mt-4 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.howTo}</p>
+      {nextExerciseId ? <link rel="preload" as="image" href={`/exercise-guides/${nextExerciseId.replaceAll("_", "-")}/overview.webp`} /> : null}
       <ExerciseFormGuide
         key={exerciseId}
         guide={exercise ? howToGuide(exercise) : {
@@ -480,6 +483,9 @@ function WorkoutScreen() {
         }}
         cuesLabel={teach.keyCues}
         enlargeLabel={teach.enlarge}
+        closeLabel={teach.close}
+        previousLabel={teach.previous}
+        nextLabel={teach.next}
       />
 
       <div id="set-log" className="scroll-mb-56">
@@ -578,7 +584,7 @@ function WorkoutScreen() {
           <p className="mt-6 text-[13px] uppercase tracking-[0.12em] text-muted">{teach.findMachine}</p>
           <div className="mt-2 flex items-center gap-3 rounded-[14px] bg-surface p-3">
             <div className="w-16 shrink-0 overflow-hidden rounded-[10px]">
-              <ExerciseScene id={exerciseId} className="aspect-square w-full object-cover" />
+              <ExerciseScene id={exerciseId} className="aspect-square w-full object-cover" sizes="64px" />
             </div>
             <p className="text-[14px] text-muted">{guide.usuallyLooks}</p>
           </div>

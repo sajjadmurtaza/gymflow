@@ -59,11 +59,5 @@ await sharp({ create: { width: WIDTH, height: HEIGHT, channels: 3, background: "
   .webp({ quality: 76 })
   .toFile(dest.pathname);
 
-const formDir = new URL("../public/form/preacher_curl/", import.meta.url);
-const names = ["setup.webp", "start.webp", "curl.webp", "return.webp"];
-for (let index = 0; index < names.length; index += 1) {
-  await sharp(join(RAW, frames[index][0])).webp({ quality: 76 }).toFile(join(formDir.pathname, names[index]));
-}
-
 const meta = await sharp(dest.pathname).metadata();
 console.log(dest.pathname, meta.width, meta.height);

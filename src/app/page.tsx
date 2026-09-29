@@ -377,7 +377,7 @@ export default function HomePage() {
     <main className="px-5 pb-4 pt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
       <header className="relative overflow-hidden rounded-[28px] bg-graphite">
-        <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} />
+        <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />
         <div className="relative z-10 max-w-[17rem] px-5 pb-5 pt-5">
           {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
           <h1 className="mt-2 text-[34px] font-semibold leading-none">{profile.name || greet}</h1>

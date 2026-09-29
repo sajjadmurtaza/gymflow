@@ -58,6 +58,8 @@ type Teach = {
   keyCues: string;
   moreDetails: string;
   enlarge: string;
+  close: string;
+  next: string;
 };
 
 const EN: Teach = {
@@ -116,7 +118,9 @@ const EN: Teach = {
   findMachine: "Find this machine",
   keyCues: "Key cues",
   moreDetails: "Show detailed instructions",
-  enlarge: "Tap to enlarge",
+  enlarge: "Tap to view steps",
+  close: "Close",
+  next: "Next",
 };
 
 const JA: Teach = {
@@ -175,7 +179,9 @@ const JA: Teach = {
   findMachine: "この器具を探す",
   keyCues: "要点",
   moreDetails: "詳しい説明",
-  enlarge: "タップして拡大",
+  enlarge: "タップして手順を見る",
+  close: "閉じる",
+  next: "次へ",
 };
 
 export function describeSetError(locale: Locale, issue: SetIssue, equipmentType?: string): string {

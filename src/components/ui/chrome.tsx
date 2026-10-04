@@ -55,7 +55,7 @@ export function choiceClass(on: boolean): string {
 export function PageHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   return (
     <header>
-      {eyebrow ? <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{eyebrow}</p> : null}
+      {eyebrow ? <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-lime">{eyebrow}</p> : null}
       <h1 className={`${eyebrow ? "mt-2" : ""} text-[32px] font-semibold leading-none`}>{title}</h1>
       {subtitle ? <p className="mt-3 text-[15px] text-muted">{subtitle}</p> : null}
     </header>

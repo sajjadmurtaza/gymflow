@@ -100,7 +100,7 @@ export default function AzkarPage() {
 
   return (
     <main className="px-4 pb-24 pt-2 sm:px-5">
-      <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{copy.azkar}</p>
+      <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-lime">{copy.azkar}</p>
       <h1 className="mt-2 text-[30px] font-semibold leading-tight sm:text-[32px]">{copy.azkarAsk}</h1>
       <p className="mt-2 max-w-xl text-[15px] text-muted">{copy.azkarLead}</p>
 

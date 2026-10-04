@@ -39,7 +39,7 @@ export function HomeAzkarScene({
           >
             {snippet.arabic}
           </p>
-          <p dir="rtl" lang="ur" className={`mt-1 max-w-full text-[10px] leading-snug text-ink/50 ${NASKH}`}>
+          <p dir="rtl" lang="ur" className={`mt-1 max-w-full text-[10px] leading-snug text-ink/65 ${NASKH}`}>
             {snippet.urdu}
           </p>
           <p className="mt-1 text-[9px] tracking-[0.04em] text-muted">{when}</p>

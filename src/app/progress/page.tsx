@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/ui/chrome";
+import { TrainingHeatmap } from "@/components/visuals/TrainingHeatmap";
 import { WaterBottle } from "@/components/visuals/WaterBottle";
-import { exerciseName, format } from "@/i18n";
+import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { progressCopy } from "@/i18n/progress";
@@ -33,10 +34,10 @@ import {
 } from "@/services/companion";
 import { dayKey } from "@/services/day";
 import { dayWaterRatios, loadWaterSince, type WaterEntry } from "@/services/lifestyle";
-import { loggedExercises, recentTracks, type TrackKind } from "@/services/progress-view";
+import { loggedExercises, muscleBars, recentTracks, yearHeat, type TrackKind } from "@/services/progress-view";
 import { plannedWeek } from "@/services/recommendations";
 import { onSaved } from "@/services/saved";
-import { weekTraining } from "@/services/stats";
+import { weekStreak, weekTraining } from "@/services/stats";
 import { loadHistorySince, loadProfile, loadProgram } from "@/services/storage";
 
 export default function ProgressPage() {
@@ -98,6 +99,9 @@ export default function ProgressPage() {
   const waterRatios = dayWaterRatios(water, waterDays);
   const waterGoals = waterRatios.filter((ratio) => ratio >= 1).length;
   const trained = weekTraining(history, now);
+  const streak = weekStreak(history, now);
+  const heat = yearHeat(history, now);
+  const muscles = muscleBars(history, now);
   const planned = plannedWeek(program?.days ?? [], history, now).length;
   const tracks = recentTracks(history);
   const logged = loggedExercises(history);
@@ -248,6 +252,30 @@ export default function ProgressPage() {
               </ul>
             ) : null}
           </section>
+
+          <TrainingHeatmap cells={heat} label={labels.yearTraining} streak={streak > 0 ? format(labels.weekStreak, { count: streak }) : ""} />
+
+          {muscles.length > 0 ? (
+            <section className="mt-3 rounded-[20px] bg-surface p-5">
+              <p className="text-[13px] font-medium tracking-[0.14em] text-muted">{labels.muscleMap}</p>
+              <ul className="mt-4 space-y-4">
+                {muscles.map((row) => {
+                  const top = muscles[0]?.sets ?? 1;
+                  return (
+                    <li key={row.muscle}>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-[16px] font-semibold">{muscleName(locale, row.muscle)}</p>
+                        <p className="text-[14px] tabular-nums text-muted">{row.sets}</p>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-elevated">
+                        <div className="h-full rounded-full bg-lime" style={{ width: `${Math.round((row.sets / top) * 100)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
 
           {trend.length > 1 ? (
             <section className="mt-3 rounded-[20px] bg-surface p-5">

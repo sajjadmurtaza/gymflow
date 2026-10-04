@@ -16,10 +16,11 @@ import { recommendProgression } from "@/engines/progression";
 import { equipmentName, exerciseName, format, matchLabel, muscleName, progressionText } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import type { EquipmentId, ExerciseLog, MachineSetup, WorkoutSession } from "@/types";
-import { activeFromDay, activeFromFocus, chooseSession, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, restartWorkout, seedOpenLoad, usableReps } from "@/services/session-plan";
+import { activeFromDay, activeFromFocus, chooseSession, getBestSet, localizePlanName, machinesForFocus, previousLoad, readWorkoutSlug, restartWorkout, seedOpenLoad, usableReps } from "@/services/session-plan";
 import { StartOver } from "@/components/workout/StartOver";
 import { formatHoursMinutes } from "@/services/lifestyle";
 import { lifeCopy } from "@/i18n/lifestyle";
+import { progressCopy } from "@/i18n/progress";
 import { describeSetError, teachCopy } from "@/i18n/teach";
 import { summarizeSessions, trainedMinutes } from "@/services/stats";
 import {
@@ -267,6 +268,8 @@ function WorkoutScreen() {
   const armAddOn = slot.accessoryType === "arms" || slot.reason === "arms";
   const restOpen = record.restStartedAt !== null && record.restStartedAt !== closedRestAt;
   const prior = lastLog(history, exerciseId);
+  const best = getBestSet(history, exerciseId);
+  const liftingPr = Boolean(!timed && best && weight > best.weightKg);
   const loggedSets = log?.sets ?? [];
   const previousSession = lastSession(history);
   const suggestion = prior
@@ -515,6 +518,11 @@ function WorkoutScreen() {
           <p className="mt-5 text-[13px] tracking-[0.12em] text-lime">
             {completed >= slot.sets ? copy.workoutDoneTitle : format(guide.setOf, { current: completed + 1, total: slot.sets })}
           </p>
+          {liftingPr && best ? (
+            <p className="mt-2 text-[15px] font-semibold text-lime">
+              {progressCopy(locale).best} {best.weightKg} {copy.workoutUnit}
+            </p>
+          ) : null}
           {timed ? (
             <p className="mt-3 text-[15px] text-muted">{flow.easyCardio}</p>
           ) : prior ? (

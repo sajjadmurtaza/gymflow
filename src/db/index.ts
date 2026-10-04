@@ -69,6 +69,7 @@ export class GymFlowDB extends Dexie {
   companionAggregate!: Table<import("@/services/companion").CompanionAggregate, string>;
   days!: Table<import("@/services/daily-facts").DailyFacts, number>;
   privacy!: Table<import("@/services/privacy-lock").PrivacyMeta, string>;
+  weighIns!: Table<import("@/services/weigh").WeighIn, string>;
   customExercises!: Table<import("@/types").CustomExercise, string>;
   routineDays!: Table<import("@/services/routine").RoutineDay, string>;
   routineAggregate!: Table<import("@/services/routine").RoutineAggregate, string>;
@@ -143,6 +144,10 @@ export class GymFlowDB extends Dexie {
     this.version(13).stores({
       azkarCheckins: "id, day",
     });
+
+    this.version(14).stores({
+      weighIns: "day",
+    });
     installVault(this);
   }
 }
@@ -157,6 +162,7 @@ watchSavedTables([
   db.mindfulnessSessions,
   db.mealCheckins,
   db.azkarCheckins,
+  db.weighIns,
   db.sleepCheckins,
   db.workoutSessions,
   db.activeWorkout,

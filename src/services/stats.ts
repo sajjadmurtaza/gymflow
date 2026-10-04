@@ -83,6 +83,36 @@ export function weekTraining(sessions: WorkoutSession[], now = new Date()): { wo
   return { workouts: done.length, exercises, minutes };
 }
 
+export function weekStart(now: Date): Date {
+  const copy = new Date(now);
+  copy.setHours(0, 0, 0, 0);
+  const day = copy.getDay();
+  copy.setDate(copy.getDate() - (day === 0 ? 6 : day - 1));
+  return copy;
+}
+
+export function weekDays(now = new Date()): Date[] {
+  const start = weekStart(now);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + index);
+    return date;
+  });
+}
+
+export function weekStreak(sessions: WorkoutSession[], now = new Date()): number {
+  const weeks = new Set(
+    sessions.filter((session) => session.completedAt).map((session) => weekKey(at(session.completedAt))),
+  );
+  const cursor = weekStart(now);
+  let count = 0;
+  while (weeks.has(weekKey(cursor.getTime()))) {
+    count += 1;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return count;
+}
+
 export function daysAgo(from: Date | string | number, now = new Date()): number {
   const start = new Date(at(from));
   start.setHours(0, 0, 0, 0);

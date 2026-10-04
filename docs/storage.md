@@ -1,6 +1,6 @@
 # Storage
 
-Database name: `GymFlowDB`. Current Dexie schema version: **11**.
+Database name: `GymFlowDB`. Current Dexie schema version: **14**.
 
 | Version | Stores added |
 | --- | --- |
@@ -15,6 +15,9 @@ Database name: `GymFlowDB`. Current Dexie schema version: **11**.
 | 9 | No new stores |
 | 10 | `days` (`day` primary key). Opening copies each previous `dailySummaries` row into `days` |
 | 11 | `privacy` (`id`). Stores the salt, KDF parameters, and a verifier ciphertext. The passphrase and the AES key are not stored |
+| 12 | `customExercises` |
+| 13 | `azkarCheckins` |
+| 14 | `weighIns` (`day`). One body-weight log per calendar day |
 
 Each upgrade declares only the new or changed stores. Dexie keeps the earlier stores. Opening `GymFlowDB` does not reset it. `src/db/migration.test.ts` writes rows at an older version and reads them after the current schema opens.
 

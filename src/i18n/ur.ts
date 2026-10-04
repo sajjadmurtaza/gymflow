@@ -661,6 +661,14 @@ export const urProgress = {
   ofEligible: "قابلِ شمار چیک میں سے",
   since: "{when} سے",
   building: "آپ کی تاریخ بن رہی ہے",
+  bodyWeight: "وزن",
+  logWeight: "لگائیں",
+  kgToLose: "ہدف {goal} کلو · {delta} کلو کم",
+  kgToGain: "ہدف {goal} کلو · {delta} کلو بڑھانا",
+  atGoal: "ہدف پر",
+  yearTraining: "ایک سال کی تربیت",
+  weekStreak: "{count} ہفتے لگاتار",
+  muscleMap: "کام کہاں گیا",
 };
 
 export const urPrivacy = {

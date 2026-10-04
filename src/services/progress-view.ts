@@ -1,5 +1,6 @@
 import { getExercise } from "@/data/exercises/catalog";
 import type { Goal, MuscleId, WorkoutSession } from "@/types";
+import { trainedMinutes } from "@/services/stats";
 
 export type LoggedPoint = {
   at: number;
@@ -79,6 +80,33 @@ export function monthCells(
   const cells = Array.from({ length: lead }, () => ({ date: 0, done: false }));
   for (let date = 1; date <= last; date += 1) cells.push({ date, done: trained.has(date) });
   return cells;
+}
+
+export type HeatCell = {
+  key: string;
+  minutes: number;
+  future: boolean;
+};
+
+export function yearHeat(sessions: WorkoutSession[], now = new Date(), weeks = 20): HeatCell[] {
+  const minutes = new Map<string, number>();
+  for (const session of doneSessions(sessions)) {
+    const when = new Date(stamp(session.completedAt));
+    const key = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")}`;
+    minutes.set(key, (minutes.get(key) ?? 0) + trainedMinutes(session));
+  }
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const weekday = start.getDay();
+  start.setDate(start.getDate() - (weekday === 0 ? 6 : weekday - 1) - (weeks - 1) * 7);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return Array.from({ length: weeks * 7 }, (_, index) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + index);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return { key, minutes: minutes.get(key) ?? 0, future: date.getTime() > today.getTime() };
+  });
 }
 
 export function muscleBars(sessions: WorkoutSession[], now = new Date(), windowDays = 30): { muscle: MuscleId; sets: number }[] {

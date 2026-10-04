@@ -14,6 +14,8 @@ import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
 import { TodayLifestyle } from "@/components/visuals/TodayLifestyle";
 import { RoutineCard } from "@/components/visuals/RoutineCard";
+import { BodyWeightCard } from "@/components/visuals/BodyWeightCard";
+import { FloorWeek, LastLoads } from "@/components/visuals/FloorWeek";
 import { getExercise } from "@/data/exercises/catalog";
 import { sessionMinutes } from "@/engines/generator";
 import type { ActiveWorkoutRecord } from "@/services/storage";
@@ -21,6 +23,7 @@ import { exerciseName, format, muscleName } from "@/i18n";
 import { useCopy } from "@/i18n/client";
 import { goalLabel } from "@/i18n/guide";
 import { lifeCopy } from "@/i18n/lifestyle";
+import { progressCopy } from "@/i18n/progress";
 import { teachCopy } from "@/i18n/teach";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
@@ -29,7 +32,7 @@ import { azkarForHome, azkarHomeKind, HOME_SALAH } from "@/data/azkar";
 import { azkarUnlockedFor } from "@/data/muslim-names";
 import { dayChecks } from "@/services/lifestyle";
 import { onSaved } from "@/services/saved";
-import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
+import { daysAgo, summarizeSessions, trainedMinutes, weekStreak } from "@/services/stats";
 import {
   completedToday,
   plannedWeek,
@@ -56,6 +59,7 @@ import {
 export default function HomePage() {
   const router = useRouter();
   const { copy, guide, flow, href, locale } = useCopy();
+  const floor = progressCopy(locale);
   const now = useWallClock(true, 60_000);
   const [profile, setProfile] = useState<UserProfile | null | undefined>(undefined);
   const [solar, setSolar] = useState<SolarClock | null>(null);
@@ -366,6 +370,16 @@ export default function HomePage() {
   const sessionTitle = today && equipmentCount > 0 && today.exercises.length > 0 ? planName(today.name, guide) : "";
   const trainedToday = completedToday(history);
   const sessionDone = Boolean(today) && trainedToday;
+  const streak = weekStreak(history, clock);
+  const floorName = sessionTitle
+    ? sessionTitle
+    : equipmentCount === 0
+      ? ""
+      : recovery.length > 0
+        ? flow.easyCardio
+        : upcoming
+          ? planName(upcoming.name, guide)
+          : "";
   const dayCopy = lifeCopy(locale);
   const context = sessionTitle && trainedToday
     ? format(dayCopy.sessionDone, { name: sessionTitle })
@@ -445,7 +459,31 @@ export default function HomePage() {
         <p className="mt-3 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
       ) : null}
 
-      {active && (
+      <FloorWeek
+        names={flow.dayNames.split("|")}
+        now={clock}
+        marks={plannedWeek(program?.days ?? [], history, clock)}
+        label={guide.thisWeek}
+        count={`${stats.thisWeek} / ${program?.days.length || profile.daysPerWeek} · ${pointPercent(stats.thisWeek, program?.days.length || profile.daysPerWeek)}%`}
+        todayName={floorName}
+        todayHint={guide.todaysWorkout}
+        startLabel={sessionDone ? flow.again : flow.openSession}
+        resumeLabel={flow.resume}
+        onStart={() => {
+          if (active) {
+            router.push(href("/workout"));
+            return;
+          }
+          openRecommended();
+        }}
+        inProgress={Boolean(active)}
+        done={sessionDone}
+      />
+      {streak > 0 ? (
+        <p className="mt-2 px-1 text-[13px] text-muted">{format(floor.weekStreak, { count: streak })} · {stats.total}</p>
+      ) : null}
+
+      {active && !floorName && (
         <div className="mt-4">
           <button
             type="button"
@@ -454,16 +492,18 @@ export default function HomePage() {
           >
             {flow.resume}
           </button>
-          <StartOver
-            label={flow.startOver}
-            ask={flow.startOverAsk}
-            confirm={flow.startOverYes}
-            keep={flow.startOverKeep}
-            onRestart={() => {
-              void saveActive(seedOpenLoad(restartWorkout(active), history)).then(() => router.push(href("/workout")));
-            }}
-          />
         </div>
+      )}
+      {active && (
+        <StartOver
+          label={flow.startOver}
+          ask={flow.startOverAsk}
+          confirm={flow.startOverYes}
+          keep={flow.startOverKeep}
+          onRestart={() => {
+            void saveActive(seedOpenLoad(restartWorkout(active), history)).then(() => router.push(href("/workout")));
+          }}
+        />
       )}
 
       <p className="mt-4 text-[13px] font-medium tracking-[0.14em] text-muted">
@@ -487,9 +527,9 @@ export default function HomePage() {
               {sessionDone ? <DoneCheck /> : null}
             </h2>
             <p className="mt-2 text-[15px] text-muscle">{muscleLine(today, locale)}</p>
-            <SessionMoves day={today} />
+            <SessionMoves day={today} history={history} />
           </div>
-          {!active && (
+          {!active && !floorName && (
             <button
               type="button"
               onClick={() => void openRecommended()}
@@ -520,7 +560,7 @@ export default function HomePage() {
               </div>
             </div>
           )}
-          <div className="px-5">
+          <div className="px-5 pb-5">
             <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{guide.recommended}</p>
             <h2 className="mt-1 flex items-center gap-2 text-[28px] font-semibold">
               {recovery.length > 0 ? flow.easyCardio : planName(upcoming?.name ?? "", guide)}
@@ -532,8 +572,9 @@ export default function HomePage() {
                   ? muscleLine(upcoming, locale)
                   : ""}
             </p>
-            {recovery.length === 0 && upcoming ? <SessionMoves day={upcoming} /> : null}
+            {recovery.length === 0 && upcoming ? <SessionMoves day={upcoming} history={history} /> : null}
           </div>
+          {!floorName ? (
           <button
             type="button"
             onClick={openRecommended}
@@ -541,10 +582,13 @@ export default function HomePage() {
           >
             {flow.openSession}
           </button>
+          ) : null}
         </section>
       )}
 
       <AdviceCards items={advice} nextName={detail} marks={plannedWeek(program?.days ?? [], history)} onChange={setDismissed} />
+
+      {profile ? <BodyWeightCard profile={profile} copy={{ ...floor, unit: copy.workoutUnit }} /> : null}
 
       {profile && (
         <TodayLifestyle
@@ -564,14 +608,6 @@ export default function HomePage() {
       <div className="xl:sticky xl:top-4">
       {profile ? <RoutineCard /> : null}
 
-      <WeekStrip
-        names={flow.dayNames.split("|")}
-        todayIndex={mondayIndex(clock)}
-        marks={plannedWeek(program?.days ?? [], history, clock)}
-        label={guide.thisWeek}
-        count={`${stats.thisWeek} / ${program?.days.length || profile.daysPerWeek} · ${pointPercent(stats.thisWeek, program?.days.length || profile.daysPerWeek)}%`}
-      />
-
       {stats.last?.completedAt && (
         <section className="mt-3 rounded-[20px] bg-surface p-5">
           <p className="text-[13px] text-muted">{guide.lastWorkout}</p>
@@ -588,7 +624,7 @@ export default function HomePage() {
   );
 }
 
-function SessionMoves({ day }: { day: WorkoutDay }) {
+function SessionMoves({ day, history }: { day: WorkoutDay; history: WorkoutSession[] }) {
   const { locale, flow } = useCopy();
   const teach = teachCopy(locale);
   const chipFor = (slot: WorkoutDay["exercises"][number]) => {
@@ -599,6 +635,7 @@ function SessionMoves({ day }: { day: WorkoutDay }) {
     return null;
   };
   return (
+    <>
     <ul className="mt-4 space-y-3">
       {day.exercises.map((slot) => {
         const chip = chipFor(slot);
@@ -615,6 +652,8 @@ function SessionMoves({ day }: { day: WorkoutDay }) {
         );
       })}
     </ul>
+    <LastLoads day={day} history={history} nameOf={(id) => exerciseName(locale, id)} />
+    </>
   );
 }
 
@@ -656,44 +695,6 @@ function planName(name: string, guide: { upperBody: string; lowerBody: string; f
     pull: guide.back,
     legs: guide.legs,
   });
-}
-
-function WeekStrip({
-  names,
-  todayIndex,
-  marks,
-  label,
-  count,
-}: {
-  names: string[];
-  todayIndex: number;
-  marks: { dayOfWeek: number; done: boolean }[];
-  label: string;
-  count: string;
-}) {
-  const planned = new Set(marks.map((mark) => mark.dayOfWeek));
-  const done = new Set(marks.filter((mark) => mark.done).map((mark) => mark.dayOfWeek));
-  return (
-    <section className="mt-6 rounded-[20px] bg-surface px-3 py-4">
-      <div className="flex items-baseline justify-between px-1">
-        <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-muted">{label}</p>
-        <p className="text-[15px] font-semibold tabular-nums">{count}</p>
-      </div>
-      <div className="mt-3 grid grid-cols-7 gap-1">
-        {names.map((name, index) => {
-          const today = index === todayIndex;
-          return (
-            <div key={index} className={`flex flex-col items-center rounded-[12px] py-2 ${today ? "bg-elevated" : ""}`}>
-              <span className={`text-[11px] ${today ? "text-lime" : "text-muted"}`}>{name}</span>
-              <span
-                className={`mt-2 h-2 w-2 rounded-full ${done.has(index) ? "bg-lime shadow-[0_0_8px_var(--color-lime)]" : planned.has(index) ? "bg-white/25" : "bg-transparent"}`}
-              />
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 function inWholeRange(raw: string, min: number, max: number): boolean {

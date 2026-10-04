@@ -25,6 +25,14 @@ export type ProgressCopy = {
   ofEligible: string;
   since: string;
   building: string;
+  bodyWeight: string;
+  logWeight: string;
+  kgToLose: string;
+  kgToGain: string;
+  atGoal: string;
+  yearTraining: string;
+  weekStreak: string;
+  muscleMap: string;
 };
 
 const copy = {
@@ -52,6 +60,14 @@ const copy = {
     ofEligible: "of eligible check-ins",
     since: "Since {when}",
     building: "Building your history",
+    bodyWeight: "Body weight",
+    logWeight: "Log",
+    kgToLose: "Goal {goal} kg · {delta} kg to lose",
+    kgToGain: "Goal {goal} kg · {delta} kg to gain",
+    atGoal: "At your goal",
+    yearTraining: "A year of training",
+    weekStreak: "{count} week streak",
+    muscleMap: "Where the work went",
   },
   es: {
     yourWeek: "Tu semana",
@@ -77,6 +93,14 @@ const copy = {
     ofEligible: "de los registros posibles",
     since: "Desde {when}",
     building: "Estamos armando tu historial",
+    bodyWeight: "Peso corporal",
+    logWeight: "Registrar",
+    kgToLose: "Meta {goal} kg · {delta} kg por bajar",
+    kgToGain: "Meta {goal} kg · {delta} kg por subir",
+    atGoal: "En tu meta",
+    yearTraining: "Un año de entrenamiento",
+    weekStreak: "{count} semanas seguidas",
+    muscleMap: "Dónde fue el trabajo",
   },
   fr: {
     yourWeek: "Votre semaine",
@@ -102,6 +126,14 @@ const copy = {
     ofEligible: "des points possibles",
     since: "Depuis {when}",
     building: "Votre historique se construit",
+    bodyWeight: "Poids",
+    logWeight: "Noter",
+    kgToLose: "Objectif {goal} kg · {delta} kg à perdre",
+    kgToGain: "Objectif {goal} kg · {delta} kg à gagner",
+    atGoal: "Objectif atteint",
+    yearTraining: "Un an d'entraînement",
+    weekStreak: "{count} semaines d'affilée",
+    muscleMap: "Où est allé le travail",
   },
   de: {
     yourWeek: "Deine Woche",
@@ -127,6 +159,14 @@ const copy = {
     ofEligible: "der möglichen Check-ins",
     since: "Seit {when}",
     building: "Dein Verlauf entsteht gerade",
+    bodyWeight: "Körpergewicht",
+    logWeight: "Eintragen",
+    kgToLose: "Ziel {goal} kg · {delta} kg zu verlieren",
+    kgToGain: "Ziel {goal} kg · {delta} kg zuzunehmen",
+    atGoal: "Am Ziel",
+    yearTraining: "Ein Jahr Training",
+    weekStreak: "{count} Wochen in Folge",
+    muscleMap: "Wohin die Arbeit ging",
   },
   pt: {
     yourWeek: "Sua semana",
@@ -152,6 +192,14 @@ const copy = {
     ofEligible: "dos registros possíveis",
     since: "Desde {when}",
     building: "Seu histórico está começando",
+    bodyWeight: "Peso corporal",
+    logWeight: "Registar",
+    kgToLose: "Meta {goal} kg · {delta} kg a perder",
+    kgToGain: "Meta {goal} kg · {delta} kg a ganhar",
+    atGoal: "Na sua meta",
+    yearTraining: "Um ano de treino",
+    weekStreak: "{count} semanas seguidas",
+    muscleMap: "Para onde foi o trabalho",
   },
   ja: {
     yourWeek: "今週",
@@ -177,6 +225,14 @@ const copy = {
     ofEligible: "対象の記録のうち",
     since: "{when} から",
     building: "記録を集めています",
+    bodyWeight: "体重",
+    logWeight: "記録",
+    kgToLose: "目標 {goal} kg · あと {delta} kg",
+    kgToGain: "目標 {goal} kg · あと {delta} kg",
+    atGoal: "目標に到達",
+    yearTraining: "一年のトレーニング",
+    weekStreak: "{count} 週連続",
+    muscleMap: "どこを鍛えたか",
   },
   ko: {
     yourWeek: "이번 주",
@@ -202,6 +258,14 @@ const copy = {
     ofEligible: "가능한 체크인 가운데",
     since: "{when}부터",
     building: "기록을 모으는 중입니다",
+    bodyWeight: "체중",
+    logWeight: "기록",
+    kgToLose: "목표 {goal} kg · {delta} kg 감량",
+    kgToGain: "목표 {goal} kg · {delta} kg 증량",
+    atGoal: "목표 도달",
+    yearTraining: "일 년의 훈련",
+    weekStreak: "{count}주 연속",
+    muscleMap: "어디에 힘이 갔는지",
   },
   zh: {
     yourWeek: "你的这一周",
@@ -227,6 +291,14 @@ const copy = {
     ofEligible: "可打卡次数中",
     since: "自 {when}",
     building: "正在积累你的记录",
+    bodyWeight: "体重",
+    logWeight: "记录",
+    kgToLose: "目标 {goal} kg · 还需减 {delta} kg",
+    kgToGain: "目标 {goal} kg · 还需增 {delta} kg",
+    atGoal: "已达目标",
+    yearTraining: "一年训练",
+    weekStreak: "连续 {count} 周",
+    muscleMap: "练到了哪里",
   },
   ar: {
     yourWeek: "أسبوعك",
@@ -252,6 +324,14 @@ const copy = {
     ofEligible: "من التسجيلات الممكنة",
     since: "منذ {when}",
     building: "سجلك قيد التكوين",
+    bodyWeight: "وزن الجسم",
+    logWeight: "سجّل",
+    kgToLose: "الهدف {goal} كغ · {delta} كغ للخسارة",
+    kgToGain: "الهدف {goal} كغ · {delta} كغ للزيادة",
+    atGoal: "عند هدفك",
+    yearTraining: "سنة من التمرين",
+    weekStreak: "{count} أسابيع متتالية",
+    muscleMap: "أين ذهب العمل",
   },
   hi: {
     yourWeek: "आपका हफ्ता",
@@ -277,6 +357,14 @@ const copy = {
     ofEligible: "संभव चेक-इन में से",
     since: "{when} से",
     building: "आपका रिकॉर्ड बन रहा है",
+    bodyWeight: "वज़न",
+    logWeight: "लिखें",
+    kgToLose: "लक्ष्य {goal} kg · {delta} kg कम",
+    kgToGain: "लक्ष्य {goal} kg · {delta} kg ज़्यादा",
+    atGoal: "लक्ष्य पर",
+    yearTraining: "एक साल की ट्रेनिंग",
+    weekStreak: "{count} हफ़्ते लगातार",
+    muscleMap: "काम कहाँ गया",
   },
   ur: urProgress,
 } as const satisfies Record<Locale, ProgressCopy>;

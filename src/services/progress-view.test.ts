@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutSession } from "@/types";
-import { loggedExercises, monthCells, mostImproved, muscleBars, recentTracks, tracksLoad } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, recentTracks, tracksLoad, yearHeat } from "@/services/progress-view";
 
 function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">): WorkoutSession {
   return {
@@ -146,5 +146,25 @@ describe("visual progress", () => {
         ],
       }),
     ])).toEqual([{ id: "unknown_move", kind: "reps", points: [{ at: new Date("2026-09-21T10:00:00").getTime(), value: 4 }] }]);
+  });
+
+  it("builds a Monday-aligned year heat", () => {
+    const now = new Date(2026, 9, 4);
+    const cells = yearHeat(
+      [
+        session({
+          id: "sun",
+          startedAt: new Date("2026-10-04T10:00:00"),
+          completedAt: new Date("2026-10-04T10:45:00"),
+          exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 50, reps: 8, completedAt: new Date("2026-10-04T10:20:00"), setNumber: 1 }] }],
+        }),
+      ],
+      now,
+      2,
+    );
+    expect(cells).toHaveLength(14);
+    expect(cells[0]?.key).toBe("2026-09-21");
+    expect(cells.find((cell) => cell.key === "2026-10-04")?.minutes).toBeGreaterThan(0);
+    expect(cells.at(-1)?.future).toBe(false);
   });
 });

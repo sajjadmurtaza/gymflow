@@ -24,11 +24,46 @@ function Parts({ parts, kind }: { parts: AzkarPart[]; kind: "ar" | "rom" | "ur" 
   );
 }
 
+function chunkLength(word: AzkarWordCell): number {
+  return word.parts.reduce((sum, part) => sum + part.ar.length + part.ur.length, 0);
+}
+
+function sameFamily(words: AzkarWordCell[]): boolean {
+  if (words.length < 2) return false;
+  const first = words[0].parts.map((part) => part.ar).join("");
+  return words.every((word) => word.parts.map((part) => part.ar).join("") === first);
+}
+
+/**
+ * Choose a column count that fills the card, then slice into rows.
+ * The last row keeps its own cell count so leftover phrases stretch full width
+ * (5 phrases → 3 + 2, not 3 + 2 sitting in a 3-column hole).
+ */
+function packRows(words: AzkarWordCell[]): AzkarWordCell[][] {
+  const count = words.length;
+  if (count <= 1) return [words];
+
+  const long = words.filter((word) => chunkLength(word) > 36).length;
+  let columns = 3;
+  if (sameFamily(words)) columns = count;
+  else if (count === 2) columns = 2;
+  else if (count === 3) columns = 3;
+  else if (count === 4) columns = 2;
+  else if (count >= 6 && long >= 4) columns = 2;
+
+  const rows: AzkarWordCell[][] = [];
+  for (let i = 0; i < count; i += columns) {
+    rows.push(words.slice(i, i + columns));
+  }
+  return rows;
+}
+
 export function AzkarWordSheet({
   words,
   fullUrduLabel,
   romanLabel,
   englishLabel,
+  moreLabel,
   fullUrdu,
   romanFull,
   english,
@@ -37,35 +72,39 @@ export function AzkarWordSheet({
   fullUrduLabel: string;
   romanLabel: string;
   englishLabel: string;
+  moreLabel: string;
   fullUrdu: string;
   romanFull: string;
   english?: string;
 }) {
+  const rows = packRows(words);
+
   return (
     <div className="mt-4 overflow-hidden rounded-[22px] border border-[#d5c9b0] bg-[#fff8eb] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]">
-      {/* dir=rtl grid keeps phrase order when wrapping — never reverse with flex tricks */}
-      <div
-        dir="rtl"
-        className="grid [grid-template-columns:repeat(auto-fill,minmax(min(100%,10.75rem),1fr))]"
-      >
-        {words.map((word, index) => (
-          <div
-            key={index}
-            className="border-b border-e border-[#e0d4bc] px-3.5 py-4 text-center sm:px-4 sm:py-5"
-          >
-            <p lang="ar" className="text-[26px] font-semibold leading-[1.75] sm:text-[29px]">
-              <Parts parts={word.parts} kind="ar" />
-            </p>
-            <p
-              dir="ltr"
-              lang="en"
-              className="mt-2.5 text-[11px] font-bold uppercase leading-snug tracking-[0.04em] sm:text-[12px]"
-            >
-              <Parts parts={word.parts} kind="rom" />
-            </p>
-            <p lang="ur" className="mt-2 text-[15px] font-medium leading-snug sm:text-[16px]">
-              <Parts parts={word.parts} kind="ur" />
-            </p>
+      {/* Each row stretches its cells to full width. dir=rtl keeps Arabic order. */}
+      <div dir="rtl">
+        {rows.map((row, rowIndex) => (
+          <div key={rowIndex} className="flex">
+            {row.map((word, index) => (
+              <div
+                key={`${rowIndex}-${index}`}
+                className="min-w-0 flex-1 border-b border-e border-[#e0d4bc] px-3 py-4 text-center sm:px-4 sm:py-5"
+              >
+                <p lang="ar" className="text-[24px] font-semibold leading-[1.7] sm:text-[28px]">
+                  <Parts parts={word.parts} kind="ar" />
+                </p>
+                <p
+                  dir="ltr"
+                  lang="en"
+                  className="mt-2.5 break-words text-[11px] font-bold uppercase leading-snug tracking-[0.03em] sm:text-[12px]"
+                >
+                  <Parts parts={word.parts} kind="rom" />
+                </p>
+                <p lang="ur" className="mt-2 text-[15px] font-medium leading-snug sm:text-[16px]">
+                  <Parts parts={word.parts} kind="ur" />
+                </p>
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -78,21 +117,32 @@ export function AzkarWordSheet({
           </p>
         </div>
 
-        <div dir="ltr" className="mt-4 border-t border-[#c5d8ec] pt-3.5 text-left">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{romanLabel}</p>
-          <p lang="en" className="mt-1.5 text-[15px] leading-relaxed text-[#2a3340]">
-            {romanFull}
-          </p>
+        <div dir="ltr" className="mt-4 border-t border-[#c5d8ec] pt-3 text-left">
+          <details className="group">
+            <summary className="cursor-pointer list-none text-[13px] font-semibold text-[#3d4d5c] marker:content-none [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden className="text-[11px] text-[#5c6b7a] group-open:rotate-90">
+                  ›
+                </span>
+                {moreLabel}
+              </span>
+            </summary>
+            <div className="mt-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{romanLabel}</p>
+              <p lang="en" className="mt-1.5 text-[15px] leading-relaxed text-[#2a3340]">
+                {romanFull}
+              </p>
+            </div>
+            {english ? (
+              <div className="mt-3 border-t border-[#c5d8ec] pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{englishLabel}</p>
+                <p lang="en" className="mt-1 text-[13px] leading-relaxed text-[#6a6154]">
+                  {english}
+                </p>
+              </div>
+            ) : null}
+          </details>
         </div>
-
-        {english ? (
-          <div dir="ltr" className="mt-3 border-t border-[#c5d8ec] pt-3 text-left">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{englishLabel}</p>
-            <p lang="en" className="mt-1 text-[13px] leading-relaxed text-[#6a6154]">
-              {english}
-            </p>
-          </div>
-        ) : null}
       </div>
     </div>
   );

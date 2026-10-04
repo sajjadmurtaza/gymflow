@@ -195,6 +195,7 @@ export default function AzkarPage() {
                   fullUrduLabel={copy.azkarFull}
                   romanLabel={copy.azkarRoman}
                   englishLabel={copy.azkarEnglish}
+                  moreLabel={copy.azkarMore}
                   fullUrdu={item.meaningUr}
                   romanFull={item.transliteration}
                   english={azkarMeaning(item, "en")}

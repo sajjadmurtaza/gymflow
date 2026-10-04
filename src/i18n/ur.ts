@@ -597,6 +597,7 @@ export const urLife = {
   azkarFull: "مکمل اردو ترجمہ",
   azkarRoman: "رومن",
   azkarEnglish: "انگریزی",
+  azkarMore: "رومن اور انگریزی",
   azkarWhen: "کب پڑھیں",
   azkarNoCount: "کوئی مخصوص تعداد ثابت نہیں",
   azkarNote: "ہر سطر ایک بار۔ قرآن کی آیات حوالہ ہیں، محفوظ نہیں۔ ضعیف وظائف شامل نہیں۔",

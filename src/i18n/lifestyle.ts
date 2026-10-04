@@ -203,6 +203,7 @@ export type LifeCopy = {
   azkarFull: string;
   azkarRoman: string;
   azkarEnglish: string;
+  azkarMore: string;
   azkarWhen: string;
   azkarNoCount: string;
   azkarNote: string;
@@ -432,6 +433,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "Full Urdu",
     azkarRoman: "Roman",
     azkarEnglish: "English",
+    azkarMore: "Roman and English",
     azkarWhen: "When to read",
     azkarNoCount: "No fixed count in the source",
     azkarNote: "Each line appears once. Qur’an ayahs are referenced, not stored. Weak wazifa lists were left out.",
@@ -659,6 +661,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "Urdu completo",
     azkarRoman: "Romano",
     azkarEnglish: "Inglés",
+    azkarMore: "Romano e inglés",
     azkarWhen: "Cuándo leer",
     azkarNoCount: "Sin cantidad fija en la fuente",
     azkarNote: "Recuerdos cortos y comunes. Recita los pasajes del Corán desde un mushaf cuando se indique.",
@@ -886,6 +889,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "Ourdou complet",
     azkarRoman: "Transcription",
     azkarEnglish: "Anglais",
+    azkarMore: "Transcription et anglais",
     azkarWhen: "Quand lire",
     azkarNoCount: "Aucun nombre fixé dans la source",
     azkarNote: "Courtes invocations courantes. Récitez les passages du Coran depuis un mushaf quand c’est demandé.",
@@ -1114,6 +1118,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "Vollständiges Urdu",
     azkarRoman: "Umschrift",
     azkarEnglish: "Englisch",
+    azkarMore: "Umschrift und Englisch",
     azkarWhen: "Wann lesen",
     azkarNoCount: "Keine feste Anzahl in der Quelle",
     azkarNote: "Kurze, gängige Gedenken. Koranstellen bitte aus einem Mushaf lesen, wenn darauf verwiesen wird.",
@@ -1341,6 +1346,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "Urdu completo",
     azkarRoman: "Romano",
     azkarEnglish: "Inglês",
+    azkarMore: "Romano e inglês",
     azkarWhen: "Quando ler",
     azkarNoCount: "Sem contagem fixa na fonte",
     azkarNote: "Lembranças curtas e comuns. Recite trechos do Alcorão a partir de um mushaf quando pedido.",
@@ -1568,6 +1574,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "ウルドゥー全文",
     azkarRoman: "ローマ字",
     azkarEnglish: "英語",
+    azkarMore: "ローマ字と英語",
     azkarWhen: "読むタイミング",
     azkarNoCount: "出典に回数の指定なし",
     azkarNote: "よく知られた短い唱念です。クルアーンの箇所はムスハフから読んでください。",
@@ -1795,6 +1802,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "전체 우르두 번역",
     azkarRoman: "로마자",
     azkarEnglish: "영어",
+    azkarMore: "로마자와 영어",
     azkarWhen: "읽는 때",
     azkarNoCount: "출처에 정해진 횟수 없음",
     azkarNote: "짧은 흔한 염송입니다. 꾸란 구절은 무스하프에서 읽으세요.",
@@ -2022,6 +2030,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "完整乌尔都语",
     azkarRoman: "罗马音译",
     azkarEnglish: "英语",
+    azkarMore: "罗马音译与英语",
     azkarWhen: "何时诵读",
     azkarNoCount: "出处未规定次数",
     azkarNote: "常见短赞念。提示诵读经文时请对照经本。",
@@ -2249,6 +2258,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "الترجمة الأردية الكاملة",
     azkarRoman: "الرومنة",
     azkarEnglish: "الإنجليزية",
+    azkarMore: "الرومنة والإنجليزية",
     azkarWhen: "متى تُقرأ",
     azkarNoCount: "لا عدد محدد في المصدر",
     azkarNote: "أذكار قصيرة شائعة. عند الإشارة لآية، اقرأها من المصحف.",
@@ -2476,6 +2486,7 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFull: "पूरा उर्दू अनुवाद",
     azkarRoman: "रोमन",
     azkarEnglish: "अंग्रेज़ी",
+    azkarMore: "रोमन और अंग्रेज़ी",
     azkarWhen: "कब पढ़ें",
     azkarNoCount: "स्रोत में निश्चित संख्या नहीं",
     azkarNote: "छोटी आम अज़कार। कुरआन के अंश मुसहफ़ से पढ़ें जब संकेत हो।",

@@ -25,7 +25,7 @@ import { teachCopy } from "@/i18n/teach";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
-import { azkarForHome } from "@/data/azkar";
+import { azkarForHome, azkarHomeKind, HOME_SALAH } from "@/data/azkar";
 import { azkarUnlockedFor } from "@/data/muslim-names";
 import { dayChecks } from "@/services/lifestyle";
 import { onSaved } from "@/services/saved";
@@ -165,6 +165,15 @@ export default function HomePage() {
   }
 
   if (!profile) {
+    const sex = body.sex ?? (feel === "woman" || feel === "man" ? feel : undefined);
+    const plan = energyPlan({
+      age: Number(body.age),
+      sex,
+      heightCm: Number(body.heightCm),
+      weightKg: Number(body.weightKg),
+      activity: body.activity ?? undefined,
+      goal: goal ?? undefined,
+    });
     return (
       <main className="px-5 pb-4 pt-2">
         <p className="text-[15px] text-muted">{greet}</p>
@@ -199,6 +208,7 @@ export default function HomePage() {
             onClick={() => {
               setFeel("woman");
               applyFeel("woman");
+              setBody((current) => ({ ...current, sex: "woman" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${choiceClass(feel === "woman")}`}
           >
@@ -209,6 +219,7 @@ export default function HomePage() {
             onClick={() => {
               setFeel("man");
               applyFeel("man");
+              setBody((current) => ({ ...current, sex: "man" }));
             }}
             className={`h-14 rounded-[14px] text-[17px] font-semibold ${choiceClass(feel === "man")}`}
           >
@@ -250,17 +261,17 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-        <BodyForm hideSex={false} showActivityNote={false} draft={body} onChange={setBody} />
-        {(!name.trim() || !feel || !goal || !body.sex || !body.age || !body.heightCm || !body.weightKg || !body.activity) && (
+        <BodyForm hideSex={feel === "woman" || feel === "man"} showActivityNote={false} draft={body} onChange={setBody} />
+        {(!name.trim() || !feel || !plan) && (
           <p className="mt-6 text-[15px] text-muted">
             {`${flow.stillNeeded}: ${[
               !name.trim() ? flow.yourName : "",
               !goal ? flow.yourGoal : "",
               !feel ? teachCopy(locale).addressAsk : "",
-              !body.sex ? lifeCopy(locale).sex : "",
-              !body.age ? lifeCopy(locale).age : "",
-              !body.heightCm ? lifeCopy(locale).heightCm : "",
-              !body.weightKg ? lifeCopy(locale).weightKg : "",
+              !sex ? lifeCopy(locale).sex : "",
+              !inWholeRange(body.age, 15, 70) ? lifeCopy(locale).age : "",
+              !inWholeRange(body.heightCm, 120, 250) ? lifeCopy(locale).heightCm : "",
+              !inWholeRange(body.weightKg, 40, 150) ? lifeCopy(locale).weightKg : "",
               !body.activity ? lifeCopy(locale).activity : "",
             ]
               .filter(Boolean)
@@ -269,14 +280,7 @@ export default function HomePage() {
         )}
         <button
           type="button"
-          disabled={!name.trim() || !feel || !goal || !body.sex || !energyPlan({
-            age: Number(body.age),
-            sex: body.sex ?? undefined,
-            heightCm: Number(body.heightCm),
-            weightKg: Number(body.weightKg),
-            activity: body.activity ?? undefined,
-            goal: goal ?? undefined,
-          })}
+          disabled={!name.trim() || !feel || !plan}
           className="mt-8 h-14 w-full rounded-[20px] bg-lime text-[17px] font-semibold text-graphite disabled:opacity-40"
           onClick={() => {
             const now = new Date();
@@ -293,7 +297,7 @@ export default function HomePage() {
               limitations: [],
               feel: feel === "woman" || feel === "man" ? feel : undefined,
               age: Number(body.age),
-              sex: body.sex ?? undefined,
+              sex,
               heightCm: Number(body.heightCm),
               weightKg: Number(body.weightKg),
               activity: body.activity ?? undefined,
@@ -371,6 +375,7 @@ export default function HomePage() {
         ? copy.homeRecover
         : copy.homeLight;
   const dateLine = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric" }).format(clock);
+  const timeLine = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(clock);
   const moment = heroMoment({
     part: shown,
     training: Boolean(sessionTitle),
@@ -384,29 +389,57 @@ export default function HomePage() {
   return (
     <main className="px-5 pb-4 pt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className="relative min-h-[210px] overflow-hidden rounded-[28px] bg-graphite">
+      <header className={`relative overflow-hidden rounded-[28px] bg-graphite ${homeAzkar ? "" : "min-h-[210px]"}`}>
         {homeAzkar ? (
           <HomeAzkarScene
             item={homeAzkar}
             href={href("/azkar")}
             label={dayCopy.azkarHomeOpen}
+            kind={
+              {
+                dua: dayCopy.azkarKindDua,
+                quran: dayCopy.azkarKindQuran,
+                azkar: dayCopy.azkarKindAzkar,
+              }[azkarHomeKind(homeAzkar)]
+            }
             when={locale === "ur" ? homeAzkar.whenUr : homeAzkar.whenEn}
-            locale={locale}
           />
         ) : (
           <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />
         )}
-        <div className="relative z-10 max-w-[17rem] px-5 pb-5 pt-5">
-          {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
+        <div className={`relative z-10 max-w-[17rem] px-5 ${homeAzkar ? "pb-4 pt-4" : "pb-5 pt-5"}`}>
+          {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-lime">{greet}</p> : null}
           <h1 className="mt-2 text-[34px] font-semibold leading-none">{profile.name || greet}</h1>
-          <p className="mt-3 text-[15px] text-ink/75">{dateLine}</p>
-          <p className="mt-4 max-w-[16rem] text-[15px] md:max-w-md">{context}</p>
-          {checks.total > 0 ? <DayArc done={checks.done} total={checks.total} /> : null}
-          {checks.total > 0 ? (
+          <p className="mt-2 text-[15px]">
+            <span className="font-semibold text-lime">{timeLine}</span>
+            <span className="text-ink/70"> · {dateLine}</span>
+          </p>
+          {homeAzkar ? (
+            <div className="mt-3 max-w-[16rem]">
+              <p className="text-[13px] leading-snug">
+                <bdi dir="rtl" lang="ar" className="font-semibold text-lime">
+                  {HOME_SALAH.ayatAr}
+                </bdi>
+                <span className="text-ink"> · {dayCopy.azkarNamazAsk}</span>
+              </p>
+              <p className="mt-1 text-[12px] leading-snug text-ink/75">
+                {dayCopy.azkarNamazHadith}{" "}
+                <span className="text-muted">{dayCopy.azkarNamazSource}</span>
+              </p>
+            </div>
+          ) : null}
+          <p className={`mt-3 text-[13px] ${homeAzkar ? "whitespace-nowrap" : "max-w-[16rem] md:max-w-md text-[15px]"}`}>
+            {context}
+          </p>
+          {!homeAzkar && checks.total > 0 ? <DayArc done={checks.done} total={checks.total} /> : null}
+          {!homeAzkar && checks.total > 0 ? (
             <p className="mt-2 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
           ) : null}
         </div>
       </header>
+      {homeAzkar && checks.total > 0 ? (
+        <p className="mt-3 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
+      ) : null}
 
       {active && (
         <div className="mt-4">
@@ -657,4 +690,9 @@ function WeekStrip({
       </div>
     </section>
   );
+}
+
+function inWholeRange(raw: string, min: number, max: number): boolean {
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= min && value <= max;
 }

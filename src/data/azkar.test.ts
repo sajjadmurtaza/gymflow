@@ -4,7 +4,9 @@ import {
   AZKAR_CATEGORIES,
   azkarFor,
   azkarForHome,
+  azkarHomeKind,
   azkarHomeSnippet,
+  HOME_SALAH,
   azkarMeaning,
   duplicateArabicIds,
   normalizeArabic,
@@ -153,5 +155,15 @@ describe("azkar catalog", () => {
     expect(nextMorning.id).not.toBe(morning.id);
     expect(azkarHomeSnippet(morning).arabic.length).toBeGreaterThan(0);
     expect(azkarHomeSnippet(morning).urdu.length).toBeGreaterThan(0);
+    const fatima = AZKAR.find((item) => item.id === "tasbih-fatima");
+    if (!fatima) throw new Error("tasbih-fatima");
+    expect(azkarHomeKind(fatima)).toBe("azkar");
+    expect(azkarHomeSnippet(fatima).arabic).toContain("الْحَمْدُ");
+    expect(azkarHomeSnippet(fatima).arabic).toContain("أَكْبَرُ");
+    expect(azkarHomeKind(AZKAR.find((item) => item.id === "sleep-bismika")!)).toBe("dua");
+    expect(azkarHomeKind(AZKAR.find((item) => item.id === "ayat-kursi-ref")!)).toBe("quran");
+    expect(azkarForHome(new Date(2026, 9, 4, 22, 10), "night").id).not.toBe("ayat-kursi-ref");
+    expect(HOME_SALAH.hadithAr).toContain("الْجَنَّةَ");
+    expect(HOME_SALAH.ayatAr).toContain("الصَّلَاةَ");
   });
 });

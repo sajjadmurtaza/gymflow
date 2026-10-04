@@ -629,6 +629,12 @@ export const urLife = {
   azkarFaithYes: "جی ہاں، دکھائیں",
   azkarFaithNo: "ابھی نہیں",
   azkarHomeOpen: "اس گھنٹے کا ذکر",
+  azkarNamazAsk: "نماز قائم کرو",
+  azkarNamazHadith: "جو فجر اور عصر پڑھے وہ جنت میں داخل ہوگا۔",
+  azkarNamazSource: "بخاری ۵۷۴ · مسلم ۶۳۵",
+  azkarKindAzkar: "اذکار",
+  azkarKindDua: "دعا",
+  azkarKindQuran: "قرآن",
 };
 
 export const urProgress = {

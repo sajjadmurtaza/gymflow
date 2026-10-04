@@ -235,6 +235,12 @@ export type LifeCopy = {
   azkarFaithYes: string;
   azkarFaithNo: string;
   azkarHomeOpen: string;
+  azkarNamazAsk: string;
+  azkarNamazHadith: string;
+  azkarNamazSource: string;
+  azkarKindAzkar: string;
+  azkarKindDua: string;
+  azkarKindQuran: string;
 };
 
 const copy: Record<Locale, LifeCopy> = {
@@ -472,6 +478,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "Yes, show it",
     azkarFaithNo: "Not now",
     azkarHomeOpen: "This hour's remembrance",
+    azkarNamazAsk: "Establish the prayer",
+    azkarNamazHadith: "Whoever prays Fajr and Asr will enter Paradise.",
+    azkarNamazSource: "Bukhari 574 · Muslim 635",
+    azkarKindAzkar: "Azkar",
+    azkarKindDua: "Dua",
+    azkarKindQuran: "Quran",
   },
   es: {
     water: "Agua",
@@ -707,6 +719,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "Sí, muéstralo",
     azkarFaithNo: "Ahora no",
     azkarHomeOpen: "El recuerdo de esta hora",
+    azkarNamazAsk: "Establece la oración",
+    azkarNamazHadith: "Quien rece el Fajr y el Asr entrará al Paraíso.",
+    azkarNamazSource: "Bujari 574 · Muslim 635",
+    azkarKindAzkar: "Dhikr",
+    azkarKindDua: "Súplica",
+    azkarKindQuran: "Corán",
   },
   fr: {
     water: "Eau",
@@ -942,6 +960,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "Oui, afficher",
     azkarFaithNo: "Pas maintenant",
     azkarHomeOpen: "Le dhikr de cette heure",
+    azkarNamazAsk: "Accomplis la prière",
+    azkarNamazHadith: "Quiconque prie Fajr et Asr entre au Paradis.",
+    azkarNamazSource: "Boukhari 574 · Mouslim 635",
+    azkarKindAzkar: "Dhikr",
+    azkarKindDua: "Invocation",
+    azkarKindQuran: "Coran",
   },
 
   de: {
@@ -1178,6 +1202,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "Ja, anzeigen",
     azkarFaithNo: "Jetzt nicht",
     azkarHomeOpen: "Gedenken dieser Stunde",
+    azkarNamazAsk: "Verrichtet das Gebet",
+    azkarNamazHadith: "Wer Fajr und Asr betet, kommt ins Paradies.",
+    azkarNamazSource: "Buchari 574 · Muslim 635",
+    azkarKindAzkar: "Dhikr",
+    azkarKindDua: "Bittgebet",
+    azkarKindQuran: "Koran",
   },
   pt: {
     water: "Água",
@@ -1413,6 +1443,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "Sim, mostrar",
     azkarFaithNo: "Agora não",
     azkarHomeOpen: "O dhikr desta hora",
+    azkarNamazAsk: "Estabelece a oração",
+    azkarNamazHadith: "Quem rezar Fajr e Asr entra no Paraíso.",
+    azkarNamazSource: "Bucári 574 · Muslim 635",
+    azkarKindAzkar: "Dhikr",
+    azkarKindDua: "Súplica",
+    azkarKindQuran: "Alcorão",
   },
   ja: {
     water: "水分",
@@ -1648,6 +1684,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "はい、表示する",
     azkarFaithNo: "今はしない",
     azkarHomeOpen: "この時間の唱念",
+    azkarNamazAsk: "礼拝を守れ",
+    azkarNamazHadith: "ファジュルとアスルを守る者は楽園に入る。",
+    azkarNamazSource: "ブハーリー574 · ムスリム635",
+    azkarKindAzkar: "アズカール",
+    azkarKindDua: "ドゥアー",
+    azkarKindQuran: "クルアーン",
   },
   ko: {
     water: "물",
@@ -1883,6 +1925,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "네, 보여 주세요",
     azkarFaithNo: "지금은 아니요",
     azkarHomeOpen: "이 시간의 염송",
+    azkarNamazAsk: "예배를 세워라",
+    azkarNamazHadith: "파즈르와 아스를 드리는 이는 천국에 든다.",
+    azkarNamazSource: "부카리 574 · 무슬림 635",
+    azkarKindAzkar: "아즈카르",
+    azkarKindDua: "두아",
+    azkarKindQuran: "꾸란",
   },
   zh: {
     water: "饮水",
@@ -2118,6 +2166,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "是，请显示",
     azkarFaithNo: "暂不",
     azkarHomeOpen: "此刻的记念",
+    azkarNamazAsk: "当谨守礼拜",
+    azkarNamazHadith: "谨守晨礼与晡礼者将入乐园。",
+    azkarNamazSource: "布哈里574 · 穆斯林635",
+    azkarKindAzkar: "记念词",
+    azkarKindDua: "祷词",
+    azkarKindQuran: "古兰经",
   },
   ar: {
     water: "الماء",
@@ -2353,6 +2407,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "نعم، أظهره",
     azkarFaithNo: "ليس الآن",
     azkarHomeOpen: "ذكر هذه الساعة",
+    azkarNamazAsk: "أقيموا الصلاة",
+    azkarNamazHadith: "من صلى البردين دخل الجنة.",
+    azkarNamazSource: "البخاري ٥٧٤ · مسلم ٦٣٥",
+    azkarKindAzkar: "أذكار",
+    azkarKindDua: "دعاء",
+    azkarKindQuran: "قرآن",
   },
   hi: {
     water: "पानी",
@@ -2588,6 +2648,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarFaithYes: "हाँ, दिखाएँ",
     azkarFaithNo: "अभी नहीं",
     azkarHomeOpen: "इस घड़ी का ज़िक्र",
+    azkarNamazAsk: "नमाज़ क़ायम करो",
+    azkarNamazHadith: "जो फ़ज्र और अस्र पढ़े, जन्नत में दाख़िल होगा।",
+    azkarNamazSource: "बुख़ारी 574 · मुस्लिम 635",
+    azkarKindAzkar: "अज़कार",
+    azkarKindDua: "दुआ",
+    azkarKindQuran: "क़ुरआन",
   },
 
   ur: urLife,

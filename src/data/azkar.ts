@@ -977,19 +977,40 @@ function dayOfYear(now: Date): number {
 /** One catalog line for the home header: follows the greeting's day-part, then rotates by hour and calendar day. */
 export function azkarForHome(now: Date, part: DayPart): AzkarItem {
   const hour = now.getHours();
-  const pool = azkarFor(azkarHomeCategory(part, hour)).filter((item) => !item.categories.includes("janazah"));
+  const pool = azkarFor(azkarHomeCategory(part, hour)).filter(
+    (item) => !item.categories.includes("janazah") && item.arabic.length <= 160,
+  );
   const slot = Math.floor((hour * 60 + now.getMinutes()) / 20);
   const index = Math.abs(dayOfYear(now) + slot) % pool.length;
   return pool[index] ?? AZKAR[0]!;
 }
 
-/** Short Arabic + Urdu for the home card. First phrase when the sheet exists. */
+export type AzkarHomeKind = "azkar" | "dua" | "quran";
+
+export function azkarHomeKind(item: AzkarItem): AzkarHomeKind {
+  if (item.authenticity === "quran" || item.categories.includes("quran")) return "quran";
+  if (/اللَّهُمَّ|رَبَّنَا|رَبِّ /.test(item.arabic)) return "dua";
+  return "azkar";
+}
+
+/** Short, sourced lines for the Today header. Do not invent Jannah claims beyond this report. */
+export const HOME_SALAH = {
+  ayatAr: "وَأَقِيمُوا الصَّلَاةَ",
+  hadithAr: "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
+} as const;
+
 export function azkarHomeSnippet(item: AzkarItem): { arabic: string; urdu: string } {
-  const first = wordsFor(item.id)?.[0];
-  if (first) {
+  const cells = wordsFor(item.id);
+  if (cells && cells.length > 1 && cells.length <= 4) {
     return {
-      arabic: first.parts.map((part) => part.ar).join(""),
-      urdu: first.parts.map((part) => part.ur).join(" "),
+      arabic: cells.map((cell) => cell.parts.map((part) => part.ar).join("")).join("\n"),
+      urdu: item.meaningUr.replace(/[۔.]\s*$/, ""),
+    };
+  }
+  if (cells?.[0]) {
+    return {
+      arabic: cells[0].parts.map((part) => part.ar).join(""),
+      urdu: item.meaningUr.split(/[۔.]/)[0]?.trim() || item.meaningUr,
     };
   }
   return {

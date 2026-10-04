@@ -15,6 +15,7 @@ import {
   machinesForFocus,
   accessoryBand,
   getBestSet,
+  sessionPrs,
   getLastPerformedAt,
   getPreviousSet,
   nextPlanAction,
@@ -223,6 +224,8 @@ describe("history readers", () => {
     expect(getPreviousSet([heavy], "lat_pulldown", 1)?.weightKg).toBe(45);
     expect(getPreviousSet([heavy], "lat_pulldown", 4)).toBeNull();
     expect(getBestSet([{ ...light, exercises: [] }, heavy, light], "lat_pulldown")?.weightKg).toBe(45);
+    expect(sessionPrs(heavy, [light])).toEqual([{ id: "lat_pulldown", weightKg: 45, reps: 6 }]);
+    expect(sessionPrs(light, [heavy])).toEqual([]);
     expect(nextPlanAction(false, true)).toBe("keep-plan");
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutSession } from "@/types";
-import { loggedExercises, monthCells, mostImproved, muscleBars, recentTracks, tracksLoad, yearHeat } from "@/services/progress-view";
+import { loggedExercises, monthCells, mostImproved, muscleBars, muscleView, recentTracks, tracksLoad, yearHeat, exerciseBests } from "@/services/progress-view";
 
 function session(partial: Partial<WorkoutSession> & Pick<WorkoutSession, "id">): WorkoutSession {
   return {
@@ -166,5 +166,24 @@ describe("visual progress", () => {
     expect(cells[0]?.key).toBe("2026-09-21");
     expect(cells.find((cell) => cell.key === "2026-10-04")?.minutes).toBeGreaterThan(0);
     expect(cells.at(-1)?.future).toBe(false);
+  });
+
+  it("reads balance, idle days, and estimated 1RM from logged sets", () => {
+    const now = new Date("2026-10-04T12:00:00");
+    const history = [
+      session({
+        id: "old",
+        completedAt: new Date("2026-09-20T10:00:00"),
+        exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 80, reps: 8, completedAt: new Date(), setNumber: 1 }] }],
+      }),
+      session({
+        id: "new",
+        completedAt: new Date("2026-10-04T10:00:00"),
+        exercises: [{ exerciseId: "leg_press", performedExerciseId: "leg_press", wasSwapped: false, sets: [{ weightKg: 100, reps: 5, completedAt: new Date(), setNumber: 1 }] }],
+      }),
+    ];
+    expect(muscleView(history, now, "balance")[0]?.muscle).toBe("quads");
+    expect(muscleView(history, now, "idle")[0]?.value).toBe(0);
+    expect(exerciseBests(history)[0]).toMatchObject({ id: "leg_press", weightKg: 100, reps: 5 });
   });
 });

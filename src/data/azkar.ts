@@ -30,7 +30,8 @@ export type AzkarCategory = (typeof AZKAR_CATEGORIES)[number];
 /** @deprecated use AzkarCategory — kept for older morning/evening check-ins */
 export type AzkarSet = "morning" | "evening";
 
-export type AzkarAuthenticity = "quran" | "sahih" | "hasan" | "athar" | "general";
+export type AzkarAuthenticity =
+  "quran" | "sahih" | "hasan" | "athar" | "general";
 
 export type AzkarItem = {
   id: string;
@@ -53,9 +54,25 @@ export type AzkarItem = {
 };
 
 /** Display order inside each tab (shared items listed where they belong in that flow). */
-const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> = {
-  morning: ["morning-open", "morning-bika", "juwairiyah-tasbih", "sayyid-istighfar", "ayat-kursi-ref"],
-  evening: ["evening-open", "evening-bika", "juwairiyah-tasbih", "sayyid-istighfar", "ayat-kursi-ref", "daily-istighfar"],
+const CATEGORY_ORDER: Record<
+  Exclude<AzkarCategory, "all">,
+  readonly string[]
+> = {
+  morning: [
+    "morning-open",
+    "morning-bika",
+    "juwairiyah-tasbih",
+    "sayyid-istighfar",
+    "ayat-kursi-ref",
+  ],
+  evening: [
+    "evening-open",
+    "evening-bika",
+    "juwairiyah-tasbih",
+    "sayyid-istighfar",
+    "ayat-kursi-ref",
+    "daily-istighfar",
+  ],
   namaz: [
     "namaz-istighfar-three",
     "namaz-antas-salam",
@@ -193,7 +210,12 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "morning-open",
     "evening-open",
   ],
-  rizq: ["dua-ilman-nafi-an", "dua-ghfir-warham-five", "dua-rabbana-hasanah", "dua-aslih"],
+  rizq: [
+    "dua-ilman-nafi-an",
+    "dua-ghfir-warham-five",
+    "dua-rabbana-hasanah",
+    "dua-aslih",
+  ],
   parents: ["dua-parents"],
   janazah: ["janazah-adult"],
 };
@@ -224,9 +246,12 @@ export const AZKAR: AzkarItem[] = [
     categories: ["morning", "fajr"],
     title: "By You we enter the morning",
     titleUr: "تیری ہی مدد سے صبح ہوئی",
-    arabic: "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
-    transliteration: "Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur",
-    meaning: "O Allah, by You we enter the morning, by You we enter the evening, by You we live, by You we die, and to You is the resurrection.",
+    arabic:
+      "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+    transliteration:
+      "Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur",
+    meaning:
+      "O Allah, by You we enter the morning, by You we enter the evening, by You we live, by You we die, and to You is the resurrection.",
     meaningUr:
       "اے اللہ! تیری ہی مدد سے ہم نے صبح کی، تیری ہی مدد سے شام کرتے ہیں، تیرے ہی حکم سے ہم زندہ رہتے ہیں اور مرتے ہیں، اور تیری ہی طرف دوبارہ اٹھ کر جانا ہے۔",
     authenticity: "sahih",
@@ -240,7 +265,8 @@ export const AZKAR: AzkarItem[] = [
     categories: ["morning", "evening", "fajr", "namaz"],
     title: "Tasbih of Juwayriyah",
     titleUr: "تسبیحِ جویریہ رضی اللہ عنہا",
-    arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
+    arabic:
+      "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
     transliteration:
       "SubhanAllahi wa bihamdihi, ‘adada khalqihi, wa rida nafsihi, wa zinata ‘arshihi, wa midada kalimatihi",
     meaning:
@@ -275,7 +301,16 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "ayat-kursi-ref",
-    categories: ["morning", "evening", "quran", "protection", "sleep", "namaz", "fajr", "daily"],
+    categories: [
+      "morning",
+      "evening",
+      "quran",
+      "protection",
+      "sleep",
+      "namaz",
+      "fajr",
+      "daily",
+    ],
     title: "Ayat al-Kursi",
     titleUr: "آیت الکرسی",
     arabic:
@@ -318,9 +353,12 @@ export const AZKAR: AzkarItem[] = [
     categories: ["evening"],
     title: "By You we enter the evening",
     titleUr: "تیری ہی مدد سے شام ہوئی",
-    arabic: "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",
-    transliteration: "Allahumma bika amsayna, wa bika asbahna, wa bika nahya, wa bika namutu, wa ilaykal-masir",
-    meaning: "O Allah, by You we enter the evening, by You we enter the morning, by You we live, by You we die, and to You is the return.",
+    arabic:
+      "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",
+    transliteration:
+      "Allahumma bika amsayna, wa bika asbahna, wa bika nahya, wa bika namutu, wa ilaykal-masir",
+    meaning:
+      "O Allah, by You we enter the evening, by You we enter the morning, by You we live, by You we die, and to You is the return.",
     meaningUr:
       "اے اللہ! تیری ہی مدد سے ہم نے شام کی، تیری ہی مدد سے صبح کرتے ہیں، تیرے ہی حکم سے ہم زندہ رہتے اور مرتے ہیں، اور تیری ہی طرف لوٹنا ہے۔",
     authenticity: "sahih",
@@ -354,9 +392,12 @@ export const AZKAR: AzkarItem[] = [
     categories: ["namaz", "fajr"],
     title: "You are Peace",
     titleUr: "سلامتی کی دعا",
-    arabic: "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
-    transliteration: "Allahumma Antas-Salamu wa minkas-salam, tabarakta ya Dhal-Jalali wal-Ikram",
-    meaning: "O Allah, You are Peace and from You comes peace. Blessed are You, O Owner of majesty and honour.",
+    arabic:
+      "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+    transliteration:
+      "Allahumma Antas-Salamu wa minkas-salam, tabarakta ya Dhal-Jalali wal-Ikram",
+    meaning:
+      "O Allah, You are Peace and from You comes peace. Blessed are You, O Owner of majesty and honour.",
     meaningUr:
       "اے اللہ! تو ہی سلامتی والا ہے اور سلامتی تیری ہی طرف سے ہے۔ تو بڑی برکت والا ہے، اے جلال اور عزت والے!",
     authenticity: "sahih",
@@ -372,14 +413,17 @@ export const AZKAR: AzkarItem[] = [
     titleUr: "نماز کے بعد سو اذکار",
     arabic: "سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ",
     transliteration: "SubhanAllah (33), Alhamdulillah (33), Allahu Akbar (33)",
-    meaning: "Glory be to Allah, praise be to Allah, Allah is the Greatest — then complete one hundred with the tahlil below, once.",
-    meaningUr: "سبحان اللہ ۳۳، الحمد للہ ۳۳، اللہ اکبر ۳۳ — پھر نیچے والی تہلیل ایک بار پڑھ کر سو مکمل کریں۔",
+    meaning:
+      "Glory be to Allah, praise be to Allah, Allah is the Greatest — then complete one hundred with the tahlil below, once.",
+    meaningUr:
+      "سبحان اللہ ۳۳، الحمد للہ ۳۳، اللہ اکبر ۳۳ — پھر نیچے والی تہلیل ایک بار پڑھ کر سو مکمل کریں۔",
     authenticity: "sahih",
     whenEn: "After the prescribed salah",
     whenUr: "فرض نماز کے بعد",
     aliases: ["tasbih", "تسبیح"],
     note: "Authentic variant: 33 + 33 + 33, then tahlil once. The 33/33/34 form is also authentic (see next).",
-    noteUr: "صحیح روایت: ۳۳ + ۳۳ + ۳۳، پھر تہلیل ایک بار۔ ۳۳/۳۳/۳۴ والی روایت بھی صحیح ہے (اگلا کارڈ)۔",
+    noteUr:
+      "صحیح روایت: ۳۳ + ۳۳ + ۳۳، پھر تہلیل ایک بار۔ ۳۳/۳۳/۳۴ والی روایت بھی صحیح ہے (اگلا کارڈ)۔",
     source: "Sahih Muslim 597a",
   },
   {
@@ -402,7 +446,8 @@ export const AZKAR: AzkarItem[] = [
     times: 100,
     source: "Sahih al-Bukhari 6403; Sahih Muslim 597a",
     note: "After prayer with 33/33/33: recite once. Daily Bukhari narration: often 100 times. The full form must include wa Huwa ‘ala kulli shay’in Qadir.",
-    noteUr: "نماز کے بعد ۳۳/۳۳/۳۳ کے ساتھ: ایک بار۔ روزانہ بخاری کی روایت: اکثر سو بار۔ مکمل شکل میں «وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ» ضرور شامل ہو۔",
+    noteUr:
+      "نماز کے بعد ۳۳/۳۳/۳۳ کے ساتھ: ایک بار۔ روزانہ بخاری کی روایت: اکثر سو بار۔ مکمل شکل میں «وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ» ضرور شامل ہو۔",
   },
   {
     id: "tasbih-fatima",
@@ -411,7 +456,8 @@ export const AZKAR: AzkarItem[] = [
     titleUr: "تسبیح فاطمہ / نماز کے بعد کی تسبیح",
     arabic: "سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ",
     transliteration: "SubhanAllah (33), Alhamdulillah (33), Allahu Akbar (34)",
-    meaning: "Glory be to Allah 33 times, praise be to Allah 33 times, Allah is the Greatest 34 times.",
+    meaning:
+      "Glory be to Allah 33 times, praise be to Allah 33 times, Allah is the Greatest 34 times.",
     meaningUr: "سبحان اللہ ۳۳، الحمد للہ ۳۳، اللہ اکبر ۳۴۔",
     authenticity: "sahih",
     whenEn: "Before sleep, or after the prescribed salah",
@@ -420,7 +466,8 @@ export const AZKAR: AzkarItem[] = [
     times: 100,
     source: "Sahih al-Bukhari 5362 (sleep); Sahih Muslim 596a (after salah)",
     note: "One canonical dhikr; both contexts are authentic. The 33/33/33 + tahlil form is a separate authentic variant.",
-    noteUr: "ایک ہی ذکر؛ دونوں مواقع ثابت ہیں۔ ۳۳/۳۳/۳۳ + تہلیل الگ صحیح روایت ہے۔",
+    noteUr:
+      "ایک ہی ذکر؛ دونوں مواقع ثابت ہیں۔ ۳۳/۳۳/۳۳ + تہلیل الگ صحیح روایت ہے۔",
   },
   {
     id: "sleep-bismika",
@@ -442,10 +489,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["namaz", "tahajjud", "daily", "fajr"],
     title: "Help in dhikr, thanks, and worship",
     titleUr: "ذکر، شکر اور اچھی عبادت کی دعا",
-    arabic: "اللَّهُمَّ أَعِنِّي عَلَىٰ ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
-    transliteration: "Allahumma a‘inni ‘ala dhikrika, wa shukrika, wa husni ‘ibadatik",
-    meaning: "O Allah, help me to remember You, thank You, and worship You well.",
-    meaningUr: "اے اللہ! اپنی یاد، اپنا شکر ادا کرنے اور بہترین طریقے سے اپنی عبادت کرنے میں میری مدد فرما۔",
+    arabic:
+      "اللَّهُمَّ أَعِنِّي عَلَىٰ ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+    transliteration:
+      "Allahumma a‘inni ‘ala dhikrika, wa shukrika, wa husni ‘ibadatik",
+    meaning:
+      "O Allah, help me to remember You, thank You, and worship You well.",
+    meaningUr:
+      "اے اللہ! اپنی یاد، اپنا شکر ادا کرنے اور بہترین طریقے سے اپنی عبادت کرنے میں میری مدد فرما۔",
     authenticity: "sahih",
     whenEn: "After the prescribed salah, or anytime",
     whenUr: "فرض نماز کے بعد، یا کسی بھی وقت",
@@ -476,10 +527,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["namaz", "forgiveness", "rizq", "tahajjud"],
     title: "Between the two prostrations",
     titleUr: "دو سجدوں کے درمیان دعا",
-    arabic: "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي، وَارْزُقْنِي",
-    transliteration: "Allahummaghfir li, warhamni, wahdini, wa ‘afini, warzuqni",
-    meaning: "O Allah, forgive me, have mercy on me, guide me, grant me wellness, and provide for me.",
-    meaningUr: "اے اللہ! مجھے بخش دے، مجھ پر رحم فرما، مجھے ہدایت دے، مجھے عافیت عطا فرما، اور مجھے رزق عطا فرما۔",
+    arabic:
+      "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي، وَارْزُقْنِي",
+    transliteration:
+      "Allahummaghfir li, warhamni, wahdini, wa ‘afini, warzuqni",
+    meaning:
+      "O Allah, forgive me, have mercy on me, guide me, grant me wellness, and provide for me.",
+    meaningUr:
+      "اے اللہ! مجھے بخش دے، مجھ پر رحم فرما، مجھے ہدایت دے، مجھے عافیت عطا فرما، اور مجھے رزق عطا فرما۔",
     authenticity: "sahih",
     whenEn: "Between the two prostrations",
     whenUr: "دو سجدوں کے درمیان",
@@ -504,7 +559,8 @@ export const AZKAR: AzkarItem[] = [
     whenUr: "وتر میں",
     aliases: ["qunoot", "قنوت", "witr", "وتر"],
     note: "Companion-era / Hanafi Qunut wording; transmitted with variants. Not labelled as Bukhari or Muslim.",
-    noteUr: "صحابہ کے دور / حنفی قنوت کا معروف الفاظ؛ الفاظ میں روایت فرق ہو سکتا ہے۔ بخاری یا مسلم نہیں۔",
+    noteUr:
+      "صحابہ کے دور / حنفی قنوت کا معروف الفاظ؛ الفاظ میں روایت فرق ہو سکتا ہے۔ بخاری یا مسلم نہیں۔",
   },
 
   // ── Tahajjud ─────────────────────────────────────────────────────────────
@@ -547,10 +603,12 @@ export const AZKAR: AzkarItem[] = [
     categories: ["daily", "tahajjud", "namaz", "fajr", "protection"],
     title: "Turn our hearts to Your obedience",
     titleUr: "دلوں کو اطاعت کی طرف پھیرنے کی دعا",
-    arabic: "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَىٰ طَاعَتِكَ",
+    arabic:
+      "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَىٰ طَاعَتِكَ",
     transliteration: "Allahumma musarrifal-qulub, sarrif qulubana ‘ala ta‘atik",
     meaning: "O Allah, Turner of hearts, turn our hearts to Your obedience.",
-    meaningUr: "اے اللہ! دلوں کو پھیرنے والے! ہمارے دلوں کو اپنی اطاعت کی طرف پھیر دے۔",
+    meaningUr:
+      "اے اللہ! دلوں کو پھیرنے والے! ہمارے دلوں کو اپنی اطاعت کی طرف پھیر دے۔",
     authenticity: "sahih",
     whenEn: "Anytime; after salah or in tahajjud",
     whenUr: "کسی بھی وقت؛ نماز کے بعد یا تہجد میں",
@@ -577,7 +635,14 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-istighfar",
-    categories: ["daily", "evening", "forgiveness", "tahajjud", "namaz", "fajr"],
+    categories: [
+      "daily",
+      "evening",
+      "forgiveness",
+      "tahajjud",
+      "namaz",
+      "fajr",
+    ],
     title: "Istighfar and tawbah",
     titleUr: "استغفار اور توبہ",
     arabic: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
@@ -596,8 +661,10 @@ export const AZKAR: AzkarItem[] = [
     categories: ["daily", "forgiveness", "namaz", "fajr"],
     title: "Great istighfar",
     titleUr: "عظیم استغفار",
-    arabic: "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ",
-    transliteration: "Astaghfirullahalladhi la ilaha illa Huwa, Al-Hayyul-Qayyum, wa atubu ilayh",
+    arabic:
+      "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ",
+    transliteration:
+      "Astaghfirullahalladhi la ilaha illa Huwa, Al-Hayyul-Qayyum, wa atubu ilayh",
     meaning:
       "I seek forgiveness from Allah — besides whom there is no god — the Ever-Living, the Sustainer, and I turn to Him.",
     meaningUr:
@@ -616,7 +683,8 @@ export const AZKAR: AzkarItem[] = [
     arabic: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
     transliteration: "La hawla wa la quwwata illa billah",
     meaning: "There is no might nor power except with Allah.",
-    meaningUr: "اللہ کی مدد کے بغیر نہ برائی سے بچنے کی طاقت ہے اور نہ نیکی کرنے کی قوت۔",
+    meaningUr:
+      "اللہ کی مدد کے بغیر نہ برائی سے بچنے کی طاقت ہے اور نہ نیکی کرنے کی قوت۔",
     authenticity: "sahih",
     whenEn: "Anytime",
     whenUr: "کسی بھی وقت",
@@ -632,7 +700,8 @@ export const AZKAR: AzkarItem[] = [
     titleUr: "دو محبوب کلمات",
     arabic: "سُبْحَانَ اللَّهِ الْعَظِيمِ، سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
     transliteration: "SubhanAllahil-‘Azim, SubhanAllahi wa bihamdihi",
-    meaning: "Glory be to Allah the Magnificent. Glory be to Allah, and praise be to Him.",
+    meaning:
+      "Glory be to Allah the Magnificent. Glory be to Allah, and praise be to Him.",
     meaningUr: "عظمت والے اللہ کی پاکی ہے۔ اللہ پاک ہے اور اسی کی حمد ہے۔",
     authenticity: "sahih",
     whenEn: "Anytime",
@@ -667,8 +736,10 @@ export const AZKAR: AzkarItem[] = [
     title: "Short salawat",
     titleUr: "مختصر درود",
     arabic: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ",
-    transliteration: "Allahumma salli wa sallim wa barik ‘ala Nabiyyina Muhammad",
-    meaning: "O Allah, send prayers, peace, and blessings upon our Prophet Muhammad.",
+    transliteration:
+      "Allahumma salli wa sallim wa barik ‘ala Nabiyyina Muhammad",
+    meaning:
+      "O Allah, send prayers, peace, and blessings upon our Prophet Muhammad.",
     meaningUr: "اے اللہ! ہمارے نبی محمد ﷺ پر رحمت، سلامتی اور برکت نازل فرما۔",
     authenticity: "general",
     whenEn: "Anytime",
@@ -683,10 +754,13 @@ export const AZKAR: AzkarItem[] = [
     categories: ["daily", "quran", "forgiveness", "tahajjud", "namaz", "fajr"],
     title: "Du‘a of Yunus",
     titleUr: "دعائے یونس علیہ السلام / آیتِ کریمہ",
-    arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+    arabic:
+      "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
     transliteration: "La ilaha illa Anta, Subhanaka, inni kuntu minaz-zalimin",
-    meaning: "There is no god but You; glory be to You. Indeed, I was among the wrongdoers.",
-    meaningUr: "تیرے سوا کوئی معبودِ برحق نہیں۔ تو پاک ہے۔ بے شک میں ظالموں میں سے تھا۔",
+    meaning:
+      "There is no god but You; glory be to You. Indeed, I was among the wrongdoers.",
+    meaningUr:
+      "تیرے سوا کوئی معبودِ برحق نہیں۔ تو پاک ہے۔ بے شک میں ظالموں میں سے تھا۔",
     authenticity: "quran",
     whenEn: "Anytime, especially in distress",
     whenUr: "کسی بھی وقت، خاص طور پر مشکل میں",
@@ -698,10 +772,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["daily", "namaz", "fajr", "tahajjud"],
     title: "Four tremendous words",
     titleUr: "چار عظیم اذکار",
-    arabic: "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
-    transliteration: "SubhanAllah, wal-hamdulillah, wa la ilaha illallah, wallahu Akbar",
-    meaning: "Glory be to Allah, praise be to Allah, there is no god but Allah, and Allah is the Greatest.",
-    meaningUr: "اللہ پاک ہے، تمام تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبودِ برحق نہیں، اور اللہ سب سے بڑا ہے۔",
+    arabic:
+      "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+    transliteration:
+      "SubhanAllah, wal-hamdulillah, wa la ilaha illallah, wallahu Akbar",
+    meaning:
+      "Glory be to Allah, praise be to Allah, there is no god but Allah, and Allah is the Greatest.",
+    meaningUr:
+      "اللہ پاک ہے، تمام تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبودِ برحق نہیں، اور اللہ سب سے بڑا ہے۔",
     authenticity: "sahih",
     whenEn: "Anytime",
     whenUr: "کسی بھی وقت",
@@ -713,9 +791,12 @@ export const AZKAR: AzkarItem[] = [
     categories: ["daily", "forgiveness"],
     title: "End of a gathering",
     titleUr: "مجلس کے اختتام کی دعا",
-    arabic: "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
-    transliteration: "SubhanakAllahumma wa bihamdika, ashhadu an la ilaha illa Anta, astaghfiruka wa atubu ilayk",
-    meaning: "Glory and praise be to You, O Allah. I bear witness that there is no god but You. I seek Your forgiveness and turn to You.",
+    arabic:
+      "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
+    transliteration:
+      "SubhanakAllahumma wa bihamdika, ashhadu an la ilaha illa Anta, astaghfiruka wa atubu ilayk",
+    meaning:
+      "Glory and praise be to You, O Allah. I bear witness that there is no god but You. I seek Your forgiveness and turn to You.",
     meaningUr:
       "اے اللہ! تو پاک ہے اور تیری ہی حمد ہے۔ میں گواہی دیتا ہوں کہ تیرے سوا کوئی معبودِ برحق نہیں۔ میں تجھ سے بخشش مانگتا ہوں اور تیری طرف توبہ کرتا ہوں۔",
     authenticity: "sahih",
@@ -731,10 +812,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["quran", "rizq", "protection", "namaz", "fajr"],
     title: "Good in both worlds",
     titleUr: "دنیا و آخرت کی بھلائی کی دعا",
-    arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
-    transliteration: "Rabbana atina fid-dunya hasanatan, wa fil-akhirati hasanatan, wa qina ‘adhaban-nar",
-    meaning: "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
-    meaningUr: "اے ہمارے رب! ہمیں دنیا میں بھلائی عطا فرما، آخرت میں بھی بھلائی عطا فرما، اور ہمیں آگ کے عذاب سے بچا۔",
+    arabic:
+      "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+    transliteration:
+      "Rabbana atina fid-dunya hasanatan, wa fil-akhirati hasanatan, wa qina ‘adhaban-nar",
+    meaning:
+      "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
+    meaningUr:
+      "اے ہمارے رب! ہمیں دنیا میں بھلائی عطا فرما، آخرت میں بھی بھلائی عطا فرما، اور ہمیں آگ کے عذاب سے بچا۔",
     authenticity: "quran",
     whenEn: "Anytime",
     whenUr: "کسی بھی وقت",
@@ -765,11 +850,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["forgiveness", "namaz", "tahajjud"],
     title: "Forgiveness of all sins",
     titleUr: "تمام گناہوں کی بخشش کی دعا",
-    arabic: "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ، دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلَانِيَتَهُ وَسِرَّهُ",
+    arabic:
+      "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ، دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلَانِيَتَهُ وَسِرَّهُ",
     transliteration:
       "Allahummaghfir li dhanbi kullahu, diqqahu wa jillahu, wa awwalahu wa akhirahu, wa ‘alaniyatahu wa sirrahu",
-    meaning: "O Allah, forgive me all my sin — the small and the great, the first and the last, the open and the secret.",
-    meaningUr: "اے اللہ! میرے تمام گناہ بخش دے: چھوٹے اور بڑے، پہلے اور بعد والے، ظاہر اور چھپے ہوئے۔",
+    meaning:
+      "O Allah, forgive me all my sin — the small and the great, the first and the last, the open and the secret.",
+    meaningUr:
+      "اے اللہ! میرے تمام گناہ بخش دے: چھوٹے اور بڑے، پہلے اور بعد والے، ظاہر اور چھپے ہوئے۔",
     authenticity: "sahih",
     whenEn: "In sujood",
     whenUr: "سجدے میں",
@@ -803,14 +891,16 @@ export const AZKAR: AzkarItem[] = [
     arabic: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
     transliteration: "Allahumma innaka ‘Afuwwun, tuhibbul-‘afwa, fa‘fu ‘anni",
     meaning: "O Allah, You are Pardoning and love to pardon, so pardon me.",
-    meaningUr: "اے اللہ! بے شک تو بہت معاف کرنے والا ہے، معافی کو پسند کرتا ہے، پس مجھے معاف فرما۔",
+    meaningUr:
+      "اے اللہ! بے شک تو بہت معاف کرنے والا ہے، معافی کو پسند کرتا ہے، پس مجھے معاف فرما۔",
     authenticity: "sahih",
     whenEn: "Especially on Laylat al-Qadr; also anytime",
     whenUr: "خاص طور پر شبِ قدر؛ نیز کسی بھی وقت",
     aliases: ["afuww", "معافی", "qadr", "قدر"],
     source: "Jami‘ at-Tirmidhi 3513",
     note: "Some editions add “Karimun”; this card keeps the shorter transmitted wording.",
-    noteUr: "کچھ روایتوں میں «کریم» بھی ہے؛ یہاں مختصر ثابت الفاظ رکھے گئے ہیں۔",
+    noteUr:
+      "کچھ روایتوں میں «کریم» بھی ہے؛ یہاں مختصر ثابت الفاظ رکھے گئے ہیں۔",
   },
   {
     id: "dua-husnal-khatimah",
@@ -853,8 +943,10 @@ export const AZKAR: AzkarItem[] = [
     titleUr: "بخشش اور رحمت کی قرآنی دعا",
     arabic: "رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ",
     transliteration: "Rabbighfir warham, wa Anta khayrur-rahimin",
-    meaning: "My Lord, forgive and have mercy, and You are the best of those who show mercy.",
-    meaningUr: "میرے رب! مجھے بخش دے اور مجھ پر رحم فرما، اور تو سب رحم کرنے والوں سے بہتر ہے۔",
+    meaning:
+      "My Lord, forgive and have mercy, and You are the best of those who show mercy.",
+    meaningUr:
+      "میرے رب! مجھے بخش دے اور مجھ پر رحم فرما، اور تو سب رحم کرنے والوں سے بہتر ہے۔",
     authenticity: "quran",
     whenEn: "Anytime",
     whenUr: "کسی بھی وقت",
@@ -866,10 +958,14 @@ export const AZKAR: AzkarItem[] = [
     categories: ["rizq", "daily", "namaz", "fajr"],
     title: "Beneficial knowledge and provision",
     titleUr: "نفع بخش علم، پاکیزہ رزق اور قبول عمل کی دعا",
-    arabic: "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
-    transliteration: "Allahumma inni as’aluka ‘ilman nafi‘an, wa rizqan tayyiban, wa ‘amalan mutaqabbalan",
-    meaning: "O Allah, I ask You for beneficial knowledge, good provision, and accepted deeds.",
-    meaningUr: "اے اللہ! میں تجھ سے نفع دینے والا علم، پاکیزہ رزق، اور قبول ہونے والا عمل مانگتا ہوں۔",
+    arabic:
+      "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+    transliteration:
+      "Allahumma inni as’aluka ‘ilman nafi‘an, wa rizqan tayyiban, wa ‘amalan mutaqabbalan",
+    meaning:
+      "O Allah, I ask You for beneficial knowledge, good provision, and accepted deeds.",
+    meaningUr:
+      "اے اللہ! میں تجھ سے نفع دینے والا علم، پاکیزہ رزق، اور قبول ہونے والا عمل مانگتا ہوں۔",
     authenticity: "sahih",
     whenEn: "After Fajr prayer",
     whenUr: "فجر کی نماز کے بعد",
@@ -883,8 +979,10 @@ export const AZKAR: AzkarItem[] = [
     titleUr: "والدین کے لیے دعا",
     arabic: "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
     transliteration: "Rabbir-hamhuma kama rabbayani saghira",
-    meaning: "My Lord, have mercy upon them as they raised me when I was small.",
-    meaningUr: "میرے رب! میرے والدین پر رحم فرما، جیسے انہوں نے بچپن میں مجھے پالا۔",
+    meaning:
+      "My Lord, have mercy upon them as they raised me when I was small.",
+    meaningUr:
+      "میرے رب! میرے والدین پر رحم فرما، جیسے انہوں نے بچپن میں مجھے پالا۔",
     authenticity: "quran",
     whenEn: "Anytime, for parents",
     whenUr: "والدین کے لیے کسی بھی وقت",
@@ -914,7 +1012,10 @@ export const AZKAR: AzkarItem[] = [
   },
 ];
 
-export function azkarTitle(item: AzkarItem, locale: string): string | undefined {
+export function azkarTitle(
+  item: AzkarItem,
+  locale: string,
+): string | undefined {
   if (locale === "ur" && item.titleUr) return item.titleUr;
   return item.title;
 }
@@ -941,7 +1042,9 @@ export function normalizeArabic(text: string): string {
 export function azkarFor(category: AzkarCategory): AzkarItem[] {
   if (category === "all") return [...AZKAR];
   const lead = CATEGORY_ORDER[category];
-  const scored = AZKAR.flatMap((item, index) => (item.categories.includes(category) ? [{ item, index }] : []));
+  const scored = AZKAR.flatMap((item, index) =>
+    item.categories.includes(category) ? [{ item, index }] : [],
+  );
   scored.sort((a, b) => {
     const ai = lead.indexOf(a.item.id);
     const bi = lead.indexOf(b.item.id);
@@ -975,20 +1078,34 @@ function dayOfYear(now: Date): number {
 }
 
 /** One catalog line for the home header: follows the greeting's day-part, then rotates by hour and calendar day. */
-export function azkarForHome(now: Date, part: DayPart): AzkarItem {
+export function azkarHomeQueue(
+  now: Date,
+  part: DayPart,
+  count = 3,
+): AzkarItem[] {
   const hour = now.getHours();
   const pool = azkarFor(azkarHomeCategory(part, hour)).filter(
-    (item) => !item.categories.includes("janazah") && item.arabic.length <= 160,
+    (item) => !item.categories.includes("janazah") && item.id !== "ayat-kursi-ref",
   );
+  if (pool.length === 0) return [AZKAR[0]!];
   const slot = Math.floor((hour * 60 + now.getMinutes()) / 20);
-  const index = Math.abs(dayOfYear(now) + slot) % pool.length;
-  return pool[index] ?? AZKAR[0]!;
+  const start = Math.abs(dayOfYear(now) + slot) % pool.length;
+  const take = Math.min(Math.max(1, count), pool.length);
+  return Array.from(
+    { length: take },
+    (_, index) => pool[(start + index) % pool.length]!,
+  );
+}
+
+export function azkarForHome(now: Date, part: DayPart): AzkarItem {
+  return azkarHomeQueue(now, part, 1)[0] ?? AZKAR[0]!;
 }
 
 export type AzkarHomeKind = "azkar" | "dua" | "quran";
 
 export function azkarHomeKind(item: AzkarItem): AzkarHomeKind {
-  if (item.authenticity === "quran" || item.categories.includes("quran")) return "quran";
+  if (item.authenticity === "quran" || item.categories.includes("quran"))
+    return "quran";
   if (/اللَّهُمَّ|رَبَّنَا|رَبِّ /.test(item.arabic)) return "dua";
   return "azkar";
 }
@@ -999,11 +1116,16 @@ export const HOME_SALAH = {
   hadithAr: "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
 } as const;
 
-export function azkarHomeSnippet(item: AzkarItem): { arabic: string; urdu: string } {
+export function azkarHomeSnippet(item: AzkarItem): {
+  arabic: string;
+  urdu: string;
+} {
   const cells = wordsFor(item.id);
   if (cells && cells.length > 1 && cells.length <= 4) {
     return {
-      arabic: cells.map((cell) => cell.parts.map((part) => part.ar).join("")).join("\n"),
+      arabic: cells
+        .map((cell) => cell.parts.map((part) => part.ar).join(""))
+        .join("\n"),
       urdu: item.meaningUr.replace(/[۔.]\s*$/, ""),
     };
   }
@@ -1024,7 +1146,9 @@ export function searchAzkar(query: string): AzkarItem[] {
   if (!q) return AZKAR;
   return AZKAR.filter((item) => {
     const wordBits =
-      wordsFor(item.id)?.flatMap((word) => word.parts.flatMap((part) => [part.ar, part.rom, part.ur])) ?? [];
+      wordsFor(item.id)?.flatMap((word) =>
+        word.parts.flatMap((part) => [part.ar, part.rom, part.ur]),
+      ) ?? [];
     const hay = [
       item.id,
       item.title,
@@ -1046,7 +1170,10 @@ export function searchAzkar(query: string): AzkarItem[] {
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
-    return hay.includes(q) || normalizeArabic(item.arabic).includes(normalizeArabic(query));
+    return (
+      hay.includes(q) ||
+      normalizeArabic(item.arabic).includes(normalizeArabic(query))
+    );
   });
 }
 

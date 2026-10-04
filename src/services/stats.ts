@@ -56,6 +56,17 @@ export function summarizeSessions(sessions: WorkoutSession[], now = new Date()):
   };
 }
 
+/** Strong/Hevy volume: completed kg × reps. Bodyweight sets add 0. */
+export function sessionTonnage(session: WorkoutSession): number {
+  let total = 0;
+  for (const log of session.exercises) {
+    for (const set of log.sets) {
+      if (set.reps > 0 && set.weightKg > 0) total += set.weightKg * set.reps;
+    }
+  }
+  return Math.round(total);
+}
+
 export function trainedMinutes(session: WorkoutSession): number {
   const start = at(session.startedAt);
   const closed = at(session.completedAt);

@@ -12,12 +12,42 @@ import { isLocale, localeFlag, locales } from "@/i18n/locales";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { routineCopy } from "@/i18n/routine";
 import { azkarUnlockedFor } from "@/data/muslim-names";
-import { dayChecks, DEFAULT_MOVE, loadMovePrefs, saveMovePrefs, type MovePreferences } from "@/services/lifestyle";
+import {
+  dayChecks,
+  DEFAULT_MOVE,
+  loadMovePrefs,
+  saveMovePrefs,
+  type MovePreferences,
+} from "@/services/lifestyle";
 import { commitRoutineDay } from "@/services/routine";
-import { DEFAULT_COMPANION, loadCompanionPrefs, saveCompanionPrefs, COMPANION_MODULES, type CompanionPreferences } from "@/services/companion";
-import { DEFAULT_ROUTINE, loadRoutinePrefs, saveRoutinePrefs, type RoutinePreferences } from "@/services/routine";
+import {
+  DEFAULT_COMPANION,
+  loadCompanionPrefs,
+  saveCompanionPrefs,
+  COMPANION_MODULES,
+  type CompanionPreferences,
+} from "@/services/companion";
+import {
+  DEFAULT_ROUTINE,
+  loadRoutinePrefs,
+  saveRoutinePrefs,
+  type RoutinePreferences,
+} from "@/services/routine";
+import { progressCopy } from "@/i18n/progress";
 import { energyPlan } from "@/services/energy";
-import { loadProfile, resetApplication, saveProfile } from "@/services/storage";
+import {
+  downloadBackup,
+  downloadCsv,
+  exportTraining,
+  importTraining,
+  parseBackup,
+} from "@/services/backup";
+import {
+  loadHistory,
+  loadProfile,
+  resetApplication,
+  saveProfile,
+} from "@/services/storage";
 import type { UserProfile } from "@/types";
 
 export default function SettingsPage() {
@@ -28,13 +58,24 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [feel, setFeel] = useState<UserProfile["feel"]>(undefined);
   const [moves, setMoves] = useState<MovePreferences>(DEFAULT_MOVE);
-  const [routineOn, setRoutineOn] = useState<RoutinePreferences>(DEFAULT_ROUTINE);
-  const [companion, setCompanion] = useState<CompanionPreferences>(DEFAULT_COMPANION);
-  const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
+  const [routineOn, setRoutineOn] =
+    useState<RoutinePreferences>(DEFAULT_ROUTINE);
+  const [companion, setCompanion] =
+    useState<CompanionPreferences>(DEFAULT_COMPANION);
+  const [body, setBody] = useState<BodyDraft>({
+    age: "",
+    sex: null,
+    heightCm: "",
+    weightKg: "",
+    activity: null,
+  });
   const life = lifeCopy(locale);
+  const floor = progressCopy(locale);
   const confirmed = typed.trim() === flow.resetWord;
   const showAzkar = azkarUnlockedFor(profile);
-  const companionModules = COMPANION_MODULES.filter((key) => key !== "azkar" || showAzkar);
+  const companionModules = COMPANION_MODULES.filter(
+    (key) => key !== "azkar" || showAzkar,
+  );
 
   useEffect(() => {
     void loadProfile().then((saved) => {
@@ -118,7 +159,10 @@ export default function SettingsPage() {
               </option>
             ))}
           </select>
-          <Icon name="chevron" className="pointer-events-none absolute end-4 top-1/2 h-6 w-6 -translate-y-1/2 text-ink" />
+          <Icon
+            name="chevron"
+            className="pointer-events-none absolute end-4 top-1/2 h-6 w-6 -translate-y-1/2 text-ink"
+          />
         </span>
       </label>
       <BodyForm draft={body} onChange={(next) => void changeBody(next)} />
@@ -166,21 +210,23 @@ export default function SettingsPage() {
       ))}
       {companion.move
         ? (["dailyMove", "dailyPlank"] as const).map((key) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={moves[key]}
-          onClick={() => {
-            const next = { ...moves, [key]: !moves[key] };
-            setMoves(next);
-            void saveMovePrefs(next);
-          }}
-          className="mt-2 flex h-12 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[15px]"
-        >
-          <span>{key === "dailyMove" ? life.dailyMove : life.dailyPlank}</span>
-          <Toggle on={moves[key]} />
-        </button>
-      ))
+            <button
+              key={key}
+              type="button"
+              aria-pressed={moves[key]}
+              onClick={() => {
+                const next = { ...moves, [key]: !moves[key] };
+                setMoves(next);
+                void saveMovePrefs(next);
+              }}
+              className="mt-2 flex h-12 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-[15px]"
+            >
+              <span>
+                {key === "dailyMove" ? life.dailyMove : life.dailyPlank}
+              </span>
+              <Toggle on={moves[key]} />
+            </button>
+          ))
         : null}
       <button
         type="button"
@@ -196,6 +242,46 @@ export default function SettingsPage() {
         <Toggle on={routineOn.enabled} />
       </button>
       <PrivacySettings />
+      <h2 className="mt-10 text-[22px] font-semibold">{floor.backup}</h2>
+      <p className="mt-2 text-[15px] text-muted">{floor.backupLead}</p>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="flex h-14 items-center justify-center rounded-[20px] bg-lime text-[17px] font-semibold text-graphite"
+          onClick={() => {
+            void exportTraining().then(downloadBackup);
+          }}
+        >
+          {floor.exportData}
+        </button>
+        <label className="flex h-14 cursor-pointer items-center justify-center rounded-[20px] bg-surface text-[17px] font-semibold">
+          {floor.importData}
+          <input
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              void file.text().then((raw) => {
+                const backup = parseBackup(raw);
+                if (!backup) return;
+                void importTraining(backup);
+              });
+            }}
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        className="mt-2 flex h-14 w-full items-center justify-center rounded-[20px] bg-surface text-[17px] font-semibold"
+        onClick={() => {
+          void loadHistory().then((sessions) => downloadCsv(sessions));
+        }}
+      >
+        {floor.exportSheet}
+      </button>
       <h2 className="mt-10 text-[22px] font-semibold">{flow.resetTitle}</h2>
       <p className="mt-2 text-[15px] text-muted">{flow.resetBody}</p>
       <label className="mt-6 block text-[13px] text-muted">

@@ -71,6 +71,27 @@ export function getBestSet(history: WorkoutSession[], exerciseId: string): { wei
   return best;
 }
 
+/** Hevy live PR: this session’s heaviest set beats every earlier session. */
+export function sessionPrs(
+  session: WorkoutSession,
+  history: WorkoutSession[],
+): { id: string; weightKg: number; reps: number }[] {
+  const prior = history.filter((row) => row.id !== session.id);
+  const hits: { id: string; weightKg: number; reps: number }[] = [];
+  for (const log of session.exercises) {
+    const id = log.performedExerciseId || log.exerciseId;
+    const best = getBestSet(prior, id);
+    let win: { weightKg: number; reps: number } | null = null;
+    for (const set of log.sets) {
+      if (!(set.weightKg > 0)) continue;
+      if (best && set.weightKg <= best.weightKg) continue;
+      if (!win || set.weightKg > win.weightKg) win = { weightKg: set.weightKg, reps: set.reps };
+    }
+    if (win) hits.push({ id, ...win });
+  }
+  return hits;
+}
+
 export function previousLoad(history: WorkoutSession[], exerciseId: string): { weightKg: number; reps: number } | null {
   const ordered = [...history].sort(
     (a, b) => new Date(b.completedAt ?? b.startedAt).getTime() - new Date(a.completedAt ?? a.startedAt).getTime(),

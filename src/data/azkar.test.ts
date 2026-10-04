@@ -5,6 +5,7 @@ import {
   azkarFor,
   azkarForHome,
   azkarHomeKind,
+  azkarHomeQueue,
   azkarHomeSnippet,
   HOME_SALAH,
   azkarMeaning,
@@ -51,23 +52,45 @@ describe("azkar catalog", () => {
       "daily-durood-short",
       "tahlil-wahdahu",
     ]);
-    expect(azkarFor("namaz").map((item) => item.id)).toContain("daily-four-words");
-    expect(azkarFor("namaz").map((item) => item.id)).toContain("daily-musarrif-qulub");
-    expect(azkarFor("namaz").map((item) => item.id)).toContain("dua-rabbana-hasanah");
-    expect(azkarFor("namaz").map((item) => item.id)).toContain("tahajjud-muqallib");
-    expect(azkarFor("namaz").map((item) => item.id)).toContain("tahajjud-a-inni");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain(
+      "daily-four-words",
+    );
+    expect(azkarFor("namaz").map((item) => item.id)).toContain(
+      "daily-musarrif-qulub",
+    );
+    expect(azkarFor("namaz").map((item) => item.id)).toContain(
+      "dua-rabbana-hasanah",
+    );
+    expect(azkarFor("namaz").map((item) => item.id)).toContain(
+      "tahajjud-muqallib",
+    );
+    expect(azkarFor("namaz").map((item) => item.id)).toContain(
+      "tahajjud-a-inni",
+    );
     expect(azkarFor("namaz").map((item) => item.id)).toContain("dua-parents");
-    expect(azkarFor("namaz").map((item) => item.id)).not.toContain("janazah-adult");
-    expect(azkarFor("namaz").map((item) => item.id)).not.toContain("tahajjud-open");
-    expect(azkarFor("fajr").map((item) => item.id)).toContain("dua-ilman-nafi-an");
+    expect(azkarFor("namaz").map((item) => item.id)).not.toContain(
+      "janazah-adult",
+    );
+    expect(azkarFor("namaz").map((item) => item.id)).not.toContain(
+      "tahajjud-open",
+    );
+    expect(azkarFor("fajr").map((item) => item.id)).toContain(
+      "dua-ilman-nafi-an",
+    );
     expect(azkarFor("fajr").map((item) => item.id)).toContain("morning-open");
-    expect(azkarFor("sleep").map((item) => item.id)).toContain("ayat-kursi-ref");
+    expect(azkarFor("sleep").map((item) => item.id)).toContain(
+      "ayat-kursi-ref",
+    );
     expect(azkarFor("sleep").map((item) => item.id)).toContain("sleep-bismika");
     expect(AZKAR.filter((item) => item.id.includes("sayyid")).length).toBe(1);
     expect(AZKAR.filter((item) => item.id.includes("janazah")).length).toBe(1);
     expect(AZKAR.some((item) => item.id === "tasbih-fatima")).toBe(true);
-    expect(AZKAR.some((item) => item.id === "namaz-tasbih-33-33-34")).toBe(false);
-    expect(AZKAR.some((item) => /musabbib|bihaqqi/i.test(item.arabic + item.id))).toBe(false);
+    expect(AZKAR.some((item) => item.id === "namaz-tasbih-33-33-34")).toBe(
+      false,
+    );
+    expect(
+      AZKAR.some((item) => /musabbib|bihaqqi/i.test(item.arabic + item.id)),
+    ).toBe(false);
   });
 
   it("ships authenticity, when-to-read, Urdu, and a phrase sheet for every line", () => {
@@ -112,7 +135,9 @@ describe("azkar catalog", () => {
     expect(janazah?.arabic).toContain("لَا تَحْرِمْنَا أَجْرَهُ");
     expect(janazah?.source).toContain("3201");
     const two = AZKAR.find((item) => item.id === "daily-subhan-azeem");
-    expect(two?.arabic.indexOf("الْعَظِيمِ")).toBeLessThan(two?.arabic.indexOf("وَبِحَمْدِهِ") ?? -1);
+    expect(two?.arabic.indexOf("الْعَظِيمِ")).toBeLessThan(
+      two?.arabic.indexOf("وَبِحَمْدِهِ") ?? -1,
+    );
     const kursi = AZKAR.find((item) => item.id === "ayat-kursi-ref");
     expect(kursi?.arabic).toContain("الْحَيُّ الْقَيُّومُ");
     expect(kursi?.arabic).toContain("وَهُوَ الْعَلِيُّ الْعَظِيمُ");
@@ -121,19 +146,27 @@ describe("azkar catalog", () => {
   });
 
   it("finds items by English, Urdu, Roman, or aliases without inventing matches", () => {
-    expect(searchAzkar("janazah").map((item) => item.id)).toContain("janazah-adult");
-    expect(searchAzkar("جنازہ").map((item) => item.id)).toContain("janazah-adult");
+    expect(searchAzkar("janazah").map((item) => item.id)).toContain(
+      "janazah-adult",
+    );
+    expect(searchAzkar("جنازہ").map((item) => item.id)).toContain(
+      "janazah-adult",
+    );
     expect(searchAzkar("astaghfirullah").length).toBeGreaterThan(0);
     expect(searchAzkar("استغفار").length).toBeGreaterThan(0);
     expect(searchAzkar("rizq").length).toBeGreaterThan(0);
     expect(searchAzkar("dajjal").length).toBeGreaterThan(0);
     expect(searchAzkar("qunut").length).toBeGreaterThan(0);
     expect(searchAzkar("xyz-no-match-ever")).toEqual([]);
-    expect(normalizeArabic("سُبْحَانَ اللَّهِ")).toBe(normalizeArabic("سبحان الله"));
+    expect(normalizeArabic("سُبْحَانَ اللَّهِ")).toBe(
+      normalizeArabic("سبحان الله"),
+    );
   });
 
   it("does not include the weak Duha rizq or Musabbib wazifa texts", () => {
-    const blob = AZKAR.map((item) => item.arabic + item.transliteration).join(" ");
+    const blob = AZKAR.map((item) => item.arabic + item.transliteration).join(
+      " ",
+    );
     expect(blob.toLowerCase()).not.toContain("musabbib");
     expect(blob.toLowerCase()).not.toContain("bihaqqi");
     expect(blob).not.toContain("يَا مُسَبِّبَ");
@@ -153,6 +186,10 @@ describe("azkar catalog", () => {
     expect(morning.categories.includes("janazah")).toBe(false);
     const nextMorning = azkarForHome(new Date(2026, 9, 5, 7, 10), "morning");
     expect(nextMorning.id).not.toBe(morning.id);
+    const queue = azkarHomeQueue(new Date(2026, 9, 4, 7, 10), "morning");
+    expect(queue).toHaveLength(3);
+    expect(new Set(queue.map((item) => item.id)).size).toBe(3);
+    expect(queue[0]?.id).toBe(morning.id);
     expect(azkarHomeSnippet(morning).arabic.length).toBeGreaterThan(0);
     expect(azkarHomeSnippet(morning).urdu.length).toBeGreaterThan(0);
     const fatima = AZKAR.find((item) => item.id === "tasbih-fatima");
@@ -160,9 +197,15 @@ describe("azkar catalog", () => {
     expect(azkarHomeKind(fatima)).toBe("azkar");
     expect(azkarHomeSnippet(fatima).arabic).toContain("الْحَمْدُ");
     expect(azkarHomeSnippet(fatima).arabic).toContain("أَكْبَرُ");
-    expect(azkarHomeKind(AZKAR.find((item) => item.id === "sleep-bismika")!)).toBe("dua");
-    expect(azkarHomeKind(AZKAR.find((item) => item.id === "ayat-kursi-ref")!)).toBe("quran");
-    expect(azkarForHome(new Date(2026, 9, 4, 22, 10), "night").id).not.toBe("ayat-kursi-ref");
+    expect(
+      azkarHomeKind(AZKAR.find((item) => item.id === "sleep-bismika")!),
+    ).toBe("dua");
+    expect(
+      azkarHomeKind(AZKAR.find((item) => item.id === "ayat-kursi-ref")!),
+    ).toBe("quran");
+    expect(azkarForHome(new Date(2026, 9, 4, 22, 10), "night").id).not.toBe(
+      "ayat-kursi-ref",
+    );
     expect(HOME_SALAH.hadithAr).toContain("الْجَنَّةَ");
     expect(HOME_SALAH.ayatAr).toContain("الصَّلَاةَ");
   });

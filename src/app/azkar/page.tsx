@@ -159,7 +159,7 @@ export default function AzkarPage() {
           const words = wordsFor(item.id);
           const when = urdu ? item.whenUr : item.whenEn;
           return (
-            <li key={item.id} className="rounded-[24px] bg-[#11141a] p-4 sm:p-5">
+            <li key={item.id} className="rounded-[20px] bg-surface p-4 sm:p-5">
               <header className="space-y-3">
                 {urdu && titleUr ? (
                   <h2 dir="rtl" lang="ur" className="text-right text-[22px] font-semibold leading-snug text-ink">
@@ -202,14 +202,14 @@ export default function AzkarPage() {
                   english={azkarMeaning(item, "en")}
                 />
               ) : (
-                <div className="mt-4 rounded-[22px] border border-[#d5c9b0] bg-[#fff8eb] px-4 py-5">
-                  <p dir="rtl" lang="ar" className="text-right text-[28px] font-semibold leading-[1.85] text-[#14110e]">
+                <div className="mt-4 rounded-[20px] border border-line bg-graphite px-4 py-5">
+                  <p dir="rtl" lang="ar" className="text-right text-[28px] font-semibold leading-[1.85] text-ink">
                     {item.arabic}
                   </p>
-                  <p dir="ltr" className="mt-3 text-[14px] leading-relaxed text-[#2a3340]">
+                  <p dir="ltr" className="mt-3 text-[14px] leading-relaxed text-muted">
                     {item.transliteration}
                   </p>
-                  <p dir="rtl" lang="ur" className="mt-2 text-right text-[17px] leading-relaxed text-[#14110e]">
+                  <p dir="rtl" lang="ur" className="mt-2 text-right text-[17px] leading-relaxed text-ink">
                     {item.meaningUr}
                   </p>
                 </div>

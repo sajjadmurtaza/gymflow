@@ -22,16 +22,16 @@ export function HomeAzkarScene({
         <Link
           href={href}
           aria-label={label}
-          className="flex h-full flex-col justify-center overflow-hidden rounded-[22px] border border-[#d5c9b0] bg-[#fff8eb] px-3 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]"
+          className="flex h-full flex-col justify-center overflow-hidden rounded-[20px] border border-line bg-surface px-3 py-4"
         >
-          {title ? <p className="text-[11px] font-semibold tracking-[0.08em] text-[#7a6a4a]">{title}</p> : null}
-          <p dir="rtl" lang="ar" className="mt-2 text-right text-[22px] font-semibold leading-[1.65] text-[#14110e]">
+          {title ? <p className="text-[11px] font-semibold tracking-[0.08em] text-muted">{title}</p> : null}
+          <p dir="rtl" lang="ar" className="mt-2 text-right text-[22px] font-semibold leading-[1.65] text-ink">
             {snippet.arabic}
           </p>
-          <p dir="rtl" lang="ur" className="mt-2 text-right text-[13px] leading-snug text-[#3a3226]">
+          <p dir="rtl" lang="ur" className="mt-2 text-right text-[13px] leading-snug text-muted">
             {snippet.urdu}
           </p>
-          <p className="mt-3 text-[11px] text-[#7a6a4a]">{when}</p>
+          <p className="mt-3 text-[11px] text-muted">{when}</p>
         </Link>
       </div>
     </div>

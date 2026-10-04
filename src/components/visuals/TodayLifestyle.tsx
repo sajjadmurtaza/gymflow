@@ -16,7 +16,8 @@ import { useCopy } from "@/i18n/client";
 import type { ActivityLevel, EquipmentId } from "@/types";
 import { dayKey, daySignal, moveCopyKey, moveForTraining, moveVisual, trainingFocus } from "@/services/day";
 import { PLANK_HOLD_MS, PLANK_ROUNDS } from "@/services/phases";
-import { DEFAULT_COMPANION, loadCompanionPrefs, type CompanionPreferences } from "@/services/companion";
+import { companionForName, DEFAULT_COMPANION, loadCompanionPrefs, type CompanionPreferences } from "@/services/companion";
+import { loadProfile } from "@/services/storage";
 import {
   DEFAULT_MOVE,
   DEFAULT_SLEEP,
@@ -40,6 +41,8 @@ import {
   formatLiters,
   formatSleepMinutes,
   loadRecentFasts,
+  azkarDone,
+  loadAzkar,
   loadMeal,
   loadMindSince,
   loadMovePrefs,
@@ -83,7 +86,7 @@ export function TodayLifestyle({
   const [sleepLog, setSleepLog] = useState<SleepCheckin | undefined>(undefined);
   const [moves, setMoves] = useState<MovementSession[]>([]);
   const [minds, setMinds] = useState<MindSession[]>([]);
-  const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false });
+  const [flags, setFlags] = useState({ movement: false, mind: false, meals: false, wind: false, azkar: false });
   const [note, setNote] = useState("");
   const openToday =
     moves.some((row) => row.endedAt === undefined && row.startedAt >= dayStart()) ||
@@ -108,16 +111,24 @@ export function TodayLifestyle({
         loadCompanionPrefs(),
         loadMoveSince(dayStart()),
         loadMindSince(dayStart()),
-      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs, moveRows, mindRows]) => {
+        loadAzkar(day),
+        loadProfile(),
+      ]).then(([water, sessions, prefs, movement, mind, meal, wind, moves, logged, companionPrefs, moveRows, mindRows, azkar, profile]) => {
         setEntries(water);
         setFasts(sessions);
         setSleep(prefs);
         setMovePrefs(moves);
         setMoves(moveRows);
         setMinds(mindRows);
-        setCompanion(companionPrefs);
+        setCompanion(companionForName(companionPrefs, profile?.name));
         setSleepLog(logged);
-        setFlags({ movement, mind, meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)), wind });
+        setFlags({
+          movement,
+          mind,
+          meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
+          wind,
+          azkar: azkarDone(azkar),
+        });
       });
     };
     load();
@@ -284,6 +295,17 @@ export function TodayLifestyle({
               done: Boolean(sleepLog),
             }
               : null,
+            companion.azkar
+              ? {
+              id: "azkar",
+              href: href("/azkar"),
+              kicker: copy.azkar,
+              title: flags.azkar ? copy.mealDone : copy.azkarIdle,
+              detail: flags.azkar ? undefined : copy.checkIn,
+              percent: flags.azkar ? 100 : 0,
+              done: flags.azkar,
+            }
+              : null,
           ])}
         />
 
@@ -402,7 +424,7 @@ function DayGrid({ cards }: { cards: DayCard[] }) {
 
 function DayTile({
   href,
-  picture = "walk",
+  picture,
   gear,
   kicker,
   title,
@@ -419,8 +441,15 @@ function DayTile({
     >
       {gear ? (
         <EquipmentIcon id={gear} className="h-14 w-14 shrink-0 rounded-[14px]" />
-      ) : (
+      ) : picture ? (
         <DayPicture id={picture} className="h-14 w-14 shrink-0 rounded-[14px]" />
+      ) : (
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-elevated text-[22px] font-semibold text-lime"
+          aria-hidden="true"
+        >
+          ذ
+        </span>
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.12em] text-muted">

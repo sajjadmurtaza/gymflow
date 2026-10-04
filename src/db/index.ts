@@ -56,6 +56,7 @@ export class GymFlowDB extends Dexie {
   movementSessions!: Table<import("@/services/lifestyle").MovementSession, string>;
   mindfulnessSessions!: Table<import("@/services/lifestyle").MindSession, string>;
   mealCheckins!: Table<import("@/services/lifestyle").MealCheckin, string>;
+  azkarCheckins!: Table<import("@/services/lifestyle").AzkarCheckin, string>;
   sleepPreferences!: Table<import("@/services/lifestyle").SleepPreferences, string>;
   windDownMarks!: Table<{ id: string }, string>;
   sleepCheckins!: Table<import("@/services/lifestyle").SleepCheckin, string>;
@@ -138,6 +139,10 @@ export class GymFlowDB extends Dexie {
     this.version(12).stores({
       customExercises: "id, createdAt",
     });
+
+    this.version(13).stores({
+      azkarCheckins: "id, day",
+    });
     installVault(this);
   }
 }
@@ -151,6 +156,7 @@ watchSavedTables([
   db.movementSessions,
   db.mindfulnessSessions,
   db.mealCheckins,
+  db.azkarCheckins,
   db.sleepCheckins,
   db.workoutSessions,
   db.activeWorkout,

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { azkarUnlockedFor } from "@/data/muslim-names";
 import { localeFromPath, useCopy } from "@/i18n/client";
 import { localizeDigits, textDirection } from "@/i18n/locales";
 import { PrivacyLockScreen } from "@/components/shell/PrivacyLock";
@@ -15,7 +16,7 @@ export function applyFeel(feel: "woman" | "man" | undefined) {
   else delete document.documentElement.dataset.feel;
 }
 
-const TABS = [
+const BASE_TABS = [
   { href: "/", key: "navToday", icon: "today" },
   { href: "/program", key: "navProgram", icon: "plan" },
   { href: "/exercises", key: "navExercises", icon: "explore" },
@@ -23,13 +24,17 @@ const TABS = [
   { href: "/gym", key: "navGym", icon: "gym" },
 ] as const;
 
+const AZKAR_TAB = { href: "/azkar", key: "navAzkar", icon: "azkar" } as const;
+
+type Tab = (typeof BASE_TABS)[number] | typeof AZKAR_TAB;
+
 const frameClass = "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[1040px] xl:max-w-[1180px]";
 const sheetClass = "w-full max-w-[430px] md:max-w-[640px]";
 const barClass = "w-full max-w-[430px] md:max-w-[760px] lg:max-w-[880px]";
 
 export { sheetClass, barClass };
 
-function TabIcon({ name }: { name: (typeof TABS)[number]["icon"] }) {
+function TabIcon({ name }: { name: Tab["icon"] }) {
   const props = {
     viewBox: "0 0 24 24",
     className: "h-5 w-5",
@@ -71,6 +76,14 @@ function TabIcon({ name }: { name: (typeof TABS)[number]["icon"] }) {
       </svg>
     );
   }
+  if (name === "azkar") {
+    return (
+      <svg {...props}>
+        <path d="M12 3.5c3.2 1.4 5.5 4.6 5.5 8.4A7.5 7.5 0 0 1 4.8 15.2 6.2 6.2 0 0 0 12 3.5z" />
+        <path d="M17.2 5.2 18 6.8l1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8z" />
+      </svg>
+    );
+  }
   return (
     <svg {...props}>
       <path d="M6.5 9v6M17.5 9v6M3.5 10.5v3M20.5 10.5v3M6.5 12h11" />
@@ -78,15 +91,24 @@ function TabIcon({ name }: { name: (typeof TABS)[number]["icon"] }) {
   );
 }
 
+function useNavTabs(): Tab[] {
+  const [showAzkar, setShowAzkar] = useState(false);
+  useEffect(() => {
+    void loadProfile().then((profile) => setShowAzkar(azkarUnlockedFor(profile?.name)));
+  }, []);
+  return useMemo(() => (showAzkar ? [...BASE_TABS.slice(0, 1), AZKAR_TAB, ...BASE_TABS.slice(1)] : [...BASE_TABS]), [showAzkar]);
+}
+
 export function BottomNav() {
   const path = usePathname() ?? "/";
   const { copy, href, locale } = useCopy();
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
+  const tabs = useNavTabs();
 
   return (
     <nav className="z-30 w-full shrink-0 border-t border-line bg-graphite/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
-      <ul className="grid grid-cols-5">
-        {TABS.map((tab) => {
+      <ul className={`grid ${tabs.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
+        {tabs.map((tab) => {
           const active = bare === tab.href;
           return (
             <li key={tab.href}>
@@ -107,7 +129,7 @@ export function BottomNav() {
   );
 }
 
-const TOP_LEVEL = new Set(["/", "/program", "/exercises", "/progress", "/gym", "/settings"]);
+const TOP_LEVEL = new Set(["/", "/program", "/exercises", "/progress", "/gym", "/azkar", "/settings"]);
 
 export function SettingsGear() {
   const { flow, href } = useCopy();
@@ -140,10 +162,11 @@ function SideNav() {
   const path = usePathname() ?? "/";
   const { copy, href, locale } = useCopy();
   const bare = path.replace(new RegExp(`^/${locale}`), "") || "/";
+  const tabs = useNavTabs();
 
   return (
     <nav className="hidden h-full min-h-0 w-[220px] shrink-0 flex-col gap-1 overflow-y-auto border-e border-line px-3 py-6 lg:flex">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = bare === tab.href;
         return (
           <Link

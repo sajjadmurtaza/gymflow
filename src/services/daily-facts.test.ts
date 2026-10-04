@@ -8,6 +8,7 @@ const marks = {
   meals: "off",
   sleep: "off",
   fast: "done",
+  azkar: "off",
 } as const;
 
 describe("daily facts", () => {

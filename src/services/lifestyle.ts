@@ -1,8 +1,9 @@
 import { db } from "@/db";
 import { dayKey, pointPercent, type MoveKind } from "@/services/day";
-import { commitCompanionDay, loadCompanionPrefs, summaryFrom } from "@/services/companion";
+import { companionForName, commitCompanionDay, loadCompanionPrefs, summaryFrom } from "@/services/companion";
 import { breathPattern, isBreathMode, type BreathMode } from "@/services/phases";
 import { plateEnergy } from "@/services/food-guide";
+import { loadProfile } from "@/services/storage";
 import { elapsedMs, heldElapsedMs, remainingMs } from "@/services/timing";
 
 export const WATER_GOAL_ML = 2500;
@@ -289,6 +290,17 @@ export type MealCheckin = {
   plate?: { foodId: string; portionIndex: number }[];
 };
 
+export type AzkarCheckin = {
+  id: string;
+  day: string;
+  morning: boolean;
+  evening: boolean;
+};
+
+export function azkarDone(entry: AzkarCheckin | null | undefined): boolean {
+  return Boolean(entry && (entry.morning || entry.evening));
+}
+
 export type SleepPreferences = {
   id: "local";
   bedtime: string;
@@ -465,6 +477,15 @@ export async function loadMeal(day: string): Promise<MealCheckin | undefined> {
 
 export async function saveMeal(entry: MealCheckin): Promise<MealCheckin> {
   await db.mealCheckins.put(entry);
+  return entry;
+}
+
+export async function loadAzkar(day: string): Promise<AzkarCheckin | undefined> {
+  return db.azkarCheckins.get(day);
+}
+
+export async function saveAzkar(entry: AzkarCheckin): Promise<AzkarCheckin> {
+  await db.azkarCheckins.put(entry);
   return entry;
 }
 
@@ -659,7 +680,7 @@ export async function loadDayPoints(now = Date.now()): Promise<DayPoints> {
 export async function dayChecks(now = Date.now()): Promise<{ done: number; total: number }> {
   const date = dayKey(new Date(now));
   const start = dayStart(now);
-  const [prefs, water, movement, mind, meal, sleep, fasts] = await Promise.all([
+  const [prefs, water, movement, mind, meal, sleep, fasts, azkar, profile] = await Promise.all([
     loadCompanionPrefs(),
     loadWaterSince(start),
     finishedToday("move", now),
@@ -667,14 +688,17 @@ export async function dayChecks(now = Date.now()): Promise<{ done: number; total
     loadMeal(date),
     loadSleepCheckin(date),
     loadRecentFasts(now),
+    loadAzkar(date),
+    loadProfile(),
   ]);
-  const summary = summaryFrom(date, prefs, {
+  const summary = summaryFrom(date, companionForName(prefs, profile?.name), {
     water: consumedToday(water, now) >= WATER_GOAL_ML,
     move: movement,
     mind,
     meals: Boolean(meal && (meal.fruit || meal.protein || meal.goal)),
     sleep: Boolean(sleep),
     fast: fastCheckedIn(fasts, now),
+    azkar: azkarDone(azkar),
   });
   await commitCompanionDay(summary);
   return { done: summary.completedCount, total: summary.enabledCount };

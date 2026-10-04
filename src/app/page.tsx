@@ -24,6 +24,8 @@ import { teachCopy } from "@/i18n/teach";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
+import { azkarUnlockedFor } from "@/data/muslim-names";
+import { loadCompanionPrefs, saveCompanionPrefs } from "@/services/companion";
 import { dayChecks } from "@/services/lifestyle";
 import { onSaved } from "@/services/saved";
 import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
@@ -297,7 +299,13 @@ export default function HomePage() {
               createdAt: now,
               updatedAt: now,
             };
-            void saveProfile(next).then(() => router.push(href("/gym")));
+            void saveProfile(next).then(async () => {
+              if (azkarUnlockedFor(next.name)) {
+                const prefs = await loadCompanionPrefs();
+                await saveCompanionPrefs({ ...prefs, azkar: true });
+              }
+              router.push(href("/gym"));
+            });
           }}
         >
           {flow.continue}

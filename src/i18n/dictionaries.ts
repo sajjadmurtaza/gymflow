@@ -10,6 +10,7 @@ export type Copy = {
   navExercises: string;
   navProgress: string;
   navGym: string;
+  navAzkar: string;
   language: string;
   homeGreeting: string;
   homeMorning: string;
@@ -191,6 +192,7 @@ const english = pack(
     navExercises: "Explore",
     navProgress: "Progress",
     navGym: "Gym",
+    navAzkar: "Azkar",
     language: "Language",
     homeGreeting: "Good evening",
     homeMorning: "Good morning",
@@ -313,6 +315,7 @@ const es = localeCopy("es",
     navExercises: "Explorar",
     navProgress: "Progreso",
     navGym: "Gimnasio",
+    navAzkar: "Adhkar",
     language: "Idioma",
     homeGreeting: "Buenas tardes",
     homeMorning: "Buenos días",
@@ -596,6 +599,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "Explorer",
       navProgress: "Progrès",
       navGym: "Salle",
+      navAzkar: "Adhkâr",
       language: "Langue",
       homeGreeting: "Bonsoir",
       homeMorning: "Bonjour",
@@ -759,6 +763,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "Entdecken",
       navProgress: "Fortschritt",
       navGym: "Studio",
+      navAzkar: "Gedenken",
       language: "Sprache",
       homeGreeting: "Guten Abend",
       homeMorning: "Guten Morgen",
@@ -922,6 +927,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "Explorar",
       navProgress: "Progresso",
       navGym: "Academia",
+      navAzkar: "Adhkar",
       language: "Idioma",
       homeGreeting: "Boa noite",
       homeMorning: "Bom dia",
@@ -1085,6 +1091,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "探す",
       navProgress: "記録",
       navGym: "ジム",
+      navAzkar: "アズカル",
       language: "言語",
       homeGreeting: "こんばんは",
       homeMorning: "おはよう",
@@ -1248,6 +1255,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "탐색",
       navProgress: "기록",
       navGym: "헬스장",
+      navAzkar: "아즈카르",
       language: "언어",
       homeGreeting: "좋은 저녁입니다",
       homeMorning: "좋은 아침",
@@ -1411,6 +1419,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "发现",
       navProgress: "进步",
       navGym: "健身房",
+      navAzkar: "赞念",
       language: "语言",
       homeGreeting: "晚上好",
       homeMorning: "早上好",
@@ -1574,6 +1583,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "استكشف",
       navProgress: "التقدم",
       navGym: "النادي",
+      navAzkar: "أذكار",
       language: "اللغة",
       homeGreeting: "مساء الخير",
       homeMorning: "صباح الخير",
@@ -1737,6 +1747,7 @@ export const dictionaries: Record<Locale, Copy> = {
       navExercises: "खोजें",
       navProgress: "प्रगति",
       navGym: "जिम",
+      navAzkar: "अज़कार",
       language: "भाषा",
       homeGreeting: "शुभ संध्या",
       homeMorning: "सुप्रभात",

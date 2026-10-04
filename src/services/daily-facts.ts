@@ -1,5 +1,5 @@
-/** Six companion modules. UI code never reads the bits. */
-export const FACT_MODULES = ["water", "move", "mind", "meals", "sleep", "fast"] as const;
+/** Companion modules. UI code never reads the bits. */
+export const FACT_MODULES = ["water", "move", "mind", "meals", "sleep", "fast", "azkar"] as const;
 
 export type FactModule = (typeof FACT_MODULES)[number];
 
@@ -19,6 +19,7 @@ const BIT: Record<FactModule, number> = {
   meals: 1 << 3,
   sleep: 1 << 4,
   fast: 1 << 5,
+  azkar: 1 << 6,
 };
 
 export function dayNumber(key: string): number {
@@ -44,12 +45,12 @@ export function moduleOn(mask: number, name: FactModule): boolean {
   return (mask & BIT[name]) !== 0;
 }
 
-export function encodeDay(date: string, marks: Record<FactModule, FactMark>): DailyFacts {
+export function encodeDay(date: string, marks: Partial<Record<FactModule, FactMark>>): DailyFacts {
   let enabledMask = 0;
   let completedMask = 0;
   for (const name of FACT_MODULES) {
     const mark = marks[name];
-    if (mark === "off") continue;
+    if (mark !== "open" && mark !== "done") continue;
     enabledMask |= BIT[name];
     if (mark === "done") completedMask |= BIT[name];
   }

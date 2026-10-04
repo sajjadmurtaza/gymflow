@@ -29,7 +29,7 @@ These are one sample phone. The name, gym, and session are local data. The graph
 - **Plan and Explore.** Plan shows the week. Explore lists exercise names from the catalog.
 - **Progress.** Week, module bars, water, training, a trend, and all-time are calculated when you open the page. The app does not save a weekly, monthly, or yearly report.
 - **Food calorie guide.** Search or pick a category, choose a portion, and see an approximate calorie figure. Prepared dishes show a range. The plate total lives in the page until you leave it. An optional "calories already eaten" figure on the meal card is saved with that day's meal check-in and does not, by itself, mark Meals done.
-- **Companions.** Water, Move, Mind, Meals, Sleep, and Fasting can each be turned off in Settings. A hidden module is not counted as a missed check-in. A fast keeps a start and an end because it can cross midnight. My Routine holds up to five personal items due on one day.
+- **Companions.** Water, Move, Mind, Meals, Sleep, Fasting, and Azkar can each be turned off in Settings. A hidden module is not counted as a missed check-in. A fast keeps a start and an end because it can cross midnight. Azkar offers morning and evening remembrances with a daily check-in. My Routine holds up to five personal items due on one day.
 - **Settings.** Switch language and feel, choose which companions appear, and erase this browser's GymFlow data by typing the confirmation word.
 
 Locales: English, Spanish, French, German, Portuguese, Japanese, Korean, Chinese, Arabic, Hindi, and Urdu. The address is prefixed (`/en`, `/de`, `/ur`, and the rest). Urdu is chosen in Settings.
@@ -49,7 +49,7 @@ Temporary UI state
 └─ food plate being built
 
 Persistent user data
-└─ GymFlowDB / Dexie / IndexedDB, schema version 11
+└─ GymFlowDB / Dexie / IndexedDB, schema version 13
 ```
 
 Opening an existing `GymFlowDB` keeps its rows. A schema upgrade does not reset the database. Companion days saved before the day-row schema are copied into one `days` record per date. The privacy store is added beside those rows. Earlier workouts, water, and settings remain.

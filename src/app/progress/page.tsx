@@ -12,6 +12,8 @@ import { stateCopy } from "@/i18n/states";
 import type { Program, WorkoutSession } from "@/types";
 import {
   calendarWeekKeys,
+  companionForName,
+  DEFAULT_COMPANION,
   earliestSummaryDate,
   loadCompanionAggregate,
   loadCompanionPrefs,
@@ -37,16 +39,6 @@ import { onSaved } from "@/services/saved";
 import { weekTraining } from "@/services/stats";
 import { loadHistorySince, loadProfile, loadProgram } from "@/services/storage";
 
-const DEFAULT_PREFS: CompanionPreferences = {
-  id: "local",
-  water: true,
-  move: true,
-  mind: true,
-  meals: true,
-  sleep: true,
-  fast: true,
-};
-
 export default function ProgressPage() {
   const { copy, guide, flow, href, locale } = useCopy();
   const labels = progressCopy(locale);
@@ -55,7 +47,7 @@ export default function ProgressPage() {
   const [summaries, setSummaries] = useState<DailySummary[]>([]);
   const [aggregate, setAggregate] = useState<CompanionAggregate>({ id: "local", eligible: 0, completed: 0 });
   const [earliest, setEarliest] = useState<string | null>(null);
-  const [prefs, setPrefs] = useState<CompanionPreferences>(DEFAULT_PREFS);
+  const [prefs, setPrefs] = useState<CompanionPreferences>(DEFAULT_COMPANION);
   const [water, setWater] = useState<WaterEntry[]>([]);
   const [ready, setReady] = useState(false);
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
@@ -82,7 +74,7 @@ export default function ProgressPage() {
         setWater(entries);
         setSummaries(rows);
         setAggregate(total);
-        setPrefs(choices);
+        setPrefs(companionForName(choices, profile?.name));
         setEarliest(first);
         setReady(true);
       });
@@ -296,6 +288,7 @@ function moduleLabel(life: ReturnType<typeof lifeCopy>, name: CompanionModule): 
   if (name === "move") return life.move;
   if (name === "mind") return life.mind;
   if (name === "meals") return life.meals;
+  if (name === "azkar") return life.azkar;
   return life.sleep;
 }
 

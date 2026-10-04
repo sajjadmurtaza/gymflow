@@ -2,6 +2,30 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { DEFAULT_COMPANION, loadCompanionPrefs, saveCompanionPrefs } from "@/services/companion";
+import { saveProfile } from "@/services/storage";
+import type { UserProfile } from "@/types";
+
+const ALL_COMPANION = { ...DEFAULT_COMPANION, azkar: true };
+
+async function unlockAzkar(name = "Sajjad") {
+  const now = new Date();
+  const profile: UserProfile = {
+    id: "local-user",
+    name,
+    goal: "muscle_gain",
+    experience: "beginner",
+    daysPerWeek: 3,
+    sessionDurationMinutes: 45,
+    trainingPreference: "machines",
+    bodyFocus: "balanced",
+    excludedExercises: [],
+    limitations: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  await saveProfile(profile);
+  await saveCompanionPrefs(ALL_COMPANION);
+}
 import {
   WATER_GOAL_ML,
   activeFast,
@@ -48,8 +72,11 @@ import {
   loadMindRows,
   loadMoveRows,
   loadFasts,
+  azkarDone,
+  loadAzkar,
   loadMeal,
   loadSleep,
+  saveAzkar,
   loadWater,
   loadWaterSince,
   loadRecentFasts,
@@ -206,6 +233,10 @@ describe("lifestyle visuals", () => {
     const meal = await saveMeal({ id: day, day, fruit: true, protein: false, goal: true });
     await saveMeal({ id: "2020-01-02", day: "2020-01-02", fruit: false, protein: false, goal: false });
     expect(await loadMeal(day)).toEqual(meal);
+    expect(azkarDone(undefined)).toBe(false);
+    const azkar = await saveAzkar({ id: day, day, morning: true, evening: false });
+    expect(await loadAzkar(day)).toEqual(azkar);
+    expect(azkarDone(azkar)).toBe(true);
     expect(await lifestyleMarks(["2020-01-01"])).toEqual({ move: [], mind: [], meals: [], sleep: [], sleepMet: [], benchmarkNights: 0 });
     expect(await windMarked(day)).toBe(false);
     await markWind(day);
@@ -275,24 +306,25 @@ describe("lifestyle visuals", () => {
   it("counts a local day from the saved checks", async () => {
     const now = new Date(2031, 0, 2, 10, 0).getTime();
     const day = dayKey(new Date(now));
-    expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
+    await unlockAzkar();
+    expect(await dayChecks(now)).toEqual({ done: 0, total: 7 });
     await saveMeal({ id: day, day, fruit: false, protein: false, goal: false });
-    expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
-    await saveCompanionPrefs({ ...DEFAULT_COMPANION, meals: true });
+    expect(await dayChecks(now)).toEqual({ done: 0, total: 7 });
+    await saveCompanionPrefs({ ...ALL_COMPANION, meals: true });
     await saveMeal({ id: day, day, fruit: true, protein: false, goal: false });
     await saveSleepCheckin({ id: day, date: day, durationMinutes: 420, loggedAt: now });
     await addWater(WATER_GOAL_ML, now);
-    expect(await dayChecks(now)).toEqual({ done: 3, total: 6 });
+    expect(await dayChecks(now)).toEqual({ done: 3, total: 7 });
     await db.fastingSessions.add({ id: "carry", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now + 60 * 60 * 1000, type: "12:12" });
     await dayChecks(now);
     await startFast("12:12", now);
     await dayChecks(now);
-    await saveCompanionPrefs({ ...DEFAULT_COMPANION, water: false, move: false, sleep: false, mind: false, meals: false, fast: false });
+    await saveCompanionPrefs({ ...DEFAULT_COMPANION, water: false, move: false, sleep: false, mind: false, meals: false, fast: false, azkar: false });
     expect(await dayChecks(now)).toEqual({ done: 0, total: 0 });
     expect((await loadWater()).length).toBeGreaterThan(0);
   });
 
-  it("starts a new day with every companion preference on, and does not count a running fast", async () => {
+  it("starts a new day with companions on, unlocks azkar for Muslim names, and does not count a running fast", async () => {
     await db.delete();
     await db.open();
     const now = new Date(2031, 0, 3, 10, 0).getTime();
@@ -304,27 +336,27 @@ describe("lifestyle visuals", () => {
 
     await saveCompanionPrefs({ ...DEFAULT_COMPANION, mind: false });
     expect(await dayChecks(now)).toEqual({ done: 0, total: 5 });
-    await saveCompanionPrefs(DEFAULT_COMPANION);
-    expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
-    expect(await loadCompanionPrefs()).toEqual(DEFAULT_COMPANION);
+    await unlockAzkar();
+    expect(await dayChecks(now)).toEqual({ done: 0, total: 7 });
+    expect(await loadCompanionPrefs()).toEqual(ALL_COMPANION);
 
-    await saveCompanionPrefs({ ...DEFAULT_COMPANION, fast: true });
+    await saveCompanionPrefs({ ...ALL_COMPANION, fast: true });
     await db.fastingSessions.add({ id: "window", startedAt: now - 24 * 60 * 60 * 1000, plannedEndAt: now - 8 * 60 * 60 * 1000, type: "12:12" });
     expect(fastCheckedIn(await loadFasts(), now)).toBe(true);
     await db.fastingSessions.clear();
     await db.fastingSessions.add({ id: "running", startedAt: now - 20 * 60 * 60 * 1000, plannedEndAt: now - 4 * 60 * 60 * 1000, type: "12:12" });
     expect(fastCheckedIn(await loadFasts(), now)).toBe(false);
-    expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
+    expect(await dayChecks(now)).toEqual({ done: 0, total: 7 });
 
     const started = await startFast("12:12", now);
-    expect(await dayChecks(now)).toEqual({ done: 0, total: 6 });
+    expect(await dayChecks(now)).toEqual({ done: 0, total: 7 });
     await endFast(started.id, now + 60_000);
     expect(fastCheckedIn(await loadFasts(), now + 60_000)).toBe(true);
-    expect(await dayChecks(now + 60_000)).toEqual({ done: 1, total: 6 });
+    expect(await dayChecks(now + 60_000)).toEqual({ done: 1, total: 7 });
 
     const plank = await beginMove("plank", 90, now + 5_000, 3);
     await finishMove(plank.id, now + 6_000);
-    expect(await dayChecks(now + 60_000)).toEqual({ done: 2, total: 6 });
+    expect(await dayChecks(now + 60_000)).toEqual({ done: 2, total: 7 });
     await db.routineTasks.add({
       id: "note",
       title: "Prepare food",
@@ -335,9 +367,9 @@ describe("lifestyle visuals", () => {
       createdAt: now,
       day,
     });
-    expect(await dayChecks(now + 60_000)).toEqual({ done: 2, total: 6 });
+    expect(await dayChecks(now + 60_000)).toEqual({ done: 2, total: 7 });
 
-    await saveCompanionPrefs({ ...DEFAULT_COMPANION, water: false, move: false, mind: false, meals: false, sleep: false, fast: false });
+    await saveCompanionPrefs({ ...DEFAULT_COMPANION, water: false, move: false, mind: false, meals: false, sleep: false, fast: false, azkar: false });
     expect(await dayChecks(now + 60_000)).toEqual({ done: 0, total: 0 });
     expect((await loadFasts()).length).toBeGreaterThan(0);
     expect(await loadCompanionPrefs()).toMatchObject({ water: false, mind: false, fast: false });

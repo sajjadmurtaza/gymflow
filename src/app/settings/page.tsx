@@ -11,6 +11,7 @@ import { useCopy, prefixedPath } from "@/i18n/client";
 import { isLocale, localeFlag, locales } from "@/i18n/locales";
 import { lifeCopy } from "@/i18n/lifestyle";
 import { routineCopy } from "@/i18n/routine";
+import { azkarUnlockedFor } from "@/data/muslim-names";
 import { dayChecks, DEFAULT_MOVE, loadMovePrefs, saveMovePrefs, type MovePreferences } from "@/services/lifestyle";
 import { commitRoutineDay } from "@/services/routine";
 import { DEFAULT_COMPANION, loadCompanionPrefs, saveCompanionPrefs, COMPANION_MODULES, type CompanionPreferences } from "@/services/companion";
@@ -32,6 +33,8 @@ export default function SettingsPage() {
   const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const life = lifeCopy(locale);
   const confirmed = typed.trim() === flow.resetWord;
+  const showAzkar = azkarUnlockedFor(profile?.name);
+  const companionModules = COMPANION_MODULES.filter((key) => key !== "azkar" || showAzkar);
 
   useEffect(() => {
     void loadProfile().then((saved) => {
@@ -133,7 +136,7 @@ export default function SettingsPage() {
         ))}
       </div>
       <h2 className="mt-10 text-[22px] font-semibold">{life.movePrefs}</h2>
-      {COMPANION_MODULES.map((key) => (
+      {companionModules.map((key) => (
         <button
           key={key}
           type="button"
@@ -154,6 +157,7 @@ export default function SettingsPage() {
                 meals: life.meals,
                 sleep: life.sleep,
                 fast: life.fasting,
+                azkar: life.azkar,
               }[key]
             }
           </span>

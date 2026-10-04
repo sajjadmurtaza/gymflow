@@ -1,9 +1,10 @@
+import { azkarUnlockedFor } from "@/data/muslim-names";
 import { db } from "@/db";
 import { bitCount, dayKeyFromNumber, dayNumber, decodeDay, encodeDay } from "@/services/daily-facts";
 import { dayKey } from "@/services/day";
 import { mondayIndex } from "@/services/storage";
 
-export const COMPANION_MODULES = ["water", "move", "mind", "meals", "sleep", "fast"] as const;
+export const COMPANION_MODULES = ["water", "move", "mind", "meals", "sleep", "fast", "azkar"] as const;
 export type CompanionModule = (typeof COMPANION_MODULES)[number];
 export type ModuleMark = "off" | "open" | "done";
 
@@ -15,6 +16,7 @@ export type CompanionPreferences = {
   meals: boolean;
   sleep: boolean;
   fast: boolean;
+  azkar: boolean;
 };
 
 export const DEFAULT_COMPANION: CompanionPreferences = {
@@ -25,7 +27,15 @@ export const DEFAULT_COMPANION: CompanionPreferences = {
   meals: true,
   sleep: true,
   fast: true,
+  azkar: false,
 };
+
+/** Hide azkar tracking unless the profile given name unlocks it. */
+export function companionForName(prefs: CompanionPreferences, name: string | null | undefined): CompanionPreferences {
+  if (azkarUnlockedFor(name)) return prefs;
+  if (!prefs.azkar) return prefs;
+  return { ...prefs, azkar: false };
+}
 
 export type CompanionFlags = Record<CompanionModule, boolean>;
 
@@ -193,7 +203,8 @@ export function weekShares(rows: DailySummary[]): { overall: number | null; modu
 }
 
 export async function loadCompanionPrefs(): Promise<CompanionPreferences> {
-  return (await db.companionPreferences.get("local")) ?? DEFAULT_COMPANION;
+  const saved = await db.companionPreferences.get("local");
+  return { ...DEFAULT_COMPANION, ...saved, id: "local" };
 }
 
 export async function saveCompanionPrefs(next: CompanionPreferences): Promise<CompanionPreferences> {

@@ -29,14 +29,14 @@ Temporary UI state
 └─ food plate being built (React memory)
 
 Persistent user data
-└─ GymFlowDB / Dexie / IndexedDB, schema version 11
+└─ GymFlowDB / Dexie / IndexedDB, schema version 13
 ```
 
 ## What is saved
 
 Companion progress is stored as one small record per local calendar date.
 
-`days` is that record. The key is a number such as `20260927`. `enabledMask` and `completedMask` are the six modules (water, move, mind, meals, sleep, fast).
+`days` is that record. The key is a number such as `20260927`. `enabledMask` and `completedMask` are the seven modules (water, move, mind, meals, sleep, fast, azkar).
 
 GymFlow does not store separate weekly, monthly, yearly, or all-time report records.
 

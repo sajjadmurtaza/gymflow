@@ -27,6 +27,9 @@ describe("azkar catalog", () => {
     expect(azkarFor("namaz")[0]?.id).toBe("namaz-istighfar-three");
     expect(AZKAR.filter((item) => item.id.includes("sayyid")).length).toBe(1);
     expect(AZKAR.filter((item) => item.id.includes("janazah")).length).toBe(1);
+    expect(AZKAR.some((item) => item.id === "tasbih-fatima")).toBe(true);
+    expect(AZKAR.some((item) => item.id === "namaz-tasbih-33-33-34")).toBe(false);
+    expect(AZKAR.some((item) => /musabbib|bihaqqi/i.test(item.arabic + item.id))).toBe(false);
   });
 
   it("ships authenticity, when-to-read, Urdu, and a phrase sheet for every line", () => {
@@ -58,10 +61,20 @@ describe("azkar catalog", () => {
     const help = AZKAR.find((item) => item.id === "tahajjud-a-inni");
     expect(help?.meaningUr).toContain("میری مدد فرما");
     expect(help?.source).toContain("1522");
+    expect(help?.categories).toContain("namaz");
     const heart = AZKAR.find((item) => item.id === "tahajjud-muqallib");
     expect(heart?.meaningUr).toContain("پھیرنے والے");
     expect(heart?.meaningUr).not.toContain("گھمانے");
     expect(heart?.source).toContain("2140");
+    const aslih = AZKAR.find((item) => item.id === "dua-aslih");
+    expect(aslih?.arabic).toContain("وَاجْعَلِ الْمَوْتَ");
+    expect(aslih?.source).toContain("2720");
+    const janazah = AZKAR.find((item) => item.id === "janazah-adult");
+    expect(janazah?.arabic).toContain("عَلَى الْإِيمَانِ");
+    expect(janazah?.arabic).toContain("لَا تَحْرِمْنَا أَجْرَهُ");
+    expect(janazah?.source).toContain("3201");
+    const two = AZKAR.find((item) => item.id === "daily-subhan-azeem");
+    expect(two?.arabic.indexOf("الْعَظِيمِ")).toBeLessThan(two?.arabic.indexOf("وَبِحَمْدِهِ") ?? -1);
   });
 
   it("finds items by English, Urdu, Roman, or aliases without inventing matches", () => {

@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import type { AzkarPart, AzkarTone, AzkarWordCell } from "@/data/azkar-words";
 
-/** Restrained semantic palette on cream paper (black / blue / rose / emerald / purple / amber). */
+/** Restrained semantic palette on cream paper. */
 const TONE: Record<AzkarTone, string> = {
   0: "text-[#14110e]",
   1: "text-[#1677d2]",
@@ -15,7 +16,7 @@ function Parts({ parts, kind }: { parts: AzkarPart[]; kind: "ar" | "rom" | "ur" 
     <>
       {parts.map((part, index) => (
         <span key={`${kind}-${index}`} className={TONE[part.tone]}>
-          {kind === "ar" ? part.ar : kind === "rom" ? part.rom : part.ur}
+          {kind === "ar" ? part.ar : kind === "rom" ? part.rom.toUpperCase() : part.ur}
           {index < parts.length - 1 && kind === "rom" ? " " : null}
         </span>
       ))}
@@ -41,47 +42,53 @@ export function AzkarWordSheet({
   english?: string;
 }) {
   return (
-    <div className="mt-4 overflow-hidden rounded-[18px] border border-[#cfc4ae] bg-[#fff8eb]">
-      {/* dir=rtl grid keeps Arabic phrase order when wrapping */}
+    <div className="mt-4 overflow-hidden rounded-[22px] border border-[#d5c9b0] bg-[#fff8eb] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]">
+      {/* dir=rtl grid keeps phrase order when wrapping — never reverse with flex tricks */}
       <div
         dir="rtl"
-        className="grid [grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr))]"
+        className="grid [grid-template-columns:repeat(auto-fill,minmax(min(100%,10.75rem),1fr))]"
       >
         {words.map((word, index) => (
           <div
             key={index}
-            className="border-b border-e border-[#ddd2bc] px-3 py-3.5 text-center"
+            className="border-b border-e border-[#e0d4bc] px-3.5 py-4 text-center sm:px-4 sm:py-5"
           >
-            <p lang="ar" className="text-[24px] font-semibold leading-[1.75]">
+            <p lang="ar" className="text-[26px] font-semibold leading-[1.75] sm:text-[29px]">
               <Parts parts={word.parts} kind="ar" />
             </p>
-            <p dir="ltr" lang="en" className="mt-2 text-[12px] font-semibold leading-snug tracking-[0.02em]">
+            <p
+              dir="ltr"
+              lang="en"
+              className="mt-2.5 text-[11px] font-bold uppercase leading-snug tracking-[0.04em] sm:text-[12px]"
+            >
               <Parts parts={word.parts} kind="rom" />
             </p>
-            <p lang="ur" className="mt-2 text-[15px] font-medium leading-snug">
+            <p lang="ur" className="mt-2 text-[15px] font-medium leading-snug sm:text-[16px]">
               <Parts parts={word.parts} kind="ur" />
             </p>
           </div>
         ))}
       </div>
 
-      <div className="border-t-[3px] border-[#1677d2] bg-[#eef5fb] px-4 py-4">
-        <div dir="rtl">
-          <p className="text-[12px] font-bold tracking-[0.06em] text-[#1677d2]">{fullUrduLabel}</p>
-          <p lang="ur" className="mt-2 text-[17px] font-medium leading-relaxed text-[#14110e]">
+      <div className="border-t-[3px] border-[#1677d2] bg-[#eef5fb] px-4 py-5 sm:px-5">
+        <div dir="rtl" className="text-right">
+          <p className="text-[13px] font-bold text-[#1677d2]">{fullUrduLabel}</p>
+          <p lang="ur" className="mt-2 text-[19px] font-medium leading-[1.85] text-[#14110e] sm:text-[20px]">
             {fullUrdu}
           </p>
         </div>
-        <div dir="ltr" className="mt-3 border-t border-[#c5d8ec] pt-3 text-left">
+
+        <div dir="ltr" className="mt-4 border-t border-[#c5d8ec] pt-3.5 text-left">
           <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{romanLabel}</p>
-          <p lang="en" className="mt-1 text-[14px] leading-relaxed text-[#2a3340]">
+          <p lang="en" className="mt-1.5 text-[15px] leading-relaxed text-[#2a3340]">
             {romanFull}
           </p>
         </div>
+
         {english ? (
           <div dir="ltr" className="mt-3 border-t border-[#c5d8ec] pt-3 text-left">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c6b7a]">{englishLabel}</p>
-            <p lang="en" className="mt-1 text-[13px] leading-relaxed text-[#5c5346]">
+            <p lang="en" className="mt-1 text-[13px] leading-relaxed text-[#6a6154]">
               {english}
             </p>
           </div>
@@ -107,8 +114,18 @@ export function AzkarAuthBadge({
   label: string;
 }) {
   return (
-    <span className={`inline-flex rounded-[8px] px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] ${BADGE[authenticity]}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[0.03em] ${BADGE[authenticity]}`}
+    >
       {label}
+    </span>
+  );
+}
+
+export function AzkarMetaChip({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex rounded-full bg-elevated px-2.5 py-1 text-[11px] font-semibold text-ink">
+      {children}
     </span>
   );
 }

@@ -29,6 +29,7 @@ function categoryLabel(copy: LifeCopy, id: AzkarCategory): string {
     morning: copy.azkarMorning,
     evening: copy.azkarEvening,
     namaz: copy.azkarCatNamaz,
+    fajr: copy.azkarCatFajr,
     tahajjud: copy.azkarCatTahajjud,
     sleep: copy.azkarCatSleep,
     daily: copy.azkarCatDaily,

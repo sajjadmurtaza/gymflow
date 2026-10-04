@@ -2,7 +2,6 @@
  * Unique azkar / dua catalog (canonical manifest).
  * One Arabic text = one record, with multiple category tags where needed.
  * Weak / unverified wazifas (Duha “bihaqqi…”, Musabbib 21 days) are omitted.
- * Ayat al-Kursi is a Qur’an reference only (full ayah is not stored here).
  */
 
 export { wordsFor, type AzkarWordCell } from "@/data/azkar-words";
@@ -13,6 +12,7 @@ export const AZKAR_CATEGORIES = [
   "morning",
   "evening",
   "namaz",
+  "fajr",
   "tahajjud",
   "sleep",
   "daily",
@@ -62,12 +62,41 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "tahlil-wahdahu",
     "tasbih-fatima",
     "tahajjud-a-inni",
+    "dua-ilman-nafi-an",
     "namaz-refuge-trials",
     "dua-ghfir-warham-five",
-    "namaz-qunoot",
+    "dua-all-sins",
+    "daily-durood-ibrahim",
+    "ayat-kursi-ref",
   ],
-  tahajjud: ["tahajjud-muqallib", "tahajjud-a-inni", "namaz-qunoot"],
-  sleep: ["tasbih-fatima"],
+  fajr: [
+    "namaz-istighfar-three",
+    "namaz-antas-salam",
+    "namaz-tasbih-33-33-33",
+    "tahlil-wahdahu",
+    "tasbih-fatima",
+    "tahajjud-a-inni",
+    "dua-ilman-nafi-an",
+    "morning-open",
+    "morning-bika",
+    "juwairiyah-tasbih",
+    "sayyid-istighfar",
+    "ayat-kursi-ref",
+  ],
+  tahajjud: [
+    "tahajjud-open",
+    "tahajjud-muqallib",
+    "namaz-qunoot",
+    "tahajjud-a-inni",
+    "dua-all-sins",
+    "dua-ghfir-warham-five",
+    "namaz-refuge-trials",
+    "daily-istighfar",
+    "daily-ayat-karima",
+    "dua-aslih",
+    "dua-rabbana-la-tuzigh",
+  ],
+  sleep: ["tasbih-fatima", "ayat-kursi-ref", "sleep-bismika"],
   daily: [
     "daily-istighfar",
     "daily-istighfar-hayy",
@@ -82,6 +111,8 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "daily-kaffarat-majlis",
     "dua-aslih",
     "tahajjud-a-inni",
+    "sayyid-istighfar",
+    "ayat-kursi-ref",
   ],
   quran: [
     "ayat-kursi-ref",
@@ -95,12 +126,14 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "sayyid-istighfar",
     "daily-istighfar",
     "daily-istighfar-hayy",
+    "namaz-istighfar-three",
     "dua-ghfir-warham-five",
     "dua-all-sins",
+    "dua-rabbighfir-warham",
+    "daily-ayat-karima",
     "dua-afuww",
     "dua-tawbah-nasuh",
-    "dua-rabbighfir-warham",
-    "namaz-istighfar-three",
+    "daily-kaffarat-majlis",
   ],
   protection: [
     "ayat-kursi-ref",
@@ -109,8 +142,11 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "daily-hawqalah",
     "dua-rabbana-la-tuzigh",
     "dua-rabbana-hasanah",
+    "sleep-bismika",
+    "morning-open",
+    "evening-open",
   ],
-  rizq: ["dua-ilman-nafi-an", "dua-ghfir-warham-five", "dua-rabbana-hasanah"],
+  rizq: ["dua-ilman-nafi-an", "dua-ghfir-warham-five", "dua-rabbana-hasanah", "dua-aslih"],
   parents: ["dua-parents"],
   janazah: ["janazah-adult"],
 };
@@ -119,7 +155,7 @@ export const AZKAR: AzkarItem[] = [
   // ── Morning ──────────────────────────────────────────────────────────────
   {
     id: "morning-open",
-    categories: ["morning"],
+    categories: ["morning", "fajr", "protection"],
     title: "Morning remembrance",
     titleUr: "صبح کا جامع ذکر",
     arabic:
@@ -138,7 +174,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "morning-bika",
-    categories: ["morning"],
+    categories: ["morning", "fajr"],
     title: "By You we enter the morning",
     titleUr: "تیری ہی مدد سے صبح ہوئی",
     arabic: "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
@@ -154,7 +190,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "juwairiyah-tasbih",
-    categories: ["morning", "evening"],
+    categories: ["morning", "evening", "fajr"],
     title: "Tasbih of Juwayriyah",
     titleUr: "تسبیحِ جویریہ رضی اللہ عنہا",
     arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
@@ -173,7 +209,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "sayyid-istighfar",
-    categories: ["morning", "evening", "forgiveness"],
+    categories: ["morning", "evening", "forgiveness", "fajr", "daily"],
     title: "Sayyid al-Istighfar",
     titleUr: "سید الاستغفار",
     arabic:
@@ -192,26 +228,28 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "ayat-kursi-ref",
-    categories: ["morning", "evening", "quran", "protection"],
+    categories: ["morning", "evening", "quran", "protection", "sleep", "namaz", "fajr", "daily"],
     title: "Ayat al-Kursi",
     titleUr: "آیت الکرسی",
-    arabic: "آيَةُ الْكُرْسِيِّ",
-    transliteration: "Ayat al-Kursi (Al-Baqarah 2:255)",
-    meaning: "Recite Ayat al-Kursi from the Qur’an.",
-    meaningUr: "قرآن مجید سے آیت الکرسی پڑھیں۔",
+    arabic:
+      "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ، لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ، لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ، مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ، يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ، وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ، وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ، وَلَا يَئُودُهُ حِفْظُهُمَا، وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    transliteration:
+      "Allahu la ilaha illa Huwa, Al-Hayyul-Qayyum. La ta’khudhuhu sinatun wa la nawm. Lahu ma fis-samawati wa ma fil-ard. Man dhalladhi yashfa‘u ‘indahu illa bi-idhnih. Ya‘lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi-shay’in min ‘ilmihi illa bima sha’. Wasi‘a kursiyyuhus-samawati wal-ard, wa la ya’uduhu hifzuhuma, wa Huwal-‘Aliyyul-‘Azim",
+    meaning:
+      "Allah — there is no god but He, the Ever-Living, the Sustainer of all. Neither drowsiness nor sleep overtakes Him. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is before them and what is behind them, and they encompass nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and their preservation does not tire Him. And He is the Most High, the Magnificent.",
+    meaningUr:
+      "اللہ، اس کے سوا کوئی معبودِ برحق نہیں۔ وہ ہمیشہ زندہ ہے، سب کو قائم رکھنے والا ہے۔ اسے نہ اونگھ آتی ہے نہ نیند۔ آسمانوں اور زمین میں جو کچھ ہے سب اسی کا ہے۔ کون ہے جو اس کی اجازت کے بغیر اس کے ہاں سفارش کر سکے؟ وہ جانتا ہے جو ان کے سامنے ہے اور جو ان کے پیچھے ہے۔ اور لوگ اس کے علم میں سے کسی چیز کا احاطہ نہیں کر سکتے، سوائے اس کے جو وہ چاہے۔ اس کی کرسی آسمانوں اور زمین کو گھیرے ہوئے ہے، اور ان دونوں کی حفاظت اسے تھکاتی نہیں۔ اور وہ سب سے بلند، عظمت والا ہے۔",
     authenticity: "quran",
     whenEn: "Morning, evening, or for protection",
     whenUr: "صبح، شام یا حفاظت کے لیے",
     aliases: ["kursi", "آیت الکرسی", "protection", "حفاظت"],
-    note: "Full ayah is read from a mushaf; it is not stored in the app.",
-    noteUr: "مکمل آیت مصحف سے پڑھیں؛ ایپ میں محفوظ نہیں۔",
     source: "Al-Baqarah 2:255",
   },
 
   // ── Evening ──────────────────────────────────────────────────────────────
   {
     id: "evening-open",
-    categories: ["evening"],
+    categories: ["evening", "protection"],
     title: "Evening remembrance",
     titleUr: "شام کا جامع ذکر",
     arabic:
@@ -248,7 +286,7 @@ export const AZKAR: AzkarItem[] = [
   // ── After namaz ──────────────────────────────────────────────────────────
   {
     id: "namaz-istighfar-three",
-    categories: ["namaz", "forgiveness"],
+    categories: ["namaz", "forgiveness", "fajr"],
     title: "Istighfar after salah",
     titleUr: "نماز کے بعد استغفار",
     arabic: "أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ",
@@ -266,7 +304,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "namaz-antas-salam",
-    categories: ["namaz"],
+    categories: ["namaz", "fajr"],
     title: "You are Peace",
     titleUr: "سلامتی کی دعا",
     arabic: "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
@@ -282,7 +320,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "namaz-tasbih-33-33-33",
-    categories: ["namaz"],
+    categories: ["namaz", "fajr"],
     title: "Post-salah 33 / 33 / 33",
     titleUr: "نماز کے بعد سو اذکار",
     arabic: "سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ",
@@ -299,7 +337,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "tahlil-wahdahu",
-    categories: ["namaz", "daily"],
+    categories: ["namaz", "daily", "fajr"],
     title: "Tahlil",
     titleUr: "کلمۂ توحید کا ذکر",
     arabic:
@@ -321,7 +359,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "tasbih-fatima",
-    categories: ["sleep", "namaz"],
+    categories: ["sleep", "namaz", "fajr"],
     title: "Tasbih Fatima",
     titleUr: "تسبیح فاطمہ / نماز کے بعد کی تسبیح",
     arabic: "سُبْحَانَ اللَّهِ · الْحَمْدُ لِلَّهِ · اللَّهُ أَكْبَرُ",
@@ -338,8 +376,23 @@ export const AZKAR: AzkarItem[] = [
     noteUr: "ایک ہی ذکر؛ دونوں مواقع ثابت ہیں۔ ۳۳/۳۳/۳۳ + تہلیل الگ صحیح روایت ہے۔",
   },
   {
+    id: "sleep-bismika",
+    categories: ["sleep", "protection"],
+    title: "In Your name I die and live",
+    titleUr: "سونے کی دعا",
+    arabic: "اللَّهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا",
+    transliteration: "Allahumma bismika amutu wa ahya",
+    meaning: "O Allah, in Your name I die and I live.",
+    meaningUr: "اے اللہ! تیرے ہی نام سے میں مرتا ہوں اور جیتا ہوں۔",
+    authenticity: "sahih",
+    whenEn: "When lying down to sleep",
+    whenUr: "سونے کے لیے لیٹتے وقت",
+    aliases: ["sona", "نیند", "sleep"],
+    source: "Sahih al-Bukhari 6314",
+  },
+  {
     id: "tahajjud-a-inni",
-    categories: ["namaz", "tahajjud", "daily"],
+    categories: ["namaz", "tahajjud", "daily", "fajr"],
     title: "Help in dhikr, thanks, and worship",
     titleUr: "ذکر، شکر اور اچھی عبادت کی دعا",
     arabic: "اللَّهُمَّ أَعِنِّي عَلَىٰ ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
@@ -354,7 +407,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "namaz-refuge-trials",
-    categories: ["namaz", "protection"],
+    categories: ["namaz", "protection", "tahajjud"],
     title: "Refuge from four trials",
     titleUr: "جہنم، قبر، زندگی و موت اور دجال کے فتنے سے پناہ",
     arabic:
@@ -373,7 +426,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-ghfir-warham-five",
-    categories: ["namaz", "forgiveness", "rizq"],
+    categories: ["namaz", "forgiveness", "rizq", "tahajjud"],
     title: "Between the two prostrations",
     titleUr: "دو سجدوں کے درمیان دعا",
     arabic: "اللَّهُمَّ اغْفِرْ لِي، وَارْحَمْنِي، وَاهْدِنِي، وَعَافِنِي، وَارْزُقْنِي",
@@ -388,7 +441,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "namaz-qunoot",
-    categories: ["namaz", "tahajjud"],
+    categories: ["tahajjud"],
     title: "Du‘a al-Qunut (Witr)",
     titleUr: "دعائے قنوت",
     arabic:
@@ -408,6 +461,25 @@ export const AZKAR: AzkarItem[] = [
   },
 
   // ── Tahajjud ─────────────────────────────────────────────────────────────
+  {
+    id: "tahajjud-open",
+    categories: ["tahajjud"],
+    title: "Opening of tahajjud",
+    titleUr: "تہجد کی ابتدائی دعا",
+    arabic:
+      "اللَّهُمَّ لَكَ الْحَمْدُ أَنْتَ قَيِّمُ السَّمَاوَاتِ وَالْأَرْضِ وَمَنْ فِيهِنَّ، وَلَكَ الْحَمْدُ لَكَ مُلْكُ السَّمَاوَاتِ وَالْأَرْضِ وَمَنْ فِيهِنَّ، وَلَكَ الْحَمْدُ أَنْتَ نُورُ السَّمَاوَاتِ وَالْأَرْضِ، وَلَكَ الْحَمْدُ أَنْتَ الْحَقُّ وَوَعْدُكَ الْحَقُّ، وَلِقَاؤُكَ حَقٌّ وَقَوْلُكَ حَقٌّ، وَالْجَنَّةُ حَقٌّ وَالنَّارُ حَقٌّ، وَالنَّبِيُّونَ حَقٌّ وَمُحَمَّدٌ حَقٌّ وَالسَّاعَةُ حَقٌّ، اللَّهُمَّ لَكَ أَسْلَمْتُ وَبِكَ آمَنْتُ وَعَلَيْكَ تَوَكَّلْتُ وَإِلَيْكَ أَنَبْتُ وَبِكَ خَاصَمْتُ وَإِلَيْكَ حَاكَمْتُ، فَاغْفِرْ لِي مَا قَدَّمْتُ وَمَا أَخَّرْتُ وَمَا أَسْرَرْتُ وَمَا أَعْلَنْتُ، أَنْتَ الْمُقَدِّمُ وَأَنْتَ الْمُؤَخِّرُ، لَا إِلَٰهَ إِلَّا أَنْتَ",
+    transliteration:
+      "Allahumma lakal-hamd, Anta qayyimus-samawati wal-ardi wa man fihinna. Wa lakal-hamd, laka mulkus-samawati wal-ardi wa man fihinna. Wa lakal-hamd, Anta nurus-samawati wal-ard. Wa lakal-hamd, Antal-Haqq, wa wa‘dukal-haqq, wa liqa’uka haqq, wa qawluka haqq, wal-jannatu haqq, wan-naru haqq, wan-nabiyyuna haqq, wa Muhammadun haqq, was-sa‘atu haqq. Allahumma laka aslamtu, wa bika amantu, wa ‘alayka tawakkaltu, wa ilayka anabtu, wa bika khasamtu, wa ilayka hakamtu, faghfir li ma qaddamtu wa ma akhkhartu, wa ma asrartu wa ma a‘lantu. Antal-Muqaddimu wa Antal-Mu’akhkhir, la ilaha illa Anta",
+    meaning:
+      "O Allah, praise is Yours. You are the Sustainer of the heavens and the earth and whoever is in them. Praise is Yours; Yours is the dominion of the heavens and the earth and whoever is in them. Praise is Yours; You are the Light of the heavens and the earth. Praise is Yours; You are the Truth, Your promise is true, meeting You is true, Your word is true, Paradise is true, the Fire is true, the prophets are true, Muhammad is true, and the Hour is true. O Allah, I submit to You, I believe in You, I rely on You, I turn to You, I contend by You, and I refer judgment to You, so forgive me what I have sent ahead and what I have delayed, what I have concealed and what I have made known. You are the One who brings forward and the One who delays. There is no god but You.",
+    meaningUr:
+      "اے اللہ! تمام تعریف تیرے لیے ہے۔ تو آسمانوں، زمین اور جو کچھ ان میں ہے سب کا قائم رکھنے والا ہے۔ تعریف تیرے لیے ہے؛ آسمانوں، زمین اور جو کچھ ان میں ہے سب کی بادشاہی تیری ہے۔ تعریف تیرے لیے ہے؛ تو آسمانوں اور زمین کا نور ہے۔ تعریف تیرے لیے ہے؛ تو حق ہے، تیرا وعدہ حق ہے، تجھ سے ملنا حق ہے، تیرا فرمان حق ہے، جنت حق ہے، آگ حق ہے، انبیاء حق ہیں، محمد ﷺ حق ہیں، اور قیامت حق ہے۔ اے اللہ! میں نے تیرے آگے سر جھکا دیا، تجھ پر ایمان لایا، تجھ ہی پر بھروسا کیا، تیری طرف رجوع کیا، تیری مدد سے جھگڑا کیا اور فیصلہ تیری طرف پھیر دیا۔ پس جو میں نے پہلے کیا اور جو پیچھے چھوڑا، جو چھپایا اور جو ظاہر کیا، سب بخش دے۔ تو ہی آگے کرنے والا ہے اور تو ہی پیچھے کرنے والا ہے۔ تیرے سوا کوئی معبودِ برحق نہیں۔",
+    authenticity: "sahih",
+    whenEn: "When starting tahajjud",
+    whenUr: "تہجد شروع کرتے وقت",
+    aliases: ["tahajjud", "تہجد", "night"],
+    source: "Sahih al-Bukhari 1120",
+  },
   {
     id: "tahajjud-muqallib",
     categories: ["tahajjud", "protection"],
@@ -443,7 +515,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-istighfar",
-    categories: ["daily", "evening", "forgiveness"],
+    categories: ["daily", "evening", "forgiveness", "tahajjud"],
     title: "Istighfar and tawbah",
     titleUr: "استغفار اور توبہ",
     arabic: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
@@ -510,7 +582,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-durood-ibrahim",
-    categories: ["daily"],
+    categories: ["daily", "namaz"],
     title: "Durood Ibrahim",
     titleUr: "درودِ ابراہیمی",
     arabic:
@@ -546,7 +618,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-ayat-karima",
-    categories: ["daily", "quran", "forgiveness"],
+    categories: ["daily", "quran", "forgiveness", "tahajjud"],
     title: "Du‘a of Yunus",
     titleUr: "دعائے یونس علیہ السلام / آیتِ کریمہ",
     arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
@@ -576,7 +648,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-kaffarat-majlis",
-    categories: ["daily"],
+    categories: ["daily", "forgiveness"],
     title: "End of a gathering",
     titleUr: "مجلس کے اختتام کی دعا",
     arabic: "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
@@ -609,7 +681,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-rabbana-la-tuzigh",
-    categories: ["quran", "protection"],
+    categories: ["quran", "protection", "tahajjud"],
     title: "Do not let hearts swerve",
     titleUr: "دلوں کی ثابت قدمی اور رحمت کی دعا",
     arabic:
@@ -628,7 +700,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-all-sins",
-    categories: ["forgiveness", "namaz"],
+    categories: ["forgiveness", "namaz", "tahajjud"],
     title: "Forgiveness of all sins",
     titleUr: "تمام گناہوں کی بخشش کی دعا",
     arabic: "اللَّهُمَّ اغْفِرْ لِي ذَنْبِي كُلَّهُ، دِقَّهُ وَجِلَّهُ، وَأَوَّلَهُ وَآخِرَهُ، وَعَلَانِيَتَهُ وَسِرَّهُ",
@@ -644,7 +716,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-aslih",
-    categories: ["daily"],
+    categories: ["daily", "tahajjud", "rizq"],
     title: "Set right my religion, world, and Hereafter",
     titleUr: "دین، دنیا اور آخرت کی اصلاح کی دعا",
     arabic:
@@ -729,7 +801,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-ilman-nafi-an",
-    categories: ["rizq", "daily", "namaz"],
+    categories: ["rizq", "daily", "namaz", "fajr"],
     title: "Beneficial knowledge and provision",
     titleUr: "نفع بخش علم، پاکیزہ رزق اور قبول عمل کی دعا",
     arabic: "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",

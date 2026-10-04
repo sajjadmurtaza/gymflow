@@ -389,28 +389,16 @@ export default function HomePage() {
   return (
     <main className="px-5 pb-4 pt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className={`relative overflow-hidden rounded-[28px] bg-graphite ${homeAzkar ? "min-h-[176px]" : "min-h-[210px]"}`}>
-        {homeAzkar ? (
-          <HomeAzkarScene
-            item={homeAzkar}
-            href={href("/azkar")}
-            label={dayCopy.azkarHomeOpen}
-            kind={
-              {
-                dua: dayCopy.azkarKindDua,
-                quran: dayCopy.azkarKindQuran,
-                azkar: dayCopy.azkarKindAzkar,
-              }[azkarHomeKind(homeAzkar)]
-            }
-            when={locale === "ur" ? homeAzkar.whenUr : homeAzkar.whenEn}
-            hadithAr={HOME_SALAH.hadithAr}
-            hadith={dayCopy.azkarNamazHadith}
-            source={dayCopy.azkarNamazSource}
-          />
-        ) : (
-          <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />
-        )}
-        <div className={`relative z-10 max-w-[17rem] px-5 ${homeAzkar ? "pb-4 pt-4" : "pb-5 pt-5"}`}>
+      <header className={`relative overflow-hidden rounded-[28px] bg-graphite ${homeAzkar ? "" : "min-h-[210px]"}`}>
+        {homeAzkar ? null : <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />}
+        <div
+          className={
+            homeAzkar
+              ? "relative z-10 flex flex-col gap-4 px-4 py-4 md:flex-row md:items-start md:justify-between md:gap-5 md:px-5"
+              : "relative z-10 max-w-[17rem] px-5 pb-5 pt-5"
+          }
+        >
+          <div className={homeAzkar ? "min-w-0 md:max-w-[17rem] md:shrink-0" : undefined}>
           {profile.name ? <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-lime">{greet}</p> : null}
           <h1 className="mt-1.5 text-[32px] font-semibold leading-none tracking-[-0.03em]">{profile.name || greet}</h1>
           <p className="mt-2 text-[14px] tracking-[0.01em]">
@@ -425,12 +413,31 @@ export default function HomePage() {
               <p className="mt-0.5 text-[11px] tracking-[0.02em] text-ink/55">{dayCopy.azkarNamazAsk}</p>
             </div>
           ) : null}
-          <p className={`mt-3 text-[12px] tracking-[0.01em] text-ink/70 ${homeAzkar ? "whitespace-nowrap" : "max-w-[16rem] md:max-w-md text-[15px]"}`}>
+          <p className={`mt-3 text-[12px] leading-snug tracking-[0.01em] text-ink/70 ${homeAzkar ? "" : "max-w-[16rem] md:max-w-md text-[15px]"}`}>
             {context}
           </p>
           {!homeAzkar && checks.total > 0 ? <DayArc done={checks.done} total={checks.total} /> : null}
           {!homeAzkar && checks.total > 0 ? (
             <p className="mt-2 text-[13px] text-ink/70">{format(dayCopy.checkIns, { done: checks.done, total: checks.total })}</p>
+          ) : null}
+          </div>
+          {homeAzkar ? (
+            <HomeAzkarScene
+              item={homeAzkar}
+              href={href("/azkar")}
+              label={dayCopy.azkarHomeOpen}
+              kind={
+                {
+                  dua: dayCopy.azkarKindDua,
+                  quran: dayCopy.azkarKindQuran,
+                  azkar: dayCopy.azkarKindAzkar,
+                }[azkarHomeKind(homeAzkar)]
+              }
+              when={locale === "ur" ? homeAzkar.whenUr : homeAzkar.whenEn}
+              hadithAr={HOME_SALAH.hadithAr}
+              hadith={dayCopy.azkarNamazHadith}
+              source={dayCopy.azkarNamazSource}
+            />
           ) : null}
         </div>
       </header>

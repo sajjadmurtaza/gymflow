@@ -33,7 +33,7 @@ export default function SettingsPage() {
   const [body, setBody] = useState<BodyDraft>({ age: "", sex: null, heightCm: "", weightKg: "", activity: null });
   const life = lifeCopy(locale);
   const confirmed = typed.trim() === flow.resetWord;
-  const showAzkar = azkarUnlockedFor(profile?.name);
+  const showAzkar = azkarUnlockedFor(profile);
   const companionModules = COMPANION_MODULES.filter((key) => key !== "azkar" || showAzkar);
 
   useEffect(() => {

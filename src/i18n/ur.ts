@@ -623,6 +623,12 @@ export const urLife = {
   azkarSearchCount: "{count} نتائج",
   azkarSource: "حوالہ",
   azkarEmpty: "اس تلاش سے کچھ نہیں ملا۔",
+  azkarFaithAsk: "کیا آپ مسلمان ہیں؟",
+  azkarFaithLead: "اگر آپ راضی ہوں تو ایپ کچھ قرآن اور اسلامی باتیں بھی دکھا سکتی ہے۔",
+  azkarFaithNote: "اگر آسان ہو تو ایک مختصر نوٹ بھی لکھیں",
+  azkarFaithYes: "جی ہاں، دکھائیں",
+  azkarFaithNo: "ابھی نہیں",
+  azkarHomeOpen: "اس گھنٹے کا ذکر",
 };
 
 export const urProgress = {

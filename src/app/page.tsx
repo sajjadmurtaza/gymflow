@@ -8,6 +8,7 @@ import { applyFeel } from "@/components/shell/AppShell";
 import { useWallClock } from "@/components/shell/useWallClock";
 import { BodyForm, type BodyDraft } from "@/components/profile/BodyForm";
 import { DayArc, TimeScene, headerScene, heroMoment } from "@/components/visuals/DaySky";
+import { HomeAzkarScene } from "@/components/visuals/HomeAzkarScene";
 import { EnergyCard } from "@/components/visuals/EnergyCard";
 import { ExerciseScene } from "@/components/visuals/ExerciseScene";
 import { AdviceCards } from "@/components/visuals/AdviceCards";
@@ -24,8 +25,8 @@ import { teachCopy } from "@/i18n/teach";
 import type { EquipmentId, Goal, Program, UserProfile, WorkoutDay, WorkoutSession } from "@/types";
 import { dayPart, greetPart, greetTone, pointPercent, solarMinutes, type SolarClock } from "@/services/day";
 import { energyPlan } from "@/services/energy";
+import { azkarForHome } from "@/data/azkar";
 import { azkarUnlockedFor } from "@/data/muslim-names";
-import { loadCompanionPrefs, saveCompanionPrefs } from "@/services/companion";
 import { dayChecks } from "@/services/lifestyle";
 import { onSaved } from "@/services/saved";
 import { daysAgo, summarizeSessions, trainedMinutes } from "@/services/stats";
@@ -299,11 +300,7 @@ export default function HomePage() {
               createdAt: now,
               updatedAt: now,
             };
-            void saveProfile(next).then(async () => {
-              if (azkarUnlockedFor(next.name)) {
-                const prefs = await loadCompanionPrefs();
-                await saveCompanionPrefs({ ...prefs, azkar: true });
-              }
+            void saveProfile(next).then(() => {
               router.push(href("/gym"));
             });
           }}
@@ -381,12 +378,24 @@ export default function HomePage() {
     home: equipment.length > 0 && equipment.every((id) => id === "bodyweight"),
     lower: Boolean(today && /lower|leg/i.test(today.name)),
   });
+  const showAzkarHero = azkarUnlockedFor(profile);
+  const homeAzkar = showAzkarHero ? azkarForHome(clock, shown) : null;
 
   return (
     <main className="px-5 pb-4 pt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
       <div>
-      <header className="relative overflow-hidden rounded-[28px] bg-graphite">
-        <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />
+      <header className="relative min-h-[210px] overflow-hidden rounded-[28px] bg-graphite">
+        {homeAzkar ? (
+          <HomeAzkarScene
+            item={homeAzkar}
+            href={href("/azkar")}
+            label={dayCopy.azkarHomeOpen}
+            when={locale === "ur" ? homeAzkar.whenUr : homeAzkar.whenEn}
+            locale={locale}
+          />
+        ) : (
+          <TimeScene moment={moment} src={headerScene(moment, profile?.feel)} priority />
+        )}
         <div className="relative z-10 max-w-[17rem] px-5 pb-5 pt-5">
           {profile.name ? <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/80">{greet}</p> : null}
           <h1 className="mt-2 text-[34px] font-semibold leading-none">{profile.name || greet}</h1>

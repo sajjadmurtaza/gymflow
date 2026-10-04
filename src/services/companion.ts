@@ -30,9 +30,13 @@ export const DEFAULT_COMPANION: CompanionPreferences = {
   azkar: false,
 };
 
-/** Hide azkar tracking unless the profile given name unlocks it. */
-export function companionForName(prefs: CompanionPreferences, name: string | null | undefined): CompanionPreferences {
-  if (azkarUnlockedFor(name)) return prefs;
+/** Hide azkar tracking unless the given name matches and they agreed they are Muslim. */
+export function companionForName(
+  prefs: CompanionPreferences,
+  name: string | null | undefined,
+  muslim?: boolean,
+): CompanionPreferences {
+  if (azkarUnlockedFor({ name, muslim })) return prefs;
   if (!prefs.azkar) return prefs;
   return { ...prefs, azkar: false };
 }

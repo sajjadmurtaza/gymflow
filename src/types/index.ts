@@ -204,6 +204,10 @@ export interface UserProfile {
   limitations: string[]; // e.g. "no overhead pressing", "knee pain"
   /** How the app addresses the person. Not used in calorie math. */
   feel?: "woman" | "man";
+  /** Set only after the person answers the Muslim-name prompt. */
+  muslim?: boolean;
+  /** Optional short note from that prompt. */
+  muslimNote?: string;
   /** Optional body details for an estimated calorie range. Missing fields mean no estimate. */
   age?: number;
   /** Biological sex for the energy estimate. Separate from how the app addresses the person. */

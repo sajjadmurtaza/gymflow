@@ -3,6 +3,8 @@ import {
   AZKAR,
   AZKAR_CATEGORIES,
   azkarFor,
+  azkarForHome,
+  azkarHomeSnippet,
   azkarMeaning,
   duplicateArabicIds,
   normalizeArabic,
@@ -31,6 +33,7 @@ describe("azkar catalog", () => {
     expect(azkarFor("tahajjud").map((item) => item.id)).toEqual([
       "tahajjud-open",
       "tahajjud-muqallib",
+      "daily-musarrif-qulub",
       "namaz-qunoot",
       "tahajjud-a-inni",
       "dua-all-sins",
@@ -40,7 +43,20 @@ describe("azkar catalog", () => {
       "daily-ayat-karima",
       "dua-aslih",
       "dua-rabbana-la-tuzigh",
+      "daily-four-words",
+      "daily-subhan-azeem",
+      "daily-hawqalah",
+      "daily-durood-short",
+      "tahlil-wahdahu",
     ]);
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("daily-four-words");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("daily-musarrif-qulub");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("dua-rabbana-hasanah");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("tahajjud-muqallib");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("tahajjud-a-inni");
+    expect(azkarFor("namaz").map((item) => item.id)).toContain("dua-parents");
+    expect(azkarFor("namaz").map((item) => item.id)).not.toContain("janazah-adult");
+    expect(azkarFor("namaz").map((item) => item.id)).not.toContain("tahajjud-open");
     expect(azkarFor("fajr").map((item) => item.id)).toContain("dua-ilman-nafi-an");
     expect(azkarFor("fajr").map((item) => item.id)).toContain("morning-open");
     expect(azkarFor("sleep").map((item) => item.id)).toContain("ayat-kursi-ref");
@@ -119,5 +135,23 @@ describe("azkar catalog", () => {
     expect(blob.toLowerCase()).not.toContain("musabbib");
     expect(blob.toLowerCase()).not.toContain("bihaqqi");
     expect(blob).not.toContain("يَا مُسَبِّبَ");
+  });
+
+  it("picks home azkar from the day-part pool and rotates by day", () => {
+    const morning = azkarForHome(new Date(2026, 9, 4, 7, 10), "morning");
+    const afternoon = azkarForHome(new Date(2026, 9, 4, 14, 10), "afternoon");
+    const evening = azkarForHome(new Date(2026, 9, 4, 19, 10), "evening");
+    const sleep = azkarForHome(new Date(2026, 9, 4, 22, 10), "night");
+    const tahajjud = azkarForHome(new Date(2026, 9, 4, 2, 10), "night");
+    expect(morning.categories).toContain("morning");
+    expect(afternoon.categories).toContain("namaz");
+    expect(evening.categories).toContain("evening");
+    expect(sleep.categories).toContain("sleep");
+    expect(tahajjud.categories).toContain("tahajjud");
+    expect(morning.categories.includes("janazah")).toBe(false);
+    const nextMorning = azkarForHome(new Date(2026, 9, 5, 7, 10), "morning");
+    expect(nextMorning.id).not.toBe(morning.id);
+    expect(azkarHomeSnippet(morning).arabic.length).toBeGreaterThan(0);
+    expect(azkarHomeSnippet(morning).urdu.length).toBeGreaterThan(0);
   });
 });

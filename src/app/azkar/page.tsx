@@ -68,7 +68,7 @@ export default function AzkarPage() {
 
   useEffect(() => {
     void loadProfile().then((profile) => {
-      if (!azkarUnlockedFor(profile?.name)) {
+      if (!azkarUnlockedFor(profile)) {
         setAllowed(false);
         router.replace(href("/"));
         return;

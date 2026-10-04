@@ -11,6 +11,8 @@ export type { ActiveWorkoutRecord };
 
 /** Short notes such as a seat hole or a backrest pin. Longer text is not stored. */
 export const STORED_NOTE_LIMIT = 40;
+/** Optional faith note from the Muslim-name prompt. */
+export const FAITH_NOTE_LIMIT = 80;
 /** One setup per exercise. Extra rows are dropped so the gym profile stays small. */
 export const MACHINE_SETUP_CAP = 80;
 
@@ -61,7 +63,13 @@ export async function loadProfile(): Promise<UserProfile | undefined> {
 }
 
 export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
-  const saved = { ...profile, id: "local-user", name: profile.name.trim().slice(0, STORED_NOTE_LIMIT), updatedAt: new Date() };
+  const saved = {
+    ...profile,
+    id: "local-user",
+    name: profile.name.trim().slice(0, STORED_NOTE_LIMIT),
+    muslimNote: profile.muslimNote?.trim().slice(0, FAITH_NOTE_LIMIT) || undefined,
+    updatedAt: new Date(),
+  };
   await db.userProfiles.put(saved);
   return saved;
 }

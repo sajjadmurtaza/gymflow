@@ -229,6 +229,12 @@ export type LifeCopy = {
   azkarSearchCount: string;
   azkarSource: string;
   azkarEmpty: string;
+  azkarFaithAsk: string;
+  azkarFaithLead: string;
+  azkarFaithNote: string;
+  azkarFaithYes: string;
+  azkarFaithNo: string;
+  azkarHomeOpen: string;
 };
 
 const copy: Record<Locale, LifeCopy> = {
@@ -460,6 +466,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} matches",
     azkarSource: "Source",
     azkarEmpty: "Nothing matched that search.",
+    azkarFaithAsk: "Are you Muslim?",
+    azkarFaithLead: "If you agree, this app may also show some Qur’an and Islamic teaching.",
+    azkarFaithNote: "A short note, if you are comfortable sharing",
+    azkarFaithYes: "Yes, show it",
+    azkarFaithNo: "Not now",
+    azkarHomeOpen: "This hour's remembrance",
   },
   es: {
     water: "Agua",
@@ -689,6 +701,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} resultados",
     azkarSource: "Fuente",
     azkarEmpty: "Nada coincide con esa búsqueda.",
+    azkarFaithAsk: "¿Eres musulmán?",
+    azkarFaithLead: "Si aceptas, la app también puede mostrar algo de Corán y enseñanza islámica.",
+    azkarFaithNote: "Una nota breve, si te sientes cómodo compartiéndola",
+    azkarFaithYes: "Sí, muéstralo",
+    azkarFaithNo: "Ahora no",
+    azkarHomeOpen: "El recuerdo de esta hora",
   },
   fr: {
     water: "Eau",
@@ -918,6 +936,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} résultats",
     azkarSource: "Référence",
     azkarEmpty: "Aucune correspondance.",
+    azkarFaithAsk: "Êtes-vous musulman ?",
+    azkarFaithLead: "Si vous acceptez, l’app peut aussi montrer un peu de Coran et d’enseignement islamique.",
+    azkarFaithNote: "Une courte note, si vous êtes à l’aise de la partager",
+    azkarFaithYes: "Oui, afficher",
+    azkarFaithNo: "Pas maintenant",
+    azkarHomeOpen: "Le dhikr de cette heure",
   },
 
   de: {
@@ -1148,6 +1172,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} Treffer",
     azkarSource: "Quelle",
     azkarEmpty: "Keine Treffer für diese Suche.",
+    azkarFaithAsk: "Bist du Muslim?",
+    azkarFaithLead: "Wenn du zustimmst, kann die App auch etwas Koran und islamische Lehre zeigen.",
+    azkarFaithNote: "Eine kurze Notiz, wenn du sie teilen möchtest",
+    azkarFaithYes: "Ja, anzeigen",
+    azkarFaithNo: "Jetzt nicht",
+    azkarHomeOpen: "Gedenken dieser Stunde",
   },
   pt: {
     water: "Água",
@@ -1377,6 +1407,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} resultados",
     azkarSource: "Fonte",
     azkarEmpty: "Nada corresponde a essa pesquisa.",
+    azkarFaithAsk: "Você é muçulmano?",
+    azkarFaithLead: "Se concordar, o app também pode mostrar um pouco de Alcorão e ensino islâmico.",
+    azkarFaithNote: "Uma nota curta, se quiser compartilhar",
+    azkarFaithYes: "Sim, mostrar",
+    azkarFaithNo: "Agora não",
+    azkarHomeOpen: "O dhikr desta hora",
   },
   ja: {
     water: "水分",
@@ -1606,6 +1642,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} 件",
     azkarSource: "出典",
     azkarEmpty: "一致する項目はありません。",
+    azkarFaithAsk: "ムスリムですか？",
+    azkarFaithLead: "同意すると、クルアーンやイスラムの学びも表示されることがあります。",
+    azkarFaithNote: "よければ短いメモも",
+    azkarFaithYes: "はい、表示する",
+    azkarFaithNo: "今はしない",
+    azkarHomeOpen: "この時間の唱念",
   },
   ko: {
     water: "물",
@@ -1835,6 +1877,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count}개",
     azkarSource: "출처",
     azkarEmpty: "검색과 일치하는 항목이 없습니다.",
+    azkarFaithAsk: "무슬림이신가요?",
+    azkarFaithLead: "동의하시면 꾸란과 이슬람 가르침도 일부 표시될 수 있습니다.",
+    azkarFaithNote: "편하시면 짧은 메모도",
+    azkarFaithYes: "네, 보여 주세요",
+    azkarFaithNo: "지금은 아니요",
+    azkarHomeOpen: "이 시간의 염송",
   },
   zh: {
     water: "饮水",
@@ -2064,6 +2112,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} 条",
     azkarSource: "出处",
     azkarEmpty: "没有匹配的结果。",
+    azkarFaithAsk: "您是穆斯林吗？",
+    azkarFaithLead: "若同意，本应用也可能显示一些古兰经与伊斯兰教导。",
+    azkarFaithNote: "若方便，也可留下短注",
+    azkarFaithYes: "是，请显示",
+    azkarFaithNo: "暂不",
+    azkarHomeOpen: "此刻的记念",
   },
   ar: {
     water: "الماء",
@@ -2293,6 +2347,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} نتيجة",
     azkarSource: "المصدر",
     azkarEmpty: "لا نتائج لهذا البحث.",
+    azkarFaithAsk: "هل أنت مسلم؟",
+    azkarFaithLead: "إن وافقت، قد يظهر التطبيق أيضاً شيئاً من القرآن والتعليم الإسلامي.",
+    azkarFaithNote: "ملاحظة قصيرة إن أحببت المشاركة",
+    azkarFaithYes: "نعم، أظهره",
+    azkarFaithNo: "ليس الآن",
+    azkarHomeOpen: "ذكر هذه الساعة",
   },
   hi: {
     water: "पानी",
@@ -2522,6 +2582,12 @@ const copy: Record<Locale, LifeCopy> = {
     azkarSearchCount: "{count} परिणाम",
     azkarSource: "स्रोत",
     azkarEmpty: "कोई मेल नहीं मिला।",
+    azkarFaithAsk: "क्या आप मुसलमान हैं?",
+    azkarFaithLead: "सहमति पर ऐप कुछ क़ुरआन और इस्लामी शिक्षा भी दिखा सकता है।",
+    azkarFaithNote: "चाहें तो एक छोटी सी बात लिखें",
+    azkarFaithYes: "हाँ, दिखाएँ",
+    azkarFaithNo: "अभी नहीं",
+    azkarHomeOpen: "इस घड़ी का ज़िक्र",
   },
 
   ur: urLife,

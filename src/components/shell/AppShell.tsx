@@ -6,10 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { azkarUnlockedFor } from "@/data/muslim-names";
 import { localeFromPath, useCopy } from "@/i18n/client";
 import { localizeDigits, textDirection } from "@/i18n/locales";
+import { FaithPrompt } from "@/components/shell/FaithPrompt";
 import { PrivacyLockScreen } from "@/components/shell/PrivacyLock";
 import { privacyStatus } from "@/services/privacy-lock";
+import { onSaved } from "@/services/saved";
 import { loadProfile } from "@/services/storage";
 import { Icon } from "@/components/ui/chrome";
+import type { UserProfile } from "@/types";
 
 export function applyFeel(feel: "woman" | "man" | undefined) {
   if (feel) document.documentElement.dataset.feel = feel;
@@ -94,7 +97,9 @@ function TabIcon({ name }: { name: Tab["icon"] }) {
 function useNavTabs(): Tab[] {
   const [showAzkar, setShowAzkar] = useState(false);
   useEffect(() => {
-    void loadProfile().then((profile) => setShowAzkar(azkarUnlockedFor(profile?.name)));
+    const refresh = () => void loadProfile().then((profile) => setShowAzkar(azkarUnlockedFor(profile)));
+    refresh();
+    return onSaved(refresh);
   }, []);
   return useMemo(() => (showAzkar ? [...BASE_TABS.slice(0, 1), AZKAR_TAB, ...BASE_TABS.slice(1)] : [...BASE_TABS]), [showAzkar]);
 }
@@ -190,6 +195,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hideNav = bare.startsWith("/workout");
   const topLevel = TOP_LEVEL.has(bare);
   const [gate, setGate] = useState<"checking" | "open" | "locked">("checking");
+  const [faithProfile, setFaithProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    const refresh = () => void loadProfile().then((profile) => setFaithProfile(profile ?? null));
+    refresh();
+    return onSaved(refresh);
+  }, []);
 
   useLayoutEffect(() => {
     document.documentElement.lang = locale;
@@ -291,6 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       {showChrome && <BottomNav />}
+      {gate === "open" ? <FaithPrompt profile={faithProfile} onResolved={setFaithProfile} /> : null}
     </div>
   );
 }

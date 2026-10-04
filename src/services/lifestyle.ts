@@ -691,7 +691,7 @@ export async function dayChecks(now = Date.now()): Promise<{ done: number; total
     loadAzkar(date),
     loadProfile(),
   ]);
-  const summary = summaryFrom(date, companionForName(prefs, profile?.name), {
+  const summary = summaryFrom(date, companionForName(prefs, profile?.name, profile?.muslim), {
     water: consumedToday(water, now) >= WATER_GOAL_ML,
     move: movement,
     mind,

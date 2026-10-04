@@ -145,11 +145,13 @@ describe("companion progress", () => {
     expect(showAllTime("2026-09-01", glance.start, 4)).toBe(true);
   });
 
-  it("keeps azkar off unless the profile given name unlocks it", () => {
+  it("keeps azkar off unless the given name matches and they agreed they are Muslim", () => {
     const on = { ...DEFAULT_COMPANION, azkar: true };
-    expect(companionForName(on, "Sajjad").azkar).toBe(true);
-    expect(companionForName(on, "Christopher").azkar).toBe(false);
-    expect(companionForName(DEFAULT_COMPANION, "Fatima").azkar).toBe(false);
+    expect(companionForName(on, "Sajjad", true).azkar).toBe(true);
+    expect(companionForName(on, "Sajjad").azkar).toBe(false);
+    expect(companionForName(on, "Sajjad", false).azkar).toBe(false);
+    expect(companionForName(on, "Christopher", true).azkar).toBe(false);
+    expect(companionForName(DEFAULT_COMPANION, "Fatima", true).azkar).toBe(false);
   });
 
   it("fills azkar off for older saved preferences that omit it", async () => {

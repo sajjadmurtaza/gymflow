@@ -120,7 +120,7 @@ export function TodayLifestyle({
         setMovePrefs(moves);
         setMoves(moveRows);
         setMinds(mindRows);
-        setCompanion(companionForName(companionPrefs, profile?.name));
+        setCompanion(companionForName(companionPrefs, profile?.name, profile?.muslim));
         setSleepLog(logged);
         setFlags({
           movement,

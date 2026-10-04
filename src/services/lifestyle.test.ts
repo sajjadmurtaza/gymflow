@@ -20,6 +20,7 @@ async function unlockAzkar(name = "Sajjad") {
     bodyFocus: "balanced",
     excludedExercises: [],
     limitations: [],
+    muslim: true,
     createdAt: now,
     updatedAt: now,
   };

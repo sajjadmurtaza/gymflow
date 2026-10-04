@@ -74,7 +74,7 @@ export default function ProgressPage() {
         setWater(entries);
         setSummaries(rows);
         setAggregate(total);
-        setPrefs(companionForName(choices, profile?.name));
+        setPrefs(companionForName(choices, profile?.name, profile?.muslim));
         setEarliest(first);
         setReady(true);
       });

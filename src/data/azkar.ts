@@ -6,6 +6,7 @@
 
 export { wordsFor, type AzkarWordCell } from "@/data/azkar-words";
 import { wordsFor } from "@/data/azkar-words";
+import type { DayPart } from "@/services/day";
 
 export const AZKAR_CATEGORIES = [
   "all",
@@ -68,6 +69,26 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "dua-all-sins",
     "daily-durood-ibrahim",
     "ayat-kursi-ref",
+    "daily-four-words",
+    "daily-subhan-azeem",
+    "daily-hawqalah",
+    "daily-istighfar",
+    "daily-durood-short",
+    "daily-ayat-karima",
+    "daily-musarrif-qulub",
+    "tahajjud-muqallib",
+    "dua-rabbana-hasanah",
+    "dua-rabbana-la-tuzigh",
+    "dua-aslih",
+    "dua-rabbighfir-warham",
+    "dua-parents",
+    "sayyid-istighfar",
+    "daily-istighfar-hayy",
+    "juwairiyah-tasbih",
+    "dua-afuww",
+    "dua-husnal-khatimah",
+    "dua-tawbah-nasuh",
+    "daily-subhan-bihamd",
   ],
   fajr: [
     "namaz-istighfar-three",
@@ -82,10 +103,29 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "juwairiyah-tasbih",
     "sayyid-istighfar",
     "ayat-kursi-ref",
+    "daily-four-words",
+    "daily-subhan-azeem",
+    "daily-hawqalah",
+    "daily-istighfar",
+    "daily-durood-short",
+    "daily-ayat-karima",
+    "daily-musarrif-qulub",
+    "tahajjud-muqallib",
+    "dua-rabbana-hasanah",
+    "dua-rabbana-la-tuzigh",
+    "dua-aslih",
+    "dua-rabbighfir-warham",
+    "dua-parents",
+    "daily-istighfar-hayy",
+    "dua-afuww",
+    "dua-husnal-khatimah",
+    "dua-tawbah-nasuh",
+    "daily-subhan-bihamd",
   ],
   tahajjud: [
     "tahajjud-open",
     "tahajjud-muqallib",
+    "daily-musarrif-qulub",
     "namaz-qunoot",
     "tahajjud-a-inni",
     "dua-all-sins",
@@ -95,6 +135,11 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "daily-ayat-karima",
     "dua-aslih",
     "dua-rabbana-la-tuzigh",
+    "daily-four-words",
+    "daily-subhan-azeem",
+    "daily-hawqalah",
+    "daily-durood-short",
+    "tahlil-wahdahu",
   ],
   sleep: ["tasbih-fatima", "ayat-kursi-ref", "sleep-bismika"],
   daily: [
@@ -113,6 +158,7 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "tahajjud-a-inni",
     "sayyid-istighfar",
     "ayat-kursi-ref",
+    "daily-musarrif-qulub",
   ],
   quran: [
     "ayat-kursi-ref",
@@ -139,6 +185,7 @@ const CATEGORY_ORDER: Record<Exclude<AzkarCategory, "all">, readonly string[]> =
     "ayat-kursi-ref",
     "namaz-refuge-trials",
     "tahajjud-muqallib",
+    "daily-musarrif-qulub",
     "daily-hawqalah",
     "dua-rabbana-la-tuzigh",
     "dua-rabbana-hasanah",
@@ -190,7 +237,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "juwairiyah-tasbih",
-    categories: ["morning", "evening", "fajr"],
+    categories: ["morning", "evening", "fajr", "namaz"],
     title: "Tasbih of Juwayriyah",
     titleUr: "تسبیحِ جویریہ رضی اللہ عنہا",
     arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
@@ -209,7 +256,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "sayyid-istighfar",
-    categories: ["morning", "evening", "forgiveness", "fajr", "daily"],
+    categories: ["morning", "evening", "forgiveness", "fajr", "daily", "namaz"],
     title: "Sayyid al-Istighfar",
     titleUr: "سید الاستغفار",
     arabic:
@@ -337,7 +384,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "tahlil-wahdahu",
-    categories: ["namaz", "daily", "fajr"],
+    categories: ["namaz", "daily", "fajr", "tahajjud"],
     title: "Tahlil",
     titleUr: "کلمۂ توحید کا ذکر",
     arabic:
@@ -482,7 +529,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "tahajjud-muqallib",
-    categories: ["tahajjud", "protection"],
+    categories: ["tahajjud", "protection", "namaz", "fajr"],
     title: "Firmness upon the religion",
     titleUr: "دین پر ثابت قدمی کی دعا",
     arabic: "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَىٰ دِينِكَ",
@@ -495,11 +542,26 @@ export const AZKAR: AzkarItem[] = [
     aliases: ["qalb", "دل", "heart"],
     source: "Jami‘ at-Tirmidhi 2140",
   },
+  {
+    id: "daily-musarrif-qulub",
+    categories: ["daily", "tahajjud", "namaz", "fajr", "protection"],
+    title: "Turn our hearts to Your obedience",
+    titleUr: "دلوں کو اطاعت کی طرف پھیرنے کی دعا",
+    arabic: "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَىٰ طَاعَتِكَ",
+    transliteration: "Allahumma musarrifal-qulub, sarrif qulubana ‘ala ta‘atik",
+    meaning: "O Allah, Turner of hearts, turn our hearts to Your obedience.",
+    meaningUr: "اے اللہ! دلوں کو پھیرنے والے! ہمارے دلوں کو اپنی اطاعت کی طرف پھیر دے۔",
+    authenticity: "sahih",
+    whenEn: "Anytime; after salah or in tahajjud",
+    whenUr: "کسی بھی وقت؛ نماز کے بعد یا تہجد میں",
+    aliases: ["qalb", "دل", "heart", "taah"],
+    source: "Sahih Muslim 2654",
+  },
 
   // ── Daily / anytime ──────────────────────────────────────────────────────
   {
     id: "daily-subhan-bihamd",
-    categories: ["daily"],
+    categories: ["daily", "namaz", "fajr"],
     title: "Glory and praise",
     titleUr: "سبحان اللہ وبحمدہ",
     arabic: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
@@ -515,7 +577,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-istighfar",
-    categories: ["daily", "evening", "forgiveness", "tahajjud"],
+    categories: ["daily", "evening", "forgiveness", "tahajjud", "namaz", "fajr"],
     title: "Istighfar and tawbah",
     titleUr: "استغفار اور توبہ",
     arabic: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
@@ -531,7 +593,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-istighfar-hayy",
-    categories: ["daily", "forgiveness"],
+    categories: ["daily", "forgiveness", "namaz", "fajr"],
     title: "Great istighfar",
     titleUr: "عظیم استغفار",
     arabic: "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ",
@@ -548,7 +610,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-hawqalah",
-    categories: ["daily", "protection"],
+    categories: ["daily", "protection", "namaz", "fajr", "tahajjud"],
     title: "Hawqalah",
     titleUr: "حوقلہ",
     arabic: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
@@ -565,7 +627,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-subhan-azeem",
-    categories: ["daily"],
+    categories: ["daily", "namaz", "fajr", "tahajjud"],
     title: "Two beloved phrases",
     titleUr: "دو محبوب کلمات",
     arabic: "سُبْحَانَ اللَّهِ الْعَظِيمِ، سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
@@ -601,7 +663,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-durood-short",
-    categories: ["daily"],
+    categories: ["daily", "namaz", "fajr", "tahajjud"],
     title: "Short salawat",
     titleUr: "مختصر درود",
     arabic: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ",
@@ -618,7 +680,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-ayat-karima",
-    categories: ["daily", "quran", "forgiveness", "tahajjud"],
+    categories: ["daily", "quran", "forgiveness", "tahajjud", "namaz", "fajr"],
     title: "Du‘a of Yunus",
     titleUr: "دعائے یونس علیہ السلام / آیتِ کریمہ",
     arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
@@ -633,7 +695,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "daily-four-words",
-    categories: ["daily"],
+    categories: ["daily", "namaz", "fajr", "tahajjud"],
     title: "Four tremendous words",
     titleUr: "چار عظیم اذکار",
     arabic: "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
@@ -666,7 +728,7 @@ export const AZKAR: AzkarItem[] = [
   // ── Duas ─────────────────────────────────────────────────────────────────
   {
     id: "dua-rabbana-hasanah",
-    categories: ["quran", "rizq", "protection"],
+    categories: ["quran", "rizq", "protection", "namaz", "fajr"],
     title: "Good in both worlds",
     titleUr: "دنیا و آخرت کی بھلائی کی دعا",
     arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
@@ -681,7 +743,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-rabbana-la-tuzigh",
-    categories: ["quran", "protection", "tahajjud"],
+    categories: ["quran", "protection", "tahajjud", "namaz", "fajr"],
     title: "Do not let hearts swerve",
     titleUr: "دلوں کی ثابت قدمی اور رحمت کی دعا",
     arabic:
@@ -716,7 +778,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-aslih",
-    categories: ["daily", "tahajjud", "rizq"],
+    categories: ["daily", "tahajjud", "rizq", "namaz", "fajr"],
     title: "Set right my religion, world, and Hereafter",
     titleUr: "دین، دنیا اور آخرت کی اصلاح کی دعا",
     arabic:
@@ -735,7 +797,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-afuww",
-    categories: ["forgiveness"],
+    categories: ["forgiveness", "namaz", "fajr"],
     title: "Laylat al-Qadr du‘a",
     titleUr: "شبِ قدر کی دعا",
     arabic: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
@@ -752,7 +814,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-husnal-khatimah",
-    categories: ["daily"],
+    categories: ["daily", "namaz", "fajr"],
     title: "A good ending",
     titleUr: "اچھے خاتمے کی دعا",
     arabic: "اللَّهُمَّ إِنِّي أَسْأَلُكَ حُسْنَ الْخَاتِمَةِ",
@@ -769,7 +831,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-tawbah-nasuh",
-    categories: ["forgiveness"],
+    categories: ["forgiveness", "namaz", "fajr"],
     title: "Sincere repentance before death",
     titleUr: "موت سے پہلے سچی توبہ کی دعا",
     arabic: "اللَّهُمَّ ارْزُقْنِي تَوْبَةً نَصُوحًا قَبْلَ الْمَوْتِ",
@@ -786,7 +848,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-rabbighfir-warham",
-    categories: ["forgiveness", "quran"],
+    categories: ["forgiveness", "quran", "namaz", "fajr"],
     title: "Forgive and have mercy",
     titleUr: "بخشش اور رحمت کی قرآنی دعا",
     arabic: "رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ",
@@ -816,7 +878,7 @@ export const AZKAR: AzkarItem[] = [
   },
   {
     id: "dua-parents",
-    categories: ["parents", "quran"],
+    categories: ["parents", "quran", "namaz", "fajr"],
     title: "Du‘a for parents",
     titleUr: "والدین کے لیے دعا",
     arabic: "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
@@ -891,6 +953,49 @@ export function azkarFor(category: AzkarCategory): AzkarItem[] {
     return a.index - b.index;
   });
   return scored.map((row) => row.item);
+}
+
+const HOME_BY_PART: Record<DayPart, AzkarCategory> = {
+  morning: "morning",
+  afternoon: "namaz",
+  evening: "evening",
+  night: "sleep",
+};
+
+/** Late night before Fajr uses tahajjud; janazah stays off the home card. */
+export function azkarHomeCategory(part: DayPart, hour: number): AzkarCategory {
+  if (part === "night" && hour < 5) return "tahajjud";
+  return HOME_BY_PART[part];
+}
+
+function dayOfYear(now: Date): number {
+  const start = Date.UTC(now.getFullYear(), 0, 0);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((today - start) / 86_400_000);
+}
+
+/** One catalog line for the home header: follows the greeting's day-part, then rotates by hour and calendar day. */
+export function azkarForHome(now: Date, part: DayPart): AzkarItem {
+  const hour = now.getHours();
+  const pool = azkarFor(azkarHomeCategory(part, hour)).filter((item) => !item.categories.includes("janazah"));
+  const slot = Math.floor((hour * 60 + now.getMinutes()) / 20);
+  const index = Math.abs(dayOfYear(now) + slot) % pool.length;
+  return pool[index] ?? AZKAR[0]!;
+}
+
+/** Short Arabic + Urdu for the home card. First phrase when the sheet exists. */
+export function azkarHomeSnippet(item: AzkarItem): { arabic: string; urdu: string } {
+  const first = wordsFor(item.id)?.[0];
+  if (first) {
+    return {
+      arabic: first.parts.map((part) => part.ar).join(""),
+      urdu: first.parts.map((part) => part.ur).join(" "),
+    };
+  }
+  return {
+    arabic: item.arabic.split(/[،,]/)[0]?.trim() || item.arabic,
+    urdu: item.meaningUr.split(/[۔.]/)[0]?.trim() || item.meaningUr,
+  };
 }
 
 export function searchAzkar(query: string): AzkarItem[] {

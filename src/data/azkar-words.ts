@@ -179,6 +179,11 @@ export const AZKAR_WORDS: Record<string, AzkarWordCell[]> = {
     ["عَلَىٰ دِينِكَ", "ala dinik", "اپنے دین پر"],
   ]),
 
+  "daily-musarrif-qulub": sheet([
+    ["اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ", "Allahumma musarrifal-qulub", "اے اللہ! دلوں کو پھیرنے والے"],
+    ["صَرِّفْ قُلُوبَنَا عَلَىٰ طَاعَتِكَ", "sarrif qulubana ala ta‘atik", "ہمارے دلوں کو اپنی اطاعت کی طرف پھیر دے"],
+  ]),
+
   "tahajjud-a-inni": sheet([
     ["اللَّهُمَّ", "Allahumma", "اے اللہ!"],
     ["أَعِنِّي", "a‘inni", "میری مدد فرما"],

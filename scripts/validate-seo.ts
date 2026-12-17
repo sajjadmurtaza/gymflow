@@ -1,9 +1,16 @@
 /**
- * Multilingual SEO smoke for GymFlow — every locale must appear in sitemap alternates.
+ * Multilingual SEO smoke for GymFlow — every locale must appear in sitemap alternates,
+ * plus 100% keyword × language coverage.
  * Run: npx tsx scripts/validate-seo.ts
  */
 import { htmlLang, locales } from "../src/i18n/locales";
 import { alternatesFor, PUBLIC_PATHS, sitemapEntries } from "../src/lib/seo";
+import {
+  KEYWORD_LANGS,
+  KEYWORD_PAIRS,
+  keywordFor,
+  keywordsFor,
+} from "../src/lib/seo-keywords";
 import { existsSync } from "fs";
 import { join } from "path";
 
@@ -44,8 +51,48 @@ if (entries.length !== expected) {
   ok(`sitemap entries ${entries.length}`);
 }
 
+/* --- Keyword packs: pair × locale coverage --- */
+if (KEYWORD_LANGS.length !== locales.length) {
+  fail(`keyword langs ${KEYWORD_LANGS.length} !== locales ${locales.length}`);
+}
+for (const code of KEYWORD_LANGS) {
+  if (!locales.includes(code)) fail(`keyword lang not in locales: ${code}`);
+}
+if (KEYWORD_PAIRS.length < 8) fail(`too few keyword pairs: ${KEYWORD_PAIRS.length}`);
+else ok(`keyword pairs ${KEYWORD_PAIRS.length}`);
+
+const brandIds = new Set(["brand"]);
+const nativeScriptLocales = ["ar", "hi", "ur", "ja", "ko", "zh"] as const;
+
+for (const pair of KEYWORD_PAIRS) {
+  for (const locale of locales) {
+    const kw = keywordFor(locale, pair).trim();
+    if (!kw) fail(`empty keyword ${pair.id}/${locale}`);
+    if (!keywordsFor(locale).includes(kw)) {
+      fail(`keywordsFor(${locale}) missing ${pair.id}`);
+    }
+  }
+  if (brandIds.has(pair.id)) continue;
+  for (const locale of locales) {
+    if (locale === "en") continue;
+    if (keywordFor(locale, pair) === pair.en) {
+      fail(`keyword equals English ${pair.id}/${locale}`);
+    }
+  }
+  for (const locale of nativeScriptLocales) {
+    if (!/[^\u0000-\u007f]/.test(keywordFor(locale, pair))) {
+      fail(`keyword missing native script ${pair.id}/${locale}`);
+    }
+  }
+}
+ok(
+  `100% keyword coverage (${KEYWORD_PAIRS.length} pairs × ${locales.length} langs)`,
+);
+
 if (failed) {
   console.error(`\nSEO validation failed: ${failed}`);
   process.exit(1);
 }
-console.log(`\nSEO validation passed — ${locales.length} languages × ${PUBLIC_PATHS.length} paths`);
+console.log(
+  `\nSEO validation passed — ${locales.length} languages × ${PUBLIC_PATHS.length} paths, ${KEYWORD_PAIRS.length} keyword pairs`,
+);

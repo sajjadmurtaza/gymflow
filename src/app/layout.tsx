@@ -5,6 +5,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { dictionaries } from "@/i18n/dictionaries";
 import { htmlLang, isLocale, locales, textDirection } from "@/i18n/locales";
 import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, siteOrigin } from "@/lib/seo";
+import { keywordsFor } from "@/lib/seo-keywords";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -22,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteOrigin()),
     title,
     description: copy.metaDescription,
+    keywords: keywordsFor(locale),
     manifest: `/${locale}/webmanifest`,
     alternates: {
       canonical: url,

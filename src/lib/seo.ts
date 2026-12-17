@@ -1,4 +1,4 @@
-import { isLocale, locales, type Locale } from "@/i18n/locales";
+import { htmlLang, isLocale, locales, type Locale } from "@/i18n/locales";
 
 export const PUBLIC_PATHS = ["", "/program", "/exercises", "/progress", "/gym", "/workout"] as const;
 
@@ -67,7 +67,9 @@ export function documentTitle(
 
 export function alternatesFor(path: string): Record<string, string> {
   return {
-    ...Object.fromEntries(locales.map((locale) => [locale, localizedUrl(locale, path)])),
+    ...Object.fromEntries(
+      locales.map((locale) => [htmlLang(locale), localizedUrl(locale, path)]),
+    ),
     "x-default": localizedUrl("en", path),
   };
 }

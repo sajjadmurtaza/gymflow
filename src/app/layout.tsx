@@ -3,7 +3,7 @@ import { Inter, Noto_Naskh_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { AppShell } from "@/components/shell/AppShell";
 import { dictionaries } from "@/i18n/dictionaries";
-import { isLocale, locales, textDirection } from "@/i18n/locales";
+import { htmlLang, isLocale, locales, textDirection } from "@/i18n/locales";
 import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, siteOrigin } from "@/lib/seo";
 import "./globals.css";
 
@@ -73,7 +73,7 @@ export default async function RootLayout({
   const requested = headerStore.get("x-locale");
   const locale = isLocale(requested) ? requested : "en";
   return (
-    <html lang={locale} dir={textDirection(locale)} className={`${inter.variable} ${naskh.variable}`}>
+    <html lang={htmlLang(locale)} dir={textDirection(locale)} className={`${inter.variable} ${naskh.variable}`}>
       <body className="antialiased bg-graphite text-ink tabular-nums">
         <AppShell>{children}</AppShell>
       </body>

@@ -51,6 +51,11 @@ export function isLocale(value: string | null | undefined): value is Locale {
   return locales.includes(value as Locale);
 }
 
+/** BCP 47 for `<html lang>` / hreflang keys. Path prefix stays bare `zh`. */
+export function htmlLang(locale: Locale): string {
+  return locale === "zh" ? "zh-Hans" : locale;
+}
+
 export function negotiateLocale(header: string | null): Locale {
   if (!header) return "en";
   const tags = header

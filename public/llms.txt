@@ -1,0 +1,19 @@
+# GymFlow
+
+> Browser gym coach: pick a goal, name your equipment, train the session that equipment can support. Companion habits between sessions.
+
+Crawlable HTML with locale-prefixed routes. No account and no server — workouts stay in the browser.
+
+## Languages (11)
+
+en, es, fr, de, pt, ja, ko, zh, ar, hi, ur — URLs: `/{locale}`, `/{locale}/program`, `/{locale}/exercises`, `/{locale}/progress`, `/{locale}/gym`
+
+## Primary URLs
+
+- /en
+- /en/program
+- /en/exercises
+- /en/progress
+- /en/gym
+- /sitemap.xml
+- /robots.txt

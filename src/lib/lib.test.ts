@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ANALYTICS_LIMIT, record, track, type AnalyticsEvent } from "@/lib/analytics";
 import { alternatesFor, barePath, documentTitle, localizedUrl, openGraphLocale, sitemapEntries, siteOrigin } from "@/lib/seo";
-import { locales } from "@/i18n/locales";
+import { htmlLang, locales } from "@/i18n/locales";
 
 describe("analytics", () => {
   it("keeps the newest events and ignores corrupt storage", () => {
@@ -70,7 +70,11 @@ describe("seo", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://gym.example/";
     expect(localizedUrl("ja", "")).toBe("https://gym.example/ja");
     expect(localizedUrl("ja", "/gym")).toBe("https://gym.example/ja/gym");
-    expect(Object.keys(alternatesFor("/workout"))).toEqual([...locales, "x-default"]);
+    expect(Object.keys(alternatesFor("/workout"))).toEqual([
+      ...locales.map(htmlLang),
+      "x-default",
+    ]);
+    expect(alternatesFor("/gym")["zh-Hans"]).toBe("https://gym.example/zh/gym");
     expect(alternatesFor("/gym")["x-default"]).toBe("https://gym.example/en/gym");
     expect(sitemapEntries()).toHaveLength(locales.length * 6);
     expect(barePath("/")).toBe("");

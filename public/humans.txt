@@ -1,0 +1,4 @@
+# GymFlow
+Site: gym membership and class software
+Languages: see llms.txt / sitemap locales
+Note: Independent SaaS product.

@@ -11,7 +11,7 @@ import {
   keywordFor,
   keywordsFor,
 } from "../src/lib/seo-keywords";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
 let failed = 0;
@@ -28,6 +28,19 @@ if (!existsSync(join(process.cwd(), "public/llms.txt"))) {
 } else {
   ok("llms.txt present");
 }
+
+const securityHeaders = readFileSync(
+  join(process.cwd(), "src/lib/security-headers.ts"),
+  "utf8",
+);
+if (!securityHeaders.includes('rel="describedby"') || !securityHeaders.includes("/llms.txt")) {
+  fail("security-headers missing AEO Link for llms.txt");
+} else ok("AEO Link header configured");
+
+const robotsSrc = readFileSync(join(process.cwd(), "src/app/robots.ts"), "utf8");
+if (!robotsSrc.includes("/settings") || !robotsSrc.includes("/onboarding")) {
+  fail("robots.ts should disallow private /settings and /onboarding");
+} else ok("robots disallow private shells");
 
 if (locales.length < 8) fail(`too few locales: ${locales.length}`);
 else ok(`locales ${locales.length}`);

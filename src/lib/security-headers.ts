@@ -4,6 +4,11 @@ export const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  {
+    key: "Link",
+    value:
+      '</llms.txt>; rel="describedby"; type="text/markdown", </sitemap.xml>; rel="index"; type="application/xml", </humans.txt>; rel="author"',
+  },
 ] as const;
 
 /** Nonce policy for HTML documents. Error responses pass a null nonce and allow no scripts. */
